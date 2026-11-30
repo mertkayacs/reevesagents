@@ -15,8 +15,10 @@
 import { execFileSync, spawnSync, type ExecFileSyncOptions, type SpawnSyncOptions } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import { registryTag } from './state-path.js'
 
 // winmux entry resolution (win32 only): the twin tmux-compatible multiplexer
 // runs as `node <winmux.js>`. Order: explicit env override, then the bundled
@@ -247,7 +249,23 @@ export function allWindowIds(): Set<string> {
 }
 
 export const RUN_SESSION_PATTERN = /^reeves-.+-[0-9a-f]{8}$/
-export const VIEWER_SESSION_PATTERN = /^reevesweb_[0-9a-f]{8}$/
+// Viewer names are `reevesweb_<tag>_<rand>` now; `reevesweb_<rand>` is still accepted so that sessions
+// created by an older build are swept too.
+export const VIEWER_SESSION_PATTERN = /^reevesweb_(?:[0-9a-f]{8}_)?[0-9a-f]{8}$/
+
+const RUN_SESSION_TAG = /^reeves-.+-r([0-9a-f]{8})-[0-9a-f]{8}$/
+const VIEWER_SESSION_TAG = /^reevesweb_([0-9a-f]{8})_[0-9a-f]{8}$/
+
+// Name for a new web viewer session, tagged with the registry that owns it.
+export function viewerSessionName(): string {
+  return `reevesweb_${registryTag()}_${randomBytes(4).toString('hex')}`
+}
+
+// Registry tag embedded in a run or viewer session name, or null for untagged (older) names.
+export function sessionRegistryTag(name: string): string | null {
+  const m = RUN_SESSION_TAG.exec(name) ?? VIEWER_SESSION_TAG.exec(name)
+  return m ? m[1] : null
+}
 
 // Viewer sessions (reevesweb_*) are grouped with their run session; killing one
 // group member leaves the others alive, so run teardown must kill them too.

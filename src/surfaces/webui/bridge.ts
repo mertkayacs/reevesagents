@@ -5,13 +5,12 @@
 // client. Each connection gets an ephemeral grouped viewer session that is
 // disposed on disconnect; the provider's own window is never killed here.
 
-import { randomBytes } from 'node:crypto'
 import { URL } from 'node:url'
 import type { Server } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { WebSocketServer, type WebSocket, type RawData } from 'ws'
 import pty from '@lydell/node-pty'
-import { targetExists, tmuxAvailable, spawnTmux, tmuxCommand } from '../../core/tmux.js'
+import { targetExists, tmuxAvailable, spawnTmux, tmuxCommand, viewerSessionName } from '../../core/tmux.js'
 import { findAgent, readRun } from '../../core/runs.js'
 import { isAllowedHostHeader, isAllowedOrigin } from './guards.js'
 
@@ -107,7 +106,7 @@ function openBridge(ws: WebSocket, id: string, bridges: Set<Bridge>): void {
   // Ephemeral viewer session grouped with the run session: it shares the run's
   // windows but keeps an independent current window, so each card views its own
   // terminal without disturbing the human's attached client.
-  const viewer = `reevesweb_${randomBytes(4).toString('hex')}`
+  const viewer = viewerSessionName()
   try {
     spawnTmux(['new-session', '-d', '-s', viewer, '-t', `=${target.session}`], { stdio: 'ignore' })
     spawnTmux(['select-window', '-t', `${viewer}:${target.windowId}`], { stdio: 'ignore' })

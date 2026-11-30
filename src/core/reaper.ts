@@ -20,6 +20,7 @@ import {
   sessionAttached as tmuxSessionAttached,
   RUN_SESSION_PATTERN,
   sessionInGroup,
+  sessionRegistryTag,
   tryTargetExists as tmuxTryTargetExists,
   tmuxAvailable,
   VIEWER_SESSION_PATTERN,
@@ -27,6 +28,7 @@ import {
   type TmuxSessionInfo,
 } from './tmux.js'
 import { killAgent } from './runtime.js'
+import { registryTag } from './state-path.js'
 
 export type ReapReason = 'window-gone' | 'lifetime-exceeded'
 
@@ -136,21 +138,22 @@ export function sweepAgents(options: SweepOptions = {}): { reaped: ReapedAgent[]
 // behind by a crash between new-session and the record write (or by an archive
 // that predates kill-before-archive), and web viewer sessions whose run session
 // is gone. Record-driven cleanup can never see these, so enumerate instead.
-// Safety rules:
+// Ownership is by session name tag: every run and viewer session name embeds the
+// registryTag() of the state root that created it (see sessionRegistryTag). The
+// sweep only ever considers sessions carrying THIS registry's tag. Safety rules:
+// - Untagged names (created by an older build) and sessions tagged by another
+//   registry are skipped before any other check. They are never killed here.
 // - Attached sessions are spared, re-probed right before the kill (a human may
 //   have attached since the enumeration).
 // - Sessions younger than ORPHAN_MIN_AGE_SEC are spared: a startRun in another
 //   process creates the session before its record exists, and the sweep must not
 //   kill a run that is still starting.
-// - Ownership is judged against this process's registry only (stateRoot()); two
-//   registries sharing one tmux server is unsupported — a sweep would see the
-//   other registry's sessions as orphans.
-// - So a registry that owns *nothing* while the server carries run sessions is
-//   treated as a foreign registry and the sweep refuses to run at all: that is the
-//   shape of a Web UI started with REEVES_REGISTRY pointing at a temp dir, a gate
-//   script, or a second profile sharing this tmux server. Skipping leaves a stale
-//   session behind (cheap, and the owning registry reaps it); guessing wrong kills
-//   every live run of another registry (an operator's whole fleet).
+// - Guard: listRuns() returning nothing while sessions carrying this registry's own
+//   tag are alive (runs/ wiped, unmounted or unreadable) means the registry's view of
+//   its fleet is wrong. The sweep then refuses to run at all rather than judging its
+//   own fleet orphaned. With no own-tagged sessions there is nothing to protect and
+//   no skip is reported. The cost: an orphan left by a crash while the registry owns
+//   no runs is not reaped until a run exists (unchanged from before the tag).
 export interface OrphanSweepOptions {
   // `null` means "tmux could not answer": the sweep then stands down rather than
   // treating an unknown server as an empty one.
@@ -172,13 +175,6 @@ export type OrphanSweepSkip = 'foreign-registry'
 // Sessions younger than this are still being set up by their owning process.
 const ORPHAN_MIN_AGE_SEC = 60
 
-// A session name that only reeves itself produces: a run session or a web viewer.
-// Used to recognise "this tmux server carries somebody's fleet" without trusting
-// a registry we may not own.
-function isReevesOwnedName(name: string): boolean {
-  return RUN_SESSION_PATTERN.test(name) || VIEWER_SESSION_PATTERN.test(name)
-}
-
 export function sweepOrphanSessions(
   options: OrphanSweepOptions = {},
 ): { killed: string[], skipped?: OrphanSweepSkip } {
@@ -195,12 +191,16 @@ export function sweepOrphanSessions(
   const nowSec = ((options.now ?? nowMs)()) / 1000
   const runs = (options.runs ?? listRuns)()
   const liveRunSessions = new Set(runs.map(run => run.tmux_session))
-  // Fail closed on a foreign registry before any kill decision is made.
-  if (runs.length === 0 && sessions.some(session => isReevesOwnedName(session.name))) {
+  const tag = registryTag()
+  const ownTagged = (name: string): boolean => sessionRegistryTag(name) === tag
+  // Fail closed before any kill decision is made: an empty registry facing its own
+  // tagged sessions means the view of the fleet is wrong, so do nothing.
+  if (runs.length === 0 && sessions.some(session => ownTagged(session.name))) {
     return { killed: [], skipped: 'foreign-registry' }
   }
   const killed: string[] = []
   for (const info of sessions) {
+    if (!ownTagged(info.name)) continue
     if (info.attached) continue
     if (!options.ignoreGrace && info.createdSec > 0 && nowSec - info.createdSec < ORPHAN_MIN_AGE_SEC) continue
     let orphan = false

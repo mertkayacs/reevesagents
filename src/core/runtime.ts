@@ -45,6 +45,7 @@ import {
   type PaneBusyState, type PaneInspection,
 } from './activity.js'
 import { redactSecrets } from './redact.js'
+import { registryTag } from './state-path.js'
 import { providerDisplayName } from '../utils/display.js'
 
 export type { RuntimeDriver } from './tmux.js'
@@ -226,8 +227,8 @@ function tmuxWindowName(provider: Provider, nickname: string): string {
   return sanitizeName(nickname || provider).slice(0, 64)
 }
 
-function tmuxRunSessionName(runId: string, rawName: string): string {
-  return `reeves-${sanitizeName(rawName).slice(0, 24)}-${runId.slice(0, 8)}`.slice(0, 64)
+export function tmuxRunSessionName(runId: string, rawName: string): string {
+  return `reeves-${sanitizeName(rawName).slice(0, 24)}-r${registryTag()}-${runId.slice(0, 8)}`.slice(0, 64)
 }
 
 function childProcessOutput(err: unknown): string {

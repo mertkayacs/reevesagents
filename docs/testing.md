@@ -11,6 +11,7 @@ This document covers the stable main package.
 - Smoke tests must set temp `REEVES_REGISTRY` and `REEVES_CONFIG`.
 - Provider CLIs in smoke tests are fake executables. They prove ReevesAgents launches and wires commands correctly without provider credentials.
 - Manual TUI checks must set temp `REEVES_REGISTRY` and `REEVES_CONFIG`.
+- `test/setup.ts` points `TMUX_TMPDIR` at a throwaway directory and unsets `TMUX`, so anything that slips past a test seam talks to an empty sandbox tmux server. Manual runs that start real sessions (dev web UI, smokes) must set `TMUX_TMPDIR` as well as `REEVES_REGISTRY` and `REEVES_CONFIG`. The orphan sweep only reaps sessions tagged with the current registry, but a separate tmux socket keeps your live fleet out of reach entirely.
 
 ## Test Matrix
 
