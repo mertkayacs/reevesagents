@@ -332,7 +332,7 @@ export function registerRuns(program: Command): void {
 export function registerReap(program: Command): void {
   program
     .command('reap')
-    .description('reap zombie agents and orphan tmux sessions no live record owns')
+    .description('reap zombie agents and orphan tmux sessions no live record owns; only sessions tagged by this registry are swept')
     .option('--json', 'output JSON object: { reaped, killed_sessions, orphan_sweep_skipped }')
     .action((opts) => {
       const { reaped } = sweepAgents()
@@ -348,7 +348,7 @@ export function registerReap(program: Command): void {
         console.log(`killed orphan session ${name}`)
       }
       if (skipped === 'foreign-registry') {
-        console.log('orphan sweep skipped: this registry owns no runs, so the tmux server belongs to another state dir')
+        console.log('orphan sweep skipped: this registry owns no runs but the tmux server still carries sessions tagged for it')
       }
       if (reaped.length === 0 && killed.length === 0 && skipped === undefined) {
         console.log('no zombie agents or orphan sessions')

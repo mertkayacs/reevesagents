@@ -14,6 +14,7 @@ import {
   type OrphanSweepSkip,
 } from '../src/core/reaper.js'
 import type { TmuxSessionInfo } from '../src/core/tmux.js'
+import { registryTag } from '../src/core/state-path.js'
 
 let tmpDir: string
 let savedTmux: string | undefined
@@ -198,8 +199,21 @@ describe('orphan session sweep', () => {
     return { name, attached: false, group: '', groupList: [], createdSec: 0, ...overrides }
   }
 
+  // A run session name tagged with THIS registry, as runtime.ts now names them.
+  function own(name: string, suffix = 'a1b2c3d4'): string {
+    return `reeves-${name}-r${registryTag()}-${suffix}`
+  }
+
+  // A viewer session name tagged with THIS registry.
+  function ownViewer(suffix = '11111111'): string {
+    return `reevesweb_${registryTag()}_${suffix}`
+  }
+
+  // A tag belonging to some other state root (another registry on the same tmux server).
+  const foreignTag = registryTag('/definitely/not/this/registry')
+
   // A registry that owns a run the server does not carry: it makes the registry
-  // non-empty (so the foreign-registry guard stays out of the way) without sparing
+  // non-empty (so the empty-registry guard stays out of the way) without sparing
   // any session the test is about.
   function ownSomeRun(): void {
     writeRun(makeRun('owned'))
@@ -219,23 +233,63 @@ describe('orphan session sweep', () => {
     return { killed, calls, skipped }
   }
 
-  it('kills a run session no live record owns', () => {
-    ownSomeRun()
-    const { killed, calls } = runSweep([session('reeves-crashed-a1b2c3d4')])
-    expect(killed).toEqual(['reeves-crashed-a1b2c3d4'])
-    expect(calls).toEqual(['reeves-crashed-a1b2c3d4'])
+  it('the registry tag used by these tests differs from the foreign one', () => {
+    expect(foreignTag).toMatch(/^[0-9a-f]{8}$/)
+    expect(foreignTag).not.toBe(registryTag())
   })
 
-  it('refuses to sweep when this registry owns no runs but the server carries a fleet', () => {
-    // The shape of a Web UI started with REEVES_REGISTRY pointing at a temp dir, or of
-    // a gate script: every live run of the real registry looks like an orphan here.
+  it('kills an own-tagged run session no live record owns', () => {
+    ownSomeRun()
+    const name = own('crashed')
+    const { killed, calls } = runSweep([session(name)])
+    expect(killed).toEqual([name])
+    expect(calls).toEqual([name])
+  })
+
+  it('leaves a foreign-tagged run session untouched', () => {
+    ownSomeRun()
+    const { killed, calls } = runSweep([session(`reeves-other-r${foreignTag}-a1b2c3d4`)])
+    expect(killed).toEqual([])
+    expect(calls).toEqual([])
+  })
+
+  it('leaves an old untagged run session (reeves-x-<8hex>) untouched', () => {
+    ownSomeRun()
+    const { killed, calls } = runSweep([session('reeves-old-a1b2c3d4')])
+    expect(killed).toEqual([])
+    expect(calls).toEqual([])
+  })
+
+  it('leaves an old untagged viewer session untouched', () => {
+    ownSomeRun()
+    const { killed } = runSweep([session('reevesweb_22222222')])
+    expect(killed).toEqual([])
+  })
+
+  it('refuses to sweep when this registry owns no runs but its own tagged sessions are on the server', () => {
+    // The shape of a Web UI started with REEVES_REGISTRY pointing at a temp dir, or of a
+    // second process that holds a different view of the same root: its own fleet looks orphaned.
     const { killed, calls, skipped } = runSweep([
-      session('reeves-live-a1b2c3d4'),
-      session('reevesweb_11111111'),
+      session(own('live')),
+      session(ownViewer()),
     ])
     expect(killed).toEqual([])
     expect(calls).toEqual([])
     expect(skipped).toBe('foreign-registry')
+  })
+
+  it('does not skip when the registry is empty and the server carries only foreign or untagged sessions', () => {
+    const { killed, calls, skipped } = runSweep([
+      session(`reeves-live-r${foreignTag}-a1b2c3d4`),
+      session(`reevesweb_${foreignTag}_33333333`),
+      session('reeves-live-a1b2c3d4'),
+      session('reevesweb_11111111'),
+      session('reeves'),
+      session('other-session'),
+    ])
+    expect(skipped).toBeUndefined()
+    expect(killed).toEqual([])
+    expect(calls).toEqual([])
   })
 
   it('still sweeps when the registry is empty and the server carries no reeves sessions', () => {
@@ -248,34 +302,55 @@ describe('orphan session sweep', () => {
     writeRun(makeRun('r1'))
     // makeRun's tmux_session does not match the run-session pattern, so use a
     // record whose session name does.
+    const live = own('live', 'b2c3d4e5')
     const run = makeRun('r2')
-    run.tmux_session = 'reeves-live-b2c3d4e5'
+    run.tmux_session = live
     writeRun(run)
 
-    const { killed } = runSweep([
-      session('reeves-live-b2c3d4e5'),
-      session('reeves-crashed-a1b2c3d4'),
-    ])
-    expect(killed).toEqual(['reeves-crashed-a1b2c3d4'])
+    const crashed = own('crashed')
+    const { killed } = runSweep([session(live), session(crashed)])
+    expect(killed).toEqual([crashed])
   })
 
-  it('spares sessions a human is attached to', () => {
+  it('spares own-tagged sessions a human is attached to', () => {
     ownSomeRun()
-    const { killed } = runSweep([session('reeves-watched-a1b2c3d4', { attached: true })])
+    const { killed } = runSweep([session(own('watched'), { attached: true })])
     expect(killed).toEqual([])
   })
 
-  it('kills a viewer whose group holds no live run session, spares a backed one', () => {
+  it('kills an own-tagged viewer whose group holds no live run session, spares a backed one', () => {
     const run = makeRun('r3')
-    run.tmux_session = 'reeves-backed-c3d4e5f6'
+    run.tmux_session = own('backed', 'c3d4e5f6')
     writeRun(run)
 
+    const backedViewer = ownViewer('11111111')
+    const goneViewer = ownViewer('22222222')
+    const orphanViewer = ownViewer('33333333')
     const { killed } = runSweep([
-      session('reevesweb_11111111', { group: 'reeves-backed-c3d4e5f6', groupList: ['reeves-backed-c3d4e5f6', 'reevesweb_11111111'] }),
-      session('reevesweb_22222222', { group: 'reeves-gone-d4e5f6a1', groupList: ['reeves-gone-d4e5f6a1', 'reevesweb_22222222'] }),
-      session('reevesweb_33333333'),
+      session(backedViewer, { group: run.tmux_session, groupList: [run.tmux_session, backedViewer] }),
+      session(goneViewer, { group: own('gone', 'd4e5f6a1'), groupList: [own('gone', 'd4e5f6a1'), goneViewer] }),
+      session(orphanViewer),
     ])
-    expect(killed).toEqual(['reevesweb_22222222', 'reevesweb_33333333'])
+    expect(killed).toEqual([goneViewer, orphanViewer])
+  })
+
+  it('spares a tagged viewer grouped with an old untagged live run session', () => {
+    const run = makeRun('r4')
+    run.tmux_session = 'reeves-old-1a2b3c4d'
+    writeRun(run)
+
+    const viewer = ownViewer('55555555')
+    const { killed, calls } = runSweep([
+      session(viewer, { group: run.tmux_session, groupList: [run.tmux_session, viewer] }),
+    ])
+    expect(killed).toEqual([])
+    expect(calls).toEqual([])
+  })
+
+  it('leaves a foreign-tagged viewer untouched even when its group is gone', () => {
+    ownSomeRun()
+    const { killed } = runSweep([session(`reevesweb_${foreignTag}_44444444`)])
+    expect(killed).toEqual([])
   })
 
   it('ignores sessions outside the reeves naming patterns', () => {
@@ -292,21 +367,22 @@ describe('orphan session sweep', () => {
     expect(killed).toEqual([])
   })
 
-  it('spares sessions younger than the orphan grace period (a run still starting)', () => {
+  it('spares own-tagged sessions younger than the orphan grace period (a run still starting)', () => {
     ownSomeRun()
     const nowMs = 1_000_000_000_000
     const justBorn = Math.floor(nowMs / 1000) - 5
+    const old = own('old', 'b2c3d4e5')
     const { killed } = runSweep(
-      [session('reeves-starting-a1b2c3d4', { createdSec: justBorn }), session('reeves-old-b2c3d4e5', { createdSec: justBorn - 3600 })],
+      [session(own('starting'), { createdSec: justBorn }), session(old, { createdSec: justBorn - 3600 })],
       { now: () => nowMs },
     )
-    expect(killed).toEqual(['reeves-old-b2c3d4e5'])
+    expect(killed).toEqual([old])
   })
 
   it('re-probes attached state right before killing', () => {
     // Enumeration said unattached, but a human attached before the kill landed.
     ownSomeRun()
-    const { killed, calls } = runSweep([session('reeves-grabbed-a1b2c3d4')], { sessionAttached: () => true })
+    const { killed, calls } = runSweep([session(own('grabbed'))], { sessionAttached: () => true })
     expect(killed).toEqual([])
     expect(calls).toEqual([])
   })
