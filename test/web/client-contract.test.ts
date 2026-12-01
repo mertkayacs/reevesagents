@@ -159,7 +159,8 @@ describe('web client create flow', () => {
     expect(html).toContain('id="presets-btn"')
     expect(html).toContain('id="presets-dialog"')
     expect(html).toContain('id="presets-list"')
-    expect(html).toContain('id="preset-name-input"')
+    expect(html).toContain('<label class="field-label" for="preset-name-input">Save current run</label>')
+    expect(html).toContain('<input id="preset-name-input"')
 
     expect(js).toContain('auth_mode: el.fAuthMode.value')
     expect(js).toContain('effort: el.fEffort.value')
@@ -172,6 +173,7 @@ describe('web client create flow', () => {
     expect(js).toContain('function openPresetsDialog()')
     expect(js).toContain('function renderPresets(presets)')
     expect(js).toContain('function savePreset()')
+    expect(js).toContain("document.querySelector('#preset-save-field .field-label').textContent = t('web.saveCurrentRun')")
     expect(js).toContain("api('GET', '/api/presets')")
     expect(js).toContain("api('POST', '/api/presets/save'")
     expect(js).toContain("api('POST', `/api/presets/${encodeURIComponent(name)}/start`")
