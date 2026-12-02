@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process'
 import { access } from 'node:fs/promises'
 import { win32 } from 'node:path'
+import { performance } from 'node:perf_hooks'
 import { PROVIDER_REGISTRY } from './provider-registry.js'
 import type { Provider } from './types.js'
 
@@ -42,11 +43,11 @@ async function windowsLaunch(bin: string, args: readonly string[]) {
 }
 
 async function run(bin: string, args: readonly string[], timeout: number): Promise<string> {
-  const started = Date.now()
+  const started = performance.now()
   const launch = process.platform === 'win32'
     ? await windowsLaunch(bin, args)
     : { file: bin, args: [...args], verbatim: false }
-  const remaining = timeout - (Date.now() - started)
+  const remaining = timeout - (performance.now() - started)
   if (remaining <= 0) throw new Error('Model discovery timed out')
   return new Promise((resolve, reject) => {
     const isHelp = args.includes('--help')
@@ -104,7 +105,7 @@ export function parseDiscoveredModels(format: 'agy' | 'codex', output: string): 
 
 export function createModelDiscovery(
   execute: typeof run = run,
-  now: () => number = Date.now,
+  now: () => number = () => performance.now(),
 ) {
   const cache = new Map<Provider, { models: readonly DiscoveredModel[]; expiresAt: number }>()
   const pending = new Map<Provider, Promise<readonly DiscoveredModel[]>>()
@@ -122,19 +123,35 @@ export function createModelDiscovery(
     const existing = pending.get(provider)
     if (existing) return existing
     const deadline = now() + TIMEOUT_MS
-    const promise = (async () => {
+    let expired = false
+    let timeout: ReturnType<typeof setTimeout>
+    const cutoff = new Promise<readonly DiscoveredModel[]>(resolve => {
+      timeout = setTimeout(() => {
+        expired = true
+        resolve(EMPTY)
+      }, TIMEOUT_MS)
+    })
+    const probe = (async () => {
       try {
         const help = await execute(bin, modelDiscovery.helpArgs, TIMEOUT_MS)
         const remaining = deadline - now()
-        if (remaining <= 0 || !/^\s+models(?:\s|$)/m.test(help)) return EMPTY
-        return parseDiscoveredModels(modelDiscovery.format, await execute(bin, modelDiscovery.args, remaining))
+        if (expired || remaining <= 0 || !/^[ \t]+models(?:[ \t]|\r?$)/m.test(help)) return EMPTY
+        const output = await execute(bin, modelDiscovery.args, remaining)
+        if (expired || now() >= deadline) return EMPTY
+        return parseDiscoveredModels(modelDiscovery.format, output)
       } catch {
         return EMPTY
       }
-    })().then(models => {
+    })()
+    // Limit the caller's wait even if executable resolution is stuck (for
+    // example, a Windows PATH entry on an unreachable network drive).
+    const promise = Promise.race([probe, cutoff]).then(models => {
       cache.set(provider, { models, expiresAt: now() + (models.length ? TTL_MS : FAILURE_TTL_MS) })
       return models
-    }).finally(() => pending.delete(provider))
+    }).finally(() => {
+      clearTimeout(timeout)
+      pending.delete(provider)
+    })
     pending.set(provider, promise)
     return promise
   }

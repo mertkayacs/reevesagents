@@ -43,6 +43,23 @@ describe('runtime model discovery', () => {
     expect(await discovery.discover('agy')).toEqual([{ id: 'new', label: 'New Model' }])
   })
 
+  it('returns the default on a stalled help probe and never starts a late list command', async () => {
+    vi.useFakeTimers()
+    try {
+      let finishHelp: (_help: string) => void = () => {}
+      const exec = vi.fn(() => new Promise<string>(resolve => { finishHelp = resolve }))
+      const discovery = createModelDiscovery(exec)
+      const result = discovery.discover('codex')
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(await result).toEqual([])
+      finishHelp(help)
+      await Promise.resolve()
+      expect(exec).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('skips unsupported installed commands, briefly caches failures, and shares the timeout budget', async () => {
     let now = 0
     const exec = vi.fn<(_bin: string, _args: readonly string[], _timeout: number) => Promise<string>>()

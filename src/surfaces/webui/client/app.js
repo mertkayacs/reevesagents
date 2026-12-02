@@ -392,6 +392,9 @@
   let history = []
   let approvals = []
   let providers = []
+  // Server snapshots may outlive the discovery TTL. Keep a stable set of
+  // options for this form until it closes; a new form probes the server again.
+  const dialogModels = new Map()
   const modelRequests = new Map()
   let appVersion = ''
   let language = 'en'
@@ -777,6 +780,7 @@
     const firstAvailable = [...el.fProvider.options].find(opt => !opt.disabled)
     if (currentOption) el.fProvider.value = currentOption.value
     else if (firstAvailable) el.fProvider.value = firstAvailable.value
+    if (el.fProvider.value !== current) el.fModel.value = ''
     updateProviderSelection()
     renderModels()
     updateLaunchKnobVisibility()
@@ -791,6 +795,7 @@
   function selectProvider(providerId) {
     const option = [...el.fProvider.options].find(item => item.value === providerId)
     if (!option || option.disabled) return
+    if (el.fProvider.value !== providerId) el.fModel.value = ''
     el.fProvider.value = providerId
     updateProviderSelection()
     renderModels()
@@ -840,15 +845,13 @@
 
   function refreshModels() {
     const provider = providerById(el.fProvider.value)
-    if (!provider?.available || !provider.discoverModels || modelRequests.has(provider.id)) return
+    if (!provider?.available || !provider.discoverModels || dialogModels.has(provider.id) || modelRequests.has(provider.id)) return
     const id = provider.id
     const request = api('POST', `/api/provider-models?provider=${encodeURIComponent(id)}`, {})
       .then(models => {
-        const current = providerById(id)
-        if (!current || !Array.isArray(models)) return
-        current.models = ['', ...models.map(model => model.id)]
-        current.modelLabels = Object.fromEntries(models.map(model => [model.id, model.label]))
-        if (el.dialog.open && el.fProvider.value === id) renderModels()
+        if (!el.dialog.open || !providerById(id)?.available || !Array.isArray(models)) return
+        dialogModels.set(id, models)
+        if (el.fProvider.value === id) renderModels()
       })
       .catch(() => { /* Keep the current options when the server is unreachable. */ })
       .finally(() => modelRequests.delete(id))
@@ -858,17 +861,21 @@
   function renderModels() {
     const selected = providerById(el.fProvider.value)
     const current = el.fModel.value
-    el.fModel.innerHTML = ''
-    const models = selected && Array.isArray(selected.models) ? selected.models : ['']
-    for (const model of models) {
-      const opt = document.createElement('option')
-      opt.value = model
-      opt.textContent = Object.hasOwn(selected?.modelLabels ?? {}, model) ? selected.modelLabels[model] : modelLabel(model)
-      el.fModel.appendChild(opt)
+    const base = selected && Array.isArray(selected.models) ? selected.models : ['']
+    const options = base.map(id => ({ id, label: modelLabel(id) }))
+      .concat(dialogModels.get(selected?.id) ?? [])
+    const existing = [...el.fModel.options]
+    if (existing.length !== options.length
+      || options.some(({ id, label }, i) => existing[i].value !== id || existing[i].textContent !== label)) {
+      el.fModel.innerHTML = ''
+      for (const { id, label } of options) {
+        const opt = document.createElement('option')
+        opt.value = id
+        opt.textContent = label
+        el.fModel.appendChild(opt)
+      }
+      el.fModel.value = options.some(({ id }) => id === current) ? current : ''
     }
-    const hasCurrent = [...el.fModel.options].some(opt => opt.value === current)
-    if (hasCurrent) el.fModel.value = current
-    else el.fModel.value = ''
     el.fModel.disabled = !selectedProviderAvailable()
     updateCreateSubmitState()
   }
@@ -2277,6 +2284,7 @@
   // --- create dialog --------------------------------------------------------
 
   function resetCreateForm() {
+    dialogModels.clear()
     el.newError.hidden = true
     el.fNickname.value = ''
     el.fRunName.value = ''
@@ -2978,6 +2986,7 @@
     syncCreateFields()
   })
   el.fProvider.addEventListener('change', () => {
+    el.fModel.value = ''
     updateProviderSelection()
     renderModels()
     refreshModels()
