@@ -32,8 +32,9 @@ signed in, so an installed but signed-out CLI still passes here. Run it before s
 so a run does not fail on a missing CLI; `peek` (below) catches a window left sitting at
 a login screen. `reevesagents doctor --json` returns the same as machine-readable JSON.
 
-Requirements: Node 22.12+, tmux 3.0+, and at least one provider CLI installed and
-authenticated. macOS, Linux, or WSL (native Windows is not a target).
+Requirements: Node 22.12+ and at least one provider CLI installed and authenticated.
+On macOS, Linux and WSL you also need tmux 3.0+. Native Windows 10 1809+ runs on the
+built-in winmux (ConPTY) instead, so it needs no tmux.
 
 ## Install
 
@@ -191,7 +192,8 @@ Don't:
 - Don't spawn a provider that is missing or signed out; spawn refuses the first, and the
   second leaves a window parked at a login prompt that never does the work.
 - Don't run `stop`, `kill`, or the `delete` commands without `--yes`; those are the destructive ones.
-- Don't target native Windows; run inside WSL with tmux and the CLIs installed there.
+- Don't install tmux on native Windows; winmux ships with reevesagents. Under WSL, install
+  tmux and the CLIs inside WSL.
 - Don't paste secrets into a `--prompt` or `send`; output is captured and shown through `peek` and the web UI.
 
 ## Scripting notes
