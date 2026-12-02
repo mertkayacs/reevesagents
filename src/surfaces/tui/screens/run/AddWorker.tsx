@@ -3,11 +3,12 @@
 // On Add Agent, validates provider and model, then calls spawnWorker.
 // On Cancel, resets the worker draft and pops back to Run hub.
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useInput, useWindowSize } from 'ink'
 import { Frame, frameBodyRows } from '../../components/Frame.js'
 import { Row } from '../../components/Row.js'
 import { ModelOptionList } from '../../components/ModelOptionList.js'
+import { useModelOptions } from '../../components/useModelOptions.js'
 import { Section, SectionEnd } from '../../components/Section.js'
 import { TextField } from '../../components/TextField.js'
 import { useRouter } from '../../router.js'
@@ -17,7 +18,7 @@ import { useWorkerDraft } from '../../contexts/WorkerDraftContext.js'
 import { readRun } from '../../../../core/runs.js'
 import { spawnWorker } from '../../../../core/runtime.js'
 import { PROVIDERS, providerSupportsAuthMode, providerSupportsEffort, coerceExtraArgs } from '../../../../core/providers.js'
-import { modelDisplayName, modelValuesForProvider } from '../../../../core/model-catalog.js'
+import { modelDisplayName } from '../../../../core/model-catalog.js'
 import { modelBadgeLabel, modelColor, providerColor, providerDisplayName } from '../../../../utils/display.js'
 import type { Permissions, Provider, AuthMode, Effort } from '../../../../core/types.js'
 
@@ -59,7 +60,8 @@ export function AddWorker() {
   const compactBody = bodyRows <= 9
   const run = selectedRunId ? safeReadRun(selectedRunId) : null
 
-  const fields: Field[] = useMemo(() => {
+  const options = useModelOptions(draft.provider)
+  const fields: Field[] = (() => {
     const list: Field[] = [
       { kind: 'text', id: 'nickname', label: 'Nickname', value: draft.nickname, helpText: 'tmux window name; letters, digits, dashes', required: true },
       { kind: 'picker', id: 'provider', label: 'Provider', current: draft.provider, values: PROVIDERS, display: providerDisplayName(draft.provider) },
@@ -68,8 +70,8 @@ export function AddWorker() {
         id: 'model',
         label: 'Model',
         current: draft.model,
-        values: modelValuesForProvider(draft.provider),
-        display: modelDisplayName(draft.model),
+        values: options.values,
+        display: options.labels.get(draft.model) ?? modelDisplayName(draft.model),
         hint: 'optional · blank uses provider default',
       },
       { kind: 'text', id: 'prompt', label: 'Prompt', value: draft.prompt, helpText: 'optional initial prompt · enter newline · esc done', required: false },
@@ -92,7 +94,7 @@ export function AddWorker() {
     }
     list.push({ kind: 'text', id: 'extraArgs', label: 'Extra Args', value: draft.extraArgs, helpText: 'optional launch flags, e.g. --remote-control', required: false })
     return list
-  }, [draft])
+  })()
 
   const actions: Array<{ id: ActionId; label: string; hint: string }> = [
     { id: 'add', label: 'Add Agent', hint: 'add this agent to the run' },
@@ -118,19 +120,19 @@ export function AddWorker() {
   function moveDown(): void { setSelectedIdx(i => Math.min(totalRows - 1, i + 1)) }
 
   function openModelPicker(): void {
-    const values = modelValuesForProvider(draft.provider)
+    const values = options.values
     const idx = values.indexOf(draft.model)
     setModelPickerIdx(idx >= 0 ? idx : 0)
     setModelPickerOpen(true)
   }
 
   function moveModelPicker(delta: 1 | -1): void {
-    const values = modelValuesForProvider(draft.provider)
+    const values = options.values
     setModelPickerIdx(idx => (idx + delta + values.length) % values.length)
   }
 
   function selectModel(): void {
-    const values = modelValuesForProvider(draft.provider)
+    const values = options.values
     update({ model: values[modelPickerIdx] ?? '' })
     setModelPickerOpen(false)
   }
@@ -144,7 +146,7 @@ export function AddWorker() {
 
   function cyclePicker(id: FieldId, dir: 1 | -1): void {
     if (id === 'provider') update({ provider: cycle(PROVIDERS, draft.provider, dir), model: '' })
-    else if (id === 'model') update({ model: cycle(modelValuesForProvider(draft.provider), draft.model, dir) })
+    else if (id === 'model') update({ model: cycle(options.values, draft.model, dir) })
     else if (id === 'permissions') update({ permissions: cycle(PERMISSIONS_VALUES, draft.permissions, dir) })
     else if (id === 'authMode') update({ authMode: cycle(AUTH_MODE_VALUES, draft.authMode, dir) })
     else if (id === 'effort') update({ effort: cycle(EFFORT_VALUES, draft.effort, dir) })
@@ -228,7 +230,8 @@ export function AddWorker() {
       {compactBody && modelPickerOpen ? (
         <ModelOptionList
           provider={draft.provider}
-          values={modelValuesForProvider(draft.provider)}
+          values={options.values}
+          labels={options.labels}
           current={draft.model}
           selectedIdx={modelPickerIdx}
           visibleCount={Math.max(1, bodyRows - 3)}
@@ -271,7 +274,8 @@ export function AddWorker() {
           {modelPickerOpen && !compactBody && (
             <ModelOptionList
               provider={draft.provider}
-              values={modelValuesForProvider(draft.provider)}
+              values={options.values}
+              labels={options.labels}
               current={draft.model}
               selectedIdx={modelPickerIdx}
             />

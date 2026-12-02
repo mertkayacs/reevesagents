@@ -2,18 +2,19 @@
 // permissions, plus auth and effort where the provider supports them.
 // Pickers cycle inline with Left/Right. Text fields edit inline with Enter.
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useInput, useWindowSize } from 'ink'
 import { Frame, frameBodyRows } from '../../components/Frame.js'
 import { Row } from '../../components/Row.js'
 import { ModelOptionList } from '../../components/ModelOptionList.js'
+import { useModelOptions } from '../../components/useModelOptions.js'
 import { Section, SectionEnd } from '../../components/Section.js'
 import { StepIndicator } from '../../components/StepIndicator.js'
 import { TextField } from '../../components/TextField.js'
 import { useRouter } from '../../router.js'
 import { useWizard } from '../../contexts/WizardContext.js'
 import { PROVIDERS, providerSupportsAuthMode, providerSupportsEffort } from '../../../../core/providers.js'
-import { modelDisplayName, modelValuesForProvider } from '../../../../core/model-catalog.js'
+import { modelDisplayName } from '../../../../core/model-catalog.js'
 import { modelBadgeLabel, modelColor, providerColor, providerDisplayName } from '../../../../utils/display.js'
 import type { Permissions, Effort, AuthMode, Provider } from '../../../../core/types.js'
 
@@ -67,7 +68,8 @@ export function NewRunRoot() {
   const bodyRows = frameBodyRows(termRows, true, false)
   const compactBody = bodyRows <= 9
 
-  const fields: Field[] = useMemo(() => {
+  const options = useModelOptions(state.root.provider)
+  const fields: Field[] = (() => {
     const list: Field[] = [
       { kind: 'picker', id: 'provider', label: 'Provider', current: state.root.provider, values: PROVIDERS, display: providerDisplayName(state.root.provider) },
       {
@@ -75,8 +77,8 @@ export function NewRunRoot() {
         id: 'model',
         label: 'Model',
         current: state.root.model,
-        values: modelValuesForProvider(state.root.provider),
-        display: modelDisplayName(state.root.model),
+        values: options.values,
+        display: options.labels.get(state.root.model) ?? modelDisplayName(state.root.model),
         hint: 'optional · blank uses provider default',
       },
       { kind: 'text', id: 'prompt', label: 'Prompt', value: state.root.prompt, helpText: 'optional initial prompt · enter newline · esc done', required: false },
@@ -98,7 +100,7 @@ export function NewRunRoot() {
     }
     list.push({ kind: 'text', id: 'extraArgs', label: 'Extra Args', value: state.root.extraArgs, helpText: 'optional launch flags, e.g. --remote-control', required: false })
     return list
-  }, [state.root.provider, state.root.model, state.root.prompt, state.root.permissions, state.root.authMode, state.root.effort, state.root.extraArgs])
+  })()
 
   const actions: Array<{ id: ActionId; label: string; hint: string }> = [
     { id: 'continue', label: 'Continue', hint: 'to additional agents' },
@@ -130,19 +132,19 @@ export function NewRunRoot() {
   function moveDown(): void { setSelectedIdx(i => Math.min(totalRows - 1, i + 1)) }
 
   function openModelPicker(): void {
-    const values = modelValuesForProvider(state.root.provider)
+    const values = options.values
     const idx = values.indexOf(state.root.model)
     setModelPickerIdx(idx >= 0 ? idx : 0)
     setModelPickerOpen(true)
   }
 
   function moveModelPicker(delta: 1 | -1): void {
-    const values = modelValuesForProvider(state.root.provider)
+    const values = options.values
     setModelPickerIdx(idx => (idx + delta + values.length) % values.length)
   }
 
   function selectModel(): void {
-    const values = modelValuesForProvider(state.root.provider)
+    const values = options.values
     updateRoot({ model: values[modelPickerIdx] ?? '' })
     setModelPickerOpen(false)
   }
@@ -157,7 +159,7 @@ export function NewRunRoot() {
       const next = cycle(PROVIDERS, state.root.provider, dir)
       updateRoot({ provider: next, model: '' })
     } else if (id === 'model') {
-      updateRoot({ model: cycle(modelValuesForProvider(state.root.provider), state.root.model, dir) })
+      updateRoot({ model: cycle(options.values, state.root.model, dir) })
     } else if (id === 'permissions') {
       updateRoot({ permissions: cycle(PERMISSIONS_VALUES, state.root.permissions, dir) })
     } else if (id === 'authMode') {
@@ -221,7 +223,8 @@ export function NewRunRoot() {
       {compactBody && modelPickerOpen ? (
         <ModelOptionList
           provider={state.root.provider}
-          values={modelValuesForProvider(state.root.provider)}
+          values={options.values}
+          labels={options.labels}
           current={state.root.model}
           selectedIdx={modelPickerIdx}
           visibleCount={Math.max(1, bodyRows - 3)}
@@ -264,7 +267,8 @@ export function NewRunRoot() {
           {modelPickerOpen && !compactBody && (
             <ModelOptionList
               provider={state.root.provider}
-              values={modelValuesForProvider(state.root.provider)}
+              values={options.values}
+              labels={options.labels}
               current={state.root.model}
               selectedIdx={modelPickerIdx}
             />

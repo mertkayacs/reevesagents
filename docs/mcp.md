@@ -42,7 +42,9 @@ own CLI only if you explicitly want that worker to spawn more agents.
 ## Tools
 
 - `list_providers`: list installed provider CLIs, aliases, model ids, and launch
-  capabilities.
+  capabilities. Antigravity and Codex models come from the installed CLI, with a
+  short in-memory cache. If discovery is unavailable, the list is empty for
+  those providers; omit `model` to use the provider's default.
 - `list_tools`: list the supported tools (Perplexity CLI, Google Colab CLI, Hugging Face
   CLI, Ollama) with purpose, example command, and install and sign-in state.
 - `spawn`: start an agent, either in a new run or an existing run.

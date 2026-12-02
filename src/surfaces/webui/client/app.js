@@ -392,6 +392,7 @@
   let history = []
   let approvals = []
   let providers = []
+  const modelRequests = new Map()
   let appVersion = ''
   let language = 'en'
   let webTheme = 'dark'
@@ -471,7 +472,10 @@
     if (typeof data.version === 'string' && data.version) appVersion = data.version
     if (data.language) applyLanguage(data.language)
     if (data.web_theme) applyTheme(data.web_theme)
-    if (Array.isArray(data.providers)) renderProviders()
+    if (Array.isArray(data.providers)) {
+      renderProviders()
+      if (el.dialog.open) refreshModels()
+    }
     if (data.notifications) {
       const previous = insights.notifications
       insights.notifications = data.notifications
@@ -790,6 +794,7 @@
     el.fProvider.value = providerId
     updateProviderSelection()
     renderModels()
+    refreshModels()
     updateLaunchKnobVisibility()
     updateCreateSubmitState()
   }
@@ -833,6 +838,23 @@
     return count === 1 ? t('web.oneAgent', { count }) : t('web.manyAgents', { count })
   }
 
+  function refreshModels() {
+    const provider = providerById(el.fProvider.value)
+    if (!provider?.available || !provider.discoverModels || modelRequests.has(provider.id)) return
+    const id = provider.id
+    const request = api('POST', `/api/provider-models?provider=${encodeURIComponent(id)}`, {})
+      .then(models => {
+        const current = providerById(id)
+        if (!current || !Array.isArray(models)) return
+        current.models = ['', ...models.map(model => model.id)]
+        current.modelLabels = Object.fromEntries(models.map(model => [model.id, model.label]))
+        if (el.dialog.open && el.fProvider.value === id) renderModels()
+      })
+      .catch(() => { /* Keep the current options when the server is unreachable. */ })
+      .finally(() => modelRequests.delete(id))
+    modelRequests.set(id, request)
+  }
+
   function renderModels() {
     const selected = providerById(el.fProvider.value)
     const current = el.fModel.value
@@ -841,7 +863,7 @@
     for (const model of models) {
       const opt = document.createElement('option')
       opt.value = model
-      opt.textContent = modelLabel(model)
+      opt.textContent = Object.hasOwn(selected?.modelLabels ?? {}, model) ? selected.modelLabels[model] : modelLabel(model)
       el.fModel.appendChild(opt)
     }
     const hasCurrent = [...el.fModel.options].some(opt => opt.value === current)
@@ -2273,6 +2295,7 @@
     resetCreateForm()
     syncCreateFields()
     el.dialog.showModal()
+    refreshModels()
     el.fRunName.focus()
   }
 
@@ -2292,6 +2315,7 @@
     resetCreateForm()
     syncCreateFields()
     el.dialog.showModal()
+    refreshModels()
     el.fAgentRun.focus()
   }
 
@@ -2956,6 +2980,7 @@
   el.fProvider.addEventListener('change', () => {
     updateProviderSelection()
     renderModels()
+    refreshModels()
     updateLaunchKnobVisibility()
   })
   el.languageSelect.addEventListener('change', async () => {

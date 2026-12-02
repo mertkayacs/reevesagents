@@ -7,12 +7,13 @@ import type { Provider } from '../../../core/types.js'
 interface Props {
   provider: Provider
   values: readonly string[]
+  labels?: ReadonlyMap<string, string>
   current: string
   selectedIdx: number
   visibleCount?: number
 }
 
-export function ModelOptionList({ provider, values, current, selectedIdx, visibleCount }: Props) {
+export function ModelOptionList({ provider, values, labels, current, selectedIdx, visibleCount }: Props) {
   const rowCount = Math.max(1, visibleCount ?? values.length)
   const firstVisible = Math.min(
     Math.max(0, selectedIdx - rowCount + 1),
@@ -29,7 +30,7 @@ export function ModelOptionList({ provider, values, current, selectedIdx, visibl
         <Row
           key={model || 'provider-default'}
           selected={selectedIdx === idx}
-          primary={modelDisplayName(model)}
+          primary={labels?.get(model) ?? modelDisplayName(model)}
           badge={model ? { label: modelBadgeLabel(model), color: modelColor(model, provider) } : undefined}
           hint={model === current ? 'selected' : model ? 'available' : 'Provider default'}
         />

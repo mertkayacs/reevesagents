@@ -9,12 +9,8 @@ export const CC_MODELS = [
   'haiku',
 ] as const
 
-export const CODEX_MODEL_SOURCE = 'curated Codex CLI model ids'
-export const CODEX_MODELS = [
-  'gpt-5.6-sol',
-  'gpt-5.5',
-  'gpt-5.4-mini',
-] as const
+export const CODEX_MODEL_SOURCE = 'discovered with `codex debug models`'
+export const CODEX_MODELS = [] as const
 
 export const OPENCODE_MODEL_SOURCE = 'curated OpenCode provider/model ids'
 // OpenCode Zen ids (opencode's own recommended provider, CLI-verified) come first,
@@ -81,7 +77,7 @@ export const GEMINI_MODELS = [
 
 // agy has no fixed list: pick any id printed by `agy models`; whatever id is given
 // is forwarded verbatim via --model.
-export const AGY_MODEL_SOURCE = 'no fixed list; pick any id from `agy models`, forwarded via --model'
+export const AGY_MODEL_SOURCE = 'discovered with `agy models`'
 export const AGY_MODELS = [] as const
 
 export const CLINE_MODEL_SOURCE = 'curated Cline CLI model ids'
