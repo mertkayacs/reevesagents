@@ -249,13 +249,14 @@ human is highlighted with the same warning colour as a stale run.
 
 ### What you see in the Web UI
 
-The **Logs** button in the header (right after About) opens a dialog with two tabs:
+The **Logs** button in the header (right after About) opens the notification journal: time, run, agent and what was
+reported, with a run filter and "Unread only", plus *Mark all read*. It refreshes itself from the live stream, so there
+is nothing to reload.
 
-- **Plan** — the selected run's plan: a `done/total` bar, a *waiting for you* block (items without a brief, blocked
-  items), the items in document order with status badges, and a click on any item shows its commit, rounds, review
-  notes reference and brief path. Filters: all / open / waiting. A run without a plan shows "No plan yet".
-- **Logs** — the notification journal: time, run, agent and what was reported, with a run filter and "unread only",
-  plus *Mark all read*. It refreshes itself from the live stream, so there is nothing to reload.
+The plan icon on a run card, drawn only when the run has a plan or spec-queue work items, opens that run's plan: a
+`done/total` bar, a *waiting for you* block (items without a brief, blocked items), the items in document order with
+status badges, and a click on a plan item shows its commit, rounds, review notes reference and brief path. Filters:
+All / Open / Waiting for you.
 
 The card of the agent that has unread news pulses — not the whole sidebar: a run-level event pulses the run's cards.
 The length is `agent_pulse_ms` (`0` turns it off), it counts down from the event's own timestamp, and it stops when you
