@@ -127,6 +127,8 @@ describe('startWebServer', () => {
       expect(JSON.parse(discovered.body)).toEqual([{ id: 'test-model', label: 'Test display name' }])
       const unsupported = await post(handle.port, '/api/provider-models?provider=gemini', {})
       expect(JSON.parse(unsupported.body)).toEqual([])
+      const proto = await post(handle.port, '/api/provider-models?provider=__proto__', {})
+      expect(proto.status).toBe(400)
     } finally {
       process.env.PATH = originalPath
     }

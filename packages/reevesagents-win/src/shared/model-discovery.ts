@@ -91,7 +91,8 @@ export function parseDiscoveredModels(format: 'agy' | 'codex', output: string): 
     const data: unknown = JSON.parse(output)
     if (!data || typeof data !== 'object' || !('models' in data) || !Array.isArray(data.models)) return EMPTY
     for (const row of data.models) {
-      if (row && typeof row === 'object') add(row.slug, row.display_name)
+      // Codex hides internal entries (visibility "hide") from its own picker.
+      if (row && typeof row === 'object' && row.visibility !== 'hide') add(row.slug, row.display_name)
     }
   } else {
     for (const line of output.split(/\r?\n/)) {

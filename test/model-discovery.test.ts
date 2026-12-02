@@ -9,6 +9,8 @@ const codexOutput = JSON.stringify({ models: [
   { slug: 'codex-x', display_name: 'Not the first label' },
   { slug: 'codex-y', display_name: 'Codex Y' },
   { slug: '--invalid', display_name: 'Invalid' },
+  { slug: 'codex-hidden', display_name: 'Hidden', visibility: 'hide' },
+  { slug: 'codex-plain', display_name: 'Plain' },
 ] })
 
 describe('runtime model discovery', () => {
@@ -16,8 +18,9 @@ describe('runtime model discovery', () => {
     const models = parseDiscoveredModels('agy', agyOutput)
     expect(models).toEqual([{ id: 'gemini/x', label: 'Gemini X' }])
     expect(parseDiscoveredModels('codex', codexOutput)).toEqual([
-      { id: 'codex-x', label: 'Codex X' }, { id: 'codex-y', label: 'Codex Y' },
+      { id: 'codex-x', label: 'Codex X' }, { id: 'codex-y', label: 'Codex Y' }, { id: 'codex-plain', label: 'Plain' },
     ])
+    expect(parseDiscoveredModels('codex', codexOutput).map(m => m.id)).not.toContain('codex-hidden')
     expect(PROVIDER_REGISTRY.agy.buildArgs({
       model: models[0]!.id, effort: 'default', permissions: 'ask', auth_mode: 'default',
     })).toEqual(['--model', 'gemini/x'])
