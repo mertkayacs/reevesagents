@@ -43,6 +43,23 @@ A call to a tool outside the selected set is rejected with a message explaining
 how to enable it. Existing `attach` registrations continue to use the full set
 unless configured with this environment variable.
 
+For a smaller, task-specific set, pass a comma-separated list of exact tool
+names (a single name also works). Only those tools are advertised and callable:
+
+```sh
+reevesagents mcp --tools read
+reevesagents mcp --tools send_text,send_key
+reevesagents mcp --tools none
+```
+
+The same values work in `REEVES_MCP_TOOLS`. Duplicate names are deduplicated;
+unknown or empty names are rejected rather than silently enabling extra tools.
+`none` advertises zero tools and leaves MCP resources available. Custom selections
+omit the full drive-loop instructions at connection time; relevant safety
+guidance is retained. The selection is fixed for the server session, so restart
+with a different selection when the task changes. Actual model token usage
+depends on the host, and required tool schemas still consume tokens.
+
 ## How Runs Work
 
 When a host CLI uses the MCP to spawn agents, ReevesAgents records one run:

@@ -83,7 +83,7 @@ export function registerMcp(program: Command): void {
   program
     .command('mcp')
     .description('start the agent control MCP server over stdio (for CLIs that have it attached)')
-    .option('--tools <set>', 'advertise all tools (default) or only the core set')
+    .option('--tools <set>', 'advertise all (default), core, none, or comma-separated tool names')
     .action(async (opts: { tools?: string }) => {
       try {
         const { resolveMcpToolSet, startAgentMcpServer } = await import('../mcp/server.js')
