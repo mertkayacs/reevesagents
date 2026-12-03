@@ -292,16 +292,16 @@ describe('handleAgentMcpTool', () => {
 
     it('refuses hidden tools without invoking them, while allowing core tools', async () => {
       const { handleAgentMcpTool } = await import('../src/surfaces/mcp/server.js')
-      const blocked = handleAgentMcpTool('doctor', {}, 'core') as ToolResult
+      const blocked = await handleAgentMcpTool('doctor', {}, 'core') as ToolResult
       expect(blocked.isError).toBe(true)
       expect(payload(blocked).error).toContain('--tools core')
       expect(payload(blocked).error).toContain('--tools all')
 
-      const allowed = handleAgentMcpTool('list_providers', {}, 'core') as ToolResult
+      const allowed = await handleAgentMcpTool('list_providers', {}, 'core') as ToolResult
       expect(allowed.isError).toBeUndefined()
       expect(Array.isArray(payload(allowed))).toBe(true)
 
-      const unknown = handleAgentMcpTool('not-a-tool', {}, 'core') as ToolResult
+      const unknown = await handleAgentMcpTool('not-a-tool', {}, 'core') as ToolResult
       expect(payload(unknown).error).toContain('Unknown tool')
     })
   })
