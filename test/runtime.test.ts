@@ -208,6 +208,30 @@ describe('agent-run runtime', () => {
     ]))
   })
 
+  it('limits public peek output to the last requested lines, without limiting parser captures', async () => {
+    const driver = new FakeDriver()
+    const { startRun, peekAgent, peekAgentRaw } = await import('../src/core/runtime.js')
+    const result = startRun({
+      name: 'peek-tail',
+      working_dir: '/tmp',
+      root: { provider: 'codex', model: '', task: 'lead' },
+    }, { driver, available })
+    const agent = result.agents[0]!
+    // 30 history rows and a 24-row viewport with six trailing blank rows.
+    const rows = Array.from({ length: 48 }, (_, i) => `line ${i + 1}`)
+    driver.captureOutput = [...rows, ...Array<string>(6).fill('   ')].join('\n')
+
+    expect(peekAgent(agent.id, 5, { driver })).toBe(rows.slice(-5).join('\n'))
+    expect(peekAgent(agent.id, 0.5, { driver })).toBe('line 48')
+    expect(peekAgent(agent.id, 100, { driver })).toBe(rows.join('\n'))
+    expect(peekAgentRaw(agent.id, 5, { driver })).toBe(driver.captureOutput)
+
+    driver.captureOutput = 'first\n\u001b[31mready\u001b[0m sk-ant-api03-abcdefghij1234567890abcdef\n  '
+    expect(peekAgent(agent.id, 1, { driver })).toBe('ready [REDACTED]')
+    driver.captureOutput = '   \n  '
+    expect(peekAgent(agent.id, 5, { driver })).toBe('')
+  })
+
   it('ends a run when the last live agent is closed', async () => {
     const driver = new FakeDriver()
     const { startRun, killAgent } = await import('../src/core/runtime.js')

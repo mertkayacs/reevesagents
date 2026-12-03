@@ -736,12 +736,15 @@ export function peekAgent(agentId: string, lines = 10, options: RuntimeOptions =
   const driver = options.driver ?? realDriver
   // Coerce to a positive integer: a zero/negative/NaN count would otherwise read
   // from the wrong end of history (lines=-5 -> capture-pane -S 5).
-  const n = Number.isFinite(lines) && lines > 0 ? Math.floor(lines) : 10
+  const n = Number.isFinite(lines) && lines > 0 ? Math.max(1, Math.floor(lines)) : 10
   try {
     const agent = findAgent(agentId)
     if (agent.headless || !agent.tmux_pane_id) return '(headless agent - no output)'
     if (!paneInSession(driver, agent.tmux_session, agent.tmux_pane_id)) return ''
-    return redactSecrets(stripAnsi(capturePaneRaw(driver, agent, n)).trim())
+    // tmux -S -N includes the visible pane as well as N history lines.
+    // Trim padded rows before taking the tail, without limiting parser captures.
+    const output = redactSecrets(stripAnsi(capturePaneRaw(driver, agent, n)).trim())
+    return output.split('\n').slice(-n).join('\n')
   } catch {
     return ''
   }
