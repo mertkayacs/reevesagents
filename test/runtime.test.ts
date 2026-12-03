@@ -213,7 +213,7 @@ describe('agent-run runtime', () => {
     const { startRun, peekAgent, peekAgentRaw } = await import('../src/core/runtime.js')
     const result = startRun({
       name: 'peek-tail',
-      working_dir: '/tmp',
+      working_dir: tmpDir,
       root: { provider: 'codex', model: '', task: 'lead' },
     }, { driver, available })
     const agent = result.agents[0]!
