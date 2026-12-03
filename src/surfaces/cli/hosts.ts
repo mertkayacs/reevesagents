@@ -83,10 +83,11 @@ export function registerMcp(program: Command): void {
   program
     .command('mcp')
     .description('start the agent control MCP server over stdio (for CLIs that have it attached)')
-    .action(async () => {
+    .option('--tools <set>', 'tool set to advertise: core (the eight drive-loop tools) or full (default)')
+    .action(async (opts) => {
       try {
         const { startAgentMcpServer } = await import('../mcp/server.js')
-        await startAgentMcpServer()
+        await startAgentMcpServer({ tools: opts.tools })
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err))
         process.exit(1)

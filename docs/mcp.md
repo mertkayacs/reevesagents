@@ -26,6 +26,24 @@ reevesagents detach cc
 The TUI and Web UI expose the same attach, detach, and status actions from the
 Agent control screen.
 
+## Core Tool Set
+
+Every attached host loads all 39 tool definitions when it starts. A session that
+only spawns agents and reads their output needs eight of them, so the server can
+advertise just those:
+
+```sh
+reevesagents mcp --tools core
+```
+
+Set `REEVES_MCP_TOOLS=core` instead when the host launches the server itself and
+you cannot pass arguments. The core set is `list_providers`, `spawn`, `read`,
+`send_text`, `send_key`, `list`, `kill` and `stop` (3,795 characters of
+definitions instead of 20,491). The default is the full list, so nothing changes
+unless you ask for it. A call to a tool outside the core set
+answers with an error that names the flag rather than running the tool.
+
+
 ## How Runs Work
 
 When a host CLI uses the MCP to spawn agents, ReevesAgents records one run:

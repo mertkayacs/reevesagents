@@ -343,4 +343,39 @@ describe('handleAgentMcpTool', () => {
       expect(ollama.state_means).toBe('reachable') // server check, not sign-in
     })
   })
+
+  describe('core tool set', () => {
+    it('advertises only the eight drive-loop tools when core is requested', async () => {
+      const { advertisedTools, CORE_TOOL_NAMES, MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      expect(advertisedTools('core').map(tool => tool.name).sort()).toEqual([...CORE_TOOL_NAMES].sort())
+      expect(advertisedTools('core')).toHaveLength(8)
+      expect(advertisedTools('full').map(tool => tool.name)).toEqual(MCP_TOOLS.map(tool => tool.name))
+      expect(advertisedTools()).toHaveLength(MCP_TOOLS.length)
+    })
+
+    it('keeps the full list for a missing or unknown value', async () => {
+      const { resolveToolSet } = await import('../src/surfaces/mcp/server.js')
+      expect(resolveToolSet(undefined)).toBe('full')
+      expect(resolveToolSet(null)).toBe('full')
+      expect(resolveToolSet('')).toBe('full')
+      expect(resolveToolSet('everything')).toBe('full')
+      expect(resolveToolSet('core')).toBe('core')
+    })
+
+    it('refuses a tool outside the core set and names the flag', async () => {
+      const { handleAgentMcpTool } = await import('../src/surfaces/mcp/server.js')
+      const refused = payload(await handleAgentMcpTool('get_config', {}, 'core'))
+      expect(refused.error).toContain('get_config')
+      expect(refused.error).toContain('--tools core')
+      // The same call still runs under the full set.
+      const allowed = payload(await handleAgentMcpTool('get_config', {}, 'full'))
+      expect(allowed.error ?? '').not.toContain('--tools core')
+    })
+
+    it('still answers unknown names as unknown under either set', async () => {
+      const { handleAgentMcpTool } = await import('../src/surfaces/mcp/server.js')
+      expect(payload(await handleAgentMcpTool('no_such_tool', {}, 'core')).error).toContain('Unknown tool')
+      expect(payload(await handleAgentMcpTool('no_such_tool', {}, 'full')).error).toContain('Unknown tool')
+    })
+  })
 })
