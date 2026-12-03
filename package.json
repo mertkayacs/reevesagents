@@ -53,6 +53,7 @@
       "@hono/node-server": "2.1.11",
       "body-parser": "2.4.0",
       "brace-expansion": "5.0.13",
+      "cross-spawn": "7.1.2",
       "esbuild": "0.28.2",
       "fast-uri": "3.1.9",
       "hono": "4.13.23",
