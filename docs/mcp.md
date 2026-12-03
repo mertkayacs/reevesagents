@@ -26,6 +26,23 @@ reevesagents detach cc
 The TUI and Web UI expose the same attach, detach, and status actions from the
 Agent control screen.
 
+## Core Tool Set (Opt-In)
+
+By default, the MCP server advertises every tool. To advertise only the eight
+drive-loop tools (`list_providers`, `spawn`, `read`, `send_text`, `send_key`,
+`list`, `kill`, and `stop`), start it with:
+
+```sh
+reevesagents mcp --tools core
+```
+
+For MCP hosts whose server command cannot include extra flags, set
+`REEVES_MCP_TOOLS=core` in the server's environment instead. The explicit
+`--tools all` flag overrides the environment and restores the full tool list.
+A call to a tool outside the selected set is rejected with a message explaining
+how to enable it. Existing `attach` registrations continue to use the full set
+unless configured with this environment variable.
+
 ## How Runs Work
 
 When a host CLI uses the MCP to spawn agents, ReevesAgents records one run:
