@@ -992,13 +992,32 @@ const TOOLS: ToolDef[] = [
 // derived from the single TOOLS source so they cannot drift.
 export const MCP_TOOLS = TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
+export type McpToolSet = 'all' | 'core'
+
+const CORE_MCP_TOOL_NAMES = new Set(['list_providers', 'spawn', 'read', 'send_text', 'send_key', 'list', 'kill', 'stop'])
+
+export function resolveMcpToolSet(flag?: string, env = process.env.REEVES_MCP_TOOLS): McpToolSet {
+  const value = flag ?? env ?? 'all'
+  if (value !== 'all' && value !== 'core') {
+    throw new Error(`Invalid MCP tool set "${value}"; use --tools core or --tools all`)
+  }
+  return value
+}
+
+export function listAgentMcpTools(toolSet: McpToolSet = 'all') {
+  return toolSet === 'core' ? MCP_TOOLS.filter(tool => CORE_MCP_TOOL_NAMES.has(tool.name)) : MCP_TOOLS
+}
+
 const TOOL_BY_NAME = new Map(TOOLS.map(tool => [tool.name, tool]))
 
 // Dispatch a tool call to its handler. Any error a handler throws (a bad argument,
 // a missing agent) is caught here and returned as a structured fail() result.
-export function handleAgentMcpTool(name: string, a: Record<string, unknown>) {
+export function handleAgentMcpTool(name: string, a: Record<string, unknown>, toolSet: McpToolSet = 'all') {
   const tool = TOOL_BY_NAME.get(name)
   if (!tool) return fail(`Unknown tool: ${name}`)
+  if (toolSet === 'core' && !CORE_MCP_TOOL_NAMES.has(name)) {
+    return fail(`Tool "${name}" is unavailable with --tools core; restart with --tools all to enable it`)
+  }
   try {
     return tool.handler(a)
   } catch (e) {
@@ -1088,7 +1107,7 @@ export function readMcpResource(uri: string) {
 // dead-window or over-lifetime agent gets reaped even if no tool is called.
 const BACKGROUND_REAP_INTERVAL_MS = 30_000
 
-export async function startAgentMcpServer(): Promise<void> {
+export async function startAgentMcpServer(toolSet: McpToolSet = resolveMcpToolSet()): Promise<void> {
   const server = new Server(
     { name: 'reevesagents', version: REEVESAGENTS_VERSION },
     { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
@@ -1102,11 +1121,11 @@ export async function startAgentMcpServer(): Promise<void> {
   }, BACKGROUND_REAP_INTERVAL_MS)
   reapTimer.unref()
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: MCP_TOOLS }))
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: listAgentMcpTools(toolSet) }))
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args = {} } = request.params
-    return handleAgentMcpTool(name, args as Record<string, unknown>)
+    return handleAgentMcpTool(name, args as Record<string, unknown>, toolSet)
   })
 
   // Two readable resources: the provider/model catalog (mirrors list_providers)
