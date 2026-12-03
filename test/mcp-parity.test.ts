@@ -145,6 +145,22 @@ describe('mcp parity tools', () => {
       expect(readAgent('skip-run', agent.id).permissions).toBe('skip')
     })
 
+    it('leaves the task text and inbox out of the spawn result', async () => {
+      const { writeRun } = await import('../src/core/runs.js')
+      writeRun(makeRun('slim-spawn-run'))
+
+      const result = await call('spawn', { run_id: 'slim-spawn-run', provider: 'cc', task: 'write the whole brief here' })
+      expect(result.isError).toBeUndefined()
+      const agent = payload(result)
+      expect(agent).not.toHaveProperty('task')
+      expect(agent).not.toHaveProperty('inbox')
+      expect(agent.id).toBeTruthy()
+
+      // The record on disk still has the task.
+      const { readAgent } = await import('../src/core/runs.js')
+      expect(readAgent('slim-spawn-run', agent.id).task).toBe('write the whole brief here')
+    })
+
     it('falls back to the global default for an unknown permissions value', async () => {
       const { writeRun } = await import('../src/core/runs.js')
       writeRun(makeRun('bad-perm-run'))
