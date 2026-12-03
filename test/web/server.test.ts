@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { request } from 'node:http'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { delimiter, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { startWebServer, type WebServerHandle } from '../../src/surfaces/webui/server.js'
 import { PROVIDERS } from '../../src/core/providers.js'
@@ -105,6 +105,33 @@ describe('startWebServer', () => {
     const health = await raw(handle.port, { path: '/healthz' })
     expect(health.status).toBe(200)
     expect(health.body).toBe('ok')
+  })
+
+  it.skipIf(process.platform === 'win32')('discovers options separately from the initial web state', async () => {
+    const originalPath = process.env.PATH
+    writeFileSync(join(tmpDir, 'agy'), [
+      '#!/bin/sh',
+      'case "$1" in',
+      '  --help) printf "  models  List available models\\n" >&2 ;;',
+      '  models) printf "test-model\\tTest display name\\n" ;;',
+      '  *) exit 1 ;;',
+      'esac',
+    ].join('\n'), { mode: 0o755 })
+    process.env.PATH = [tmpDir, originalPath].join(delimiter)
+    try {
+      const handle = await start()
+      const initial = await raw(handle.port, { path: '/api/state' })
+      const provider = JSON.parse(initial.body).providers.find((item: { id: string }) => item.id === 'agy')
+      expect(provider).toMatchObject({ available: true, discoverModels: true, models: [''] })
+      const discovered = await post(handle.port, '/api/provider-models?provider=agy', {})
+      expect(JSON.parse(discovered.body)).toEqual([{ id: 'test-model', label: 'Test display name' }])
+      const unsupported = await post(handle.port, '/api/provider-models?provider=gemini', {})
+      expect(JSON.parse(unsupported.body)).toEqual([])
+      const proto = await post(handle.port, '/api/provider-models?provider=__proto__', {})
+      expect(proto.status).toBe(400)
+    } finally {
+      process.env.PATH = originalPath
+    }
   })
 
   it('returns 404 for unknown paths', async () => {

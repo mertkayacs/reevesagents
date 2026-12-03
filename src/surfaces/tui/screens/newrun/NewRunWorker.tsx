@@ -1,11 +1,12 @@
 // Step 3b: edit one additional agent slot. Reached from step 3 by Enter.
 // Same inline editing pattern as the first-agent step.
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useInput, useWindowSize } from 'ink'
 import { Frame, frameBodyRows } from '../../components/Frame.js'
 import { Row } from '../../components/Row.js'
 import { ModelOptionList } from '../../components/ModelOptionList.js'
+import { useModelOptions } from '../../components/useModelOptions.js'
 import { Section, SectionEnd } from '../../components/Section.js'
 import { StepIndicator } from '../../components/StepIndicator.js'
 import { TextField } from '../../components/TextField.js'
@@ -13,7 +14,7 @@ import { useRouter } from '../../router.js'
 import { useWizard } from '../../contexts/WizardContext.js'
 import type { WorkerConfig } from '../../contexts/WizardContext.js'
 import { PROVIDERS, providerSupportsAuthMode, providerSupportsEffort } from '../../../../core/providers.js'
-import { modelDisplayName, modelValuesForProvider } from '../../../../core/model-catalog.js'
+import { modelDisplayName } from '../../../../core/model-catalog.js'
 import { modelBadgeLabel, modelColor, providerColor, providerDisplayName } from '../../../../utils/display.js'
 import type { Permissions, Effort, AuthMode, Provider } from '../../../../core/types.js'
 
@@ -54,7 +55,8 @@ export function NewRunWorker() {
   const idx = selectedWorkerIdx ?? -1
   const worker: WorkerConfig | undefined = idx >= 0 ? state.workers[idx] : undefined
 
-  const fields: Field[] = useMemo(() => {
+  const options = useModelOptions(worker?.provider)
+  const fields: Field[] = (() => {
     if (!worker) return []
     const list: Field[] = [
       { kind: 'text', id: 'nickname', label: 'Nickname', value: worker.nickname, helpText: 'tmux window name; letters, digits, dashes', required: true },
@@ -64,8 +66,8 @@ export function NewRunWorker() {
         id: 'model',
         label: 'Model',
         current: worker.model,
-        values: modelValuesForProvider(worker.provider),
-        display: modelDisplayName(worker.model),
+        values: options.values,
+        display: options.labels.get(worker.model) ?? modelDisplayName(worker.model),
         hint: 'optional · blank uses provider default',
       },
       { kind: 'text', id: 'prompt', label: 'Prompt', value: worker.prompt, helpText: 'optional initial prompt · enter newline · esc done', required: false },
@@ -88,7 +90,7 @@ export function NewRunWorker() {
     }
     list.push({ kind: 'text', id: 'extraArgs', label: 'Extra Args', value: worker.extraArgs, helpText: 'optional launch flags, e.g. --remote-control', required: false })
     return list
-  }, [worker])
+  })()
 
   const actions: Array<{ id: ActionId; label: string; hint: string }> = [
     { id: 'save', label: 'Done', hint: 'changes are saved automatically' },
@@ -120,7 +122,7 @@ export function NewRunWorker() {
 
   function openModelPicker(): void {
     if (!worker) return
-    const values = modelValuesForProvider(worker.provider)
+    const values = options.values
     const modelIdx = values.indexOf(worker.model)
     setModelPickerIdx(modelIdx >= 0 ? modelIdx : 0)
     setModelPickerOpen(true)
@@ -128,13 +130,13 @@ export function NewRunWorker() {
 
   function moveModelPicker(delta: 1 | -1): void {
     if (!worker) return
-    const values = modelValuesForProvider(worker.provider)
+    const values = options.values
     setModelPickerIdx(modelIdx => (modelIdx + delta + values.length) % values.length)
   }
 
   function selectModel(): void {
     if (!worker || idx < 0) return
-    const values = modelValuesForProvider(worker.provider)
+    const values = options.values
     updateWorker(idx, { model: values[modelPickerIdx] ?? '' })
     setModelPickerOpen(false)
   }
@@ -150,7 +152,7 @@ export function NewRunWorker() {
   function cyclePicker(id: FieldId, dir: 1 | -1): void {
     if (!worker || idx < 0) return
     if (id === 'provider') updateWorker(idx, { provider: cycle(PROVIDERS, worker.provider, dir), model: '' })
-    else if (id === 'model') updateWorker(idx, { model: cycle(modelValuesForProvider(worker.provider), worker.model, dir) })
+    else if (id === 'model') updateWorker(idx, { model: cycle(options.values, worker.model, dir) })
     else if (id === 'permissions') updateWorker(idx, { permissions: cycle(PERMISSIONS_VALUES, worker.permissions, dir) })
     else if (id === 'authMode') updateWorker(idx, { authMode: cycle(AUTH_MODE_VALUES, worker.authMode, dir) })
     else if (id === 'effort') updateWorker(idx, { effort: cycle(EFFORT_VALUES, worker.effort, dir) })
@@ -211,7 +213,8 @@ export function NewRunWorker() {
       {compactBody && modelPickerOpen ? (
         <ModelOptionList
           provider={worker.provider}
-          values={modelValuesForProvider(worker.provider)}
+          values={options.values}
+          labels={options.labels}
           current={worker.model}
           selectedIdx={modelPickerIdx}
           visibleCount={Math.max(1, bodyRows - 3)}
@@ -254,7 +257,8 @@ export function NewRunWorker() {
           {modelPickerOpen && !compactBody && (
             <ModelOptionList
               provider={worker.provider}
-              values={modelValuesForProvider(worker.provider)}
+              values={options.values}
+              labels={options.labels}
               current={worker.model}
               selectedIdx={modelPickerIdx}
             />

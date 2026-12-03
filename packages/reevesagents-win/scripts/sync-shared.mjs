@@ -1,5 +1,5 @@
 // Re-copy the drift-guarded catalog files from the unix package's src/core into
-// src/shared. These three are byte-identical copies (the provider catalog: types,
+// src/shared. These are byte-identical copies (the provider catalog: types,
 // registry, model data) and catalog-drift.test.ts fails if they diverge from the
 // originals, so this is the one-command fix when the unix catalog changes.
 //
@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const srcCore = join(here, '..', '..', '..', 'src', 'core')
 const dstShared = join(here, '..', 'src', 'shared')
 
-const FILES = ['types.ts', 'provider-registry.ts', 'model-data.ts']
+const FILES = ['types.ts', 'provider-registry.ts', 'model-data.ts', 'model-discovery.ts']
 
 mkdirSync(dstShared, { recursive: true })
 for (const file of FILES) {

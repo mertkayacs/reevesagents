@@ -11,6 +11,7 @@ import {
   computeRunStatus,
 } from '../../core/runs.js'
 import { PROVIDERS, detectAvailable, providerSupportsAuthMode, providerSupportsEffort } from '../../core/providers.js'
+import { PROVIDER_REGISTRY } from '../../core/provider-registry.js'
 import { modelValuesForProvider } from '../../core/model-catalog.js'
 import { providerColor, providerDisplayName } from '../../utils/display.js'
 import { listRunApprovals, type ApprovalRisk } from '../../core/approvals.js'
@@ -139,6 +140,7 @@ export interface WebProvider {
   available: boolean
   color: string
   models: string[]
+  discoverModels?: boolean
   supportsAuthMode: boolean
   supportsEffort: boolean
 }
@@ -315,6 +317,7 @@ export function listWebProviders(): WebProvider[] {
     available: available[id],
     color: providerColor(id),
     models: [...modelValuesForProvider(id)],
+    ...(PROVIDER_REGISTRY[id].modelDiscovery ? { discoverModels: true } : {}),
     supportsAuthMode: providerSupportsAuthMode(id),
     supportsEffort: providerSupportsEffort(id),
   }))

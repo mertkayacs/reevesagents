@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 // Guards the copied-from-the-unix-package files so the two provider catalogs and the
-// secret redaction can never silently drift. Three catalog files are byte-identical
+// secret redaction can never silently drift. Shared catalog files are byte-identical
 // copies (run `pnpm sync:shared` to refresh them); provider-build.ts and redact.ts
 // are curated subsets, so we extract each copied declaration from the original and
 // assert it is present verbatim in the copy.
@@ -41,7 +41,7 @@ function extractDeclaration(src: string, marker: string): string {
 
 describe('catalog drift', () => {
   describe('byte-identical catalog copies', () => {
-    for (const file of ['types.ts', 'provider-registry.ts', 'model-data.ts']) {
+    for (const file of ['types.ts', 'provider-registry.ts', 'model-data.ts', 'model-discovery.ts']) {
       it(`shared/${file} is byte-identical to src/core/${file}`, () => {
         const original = read(`../../../src/core/${file}`)
         const copy = read(`../src/shared/${file}`)

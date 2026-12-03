@@ -73,6 +73,7 @@ import {
 } from '../../core/runs.js'
 import { detectAvailable, isProvider, coerceExtraArgs } from '../../core/providers.js'
 import { PROVIDER_DEFS } from '../../core/provider-registry.js'
+import { modelDiscovery } from '../../core/model-discovery.js'
 import { detectToolStatuses } from '../../core/tool-registry.js'
 import { sweepAgents, sweepAgentsThrottled, sweepOrphanSessions, sweepOrphanSessionsThrottled } from '../../core/reaper.js'
 import { sweepAttentionThrottled } from '../../core/attention.js'
@@ -195,19 +196,25 @@ export function sessionRunIsLive(runId: string): boolean {
 // tool and as the reevesagents://providers resource; both share this builder.
 const PROVIDER_CATALOG_URI = 'reevesagents://providers'
 
-export function buildProviderCatalog() {
-  const available = detectAvailable()
+export function buildProviderCatalog(available = detectAvailable()) {
   return PROVIDER_DEFS.map(def => ({
     id: def.id,
     display_name: def.displayName,
     bin: def.bin,
     available: available[def.id],
     aliases: [...def.aliases],
-    models: [...def.models],
+    models: [...def.models, ...modelDiscovery.get(def.id).map(model => model.id)],
     model_source: def.modelSource,
     supports_auth_mode: def.supportsAuthMode === true,
     supports_effort: def.supportsEffort === true,
   }))
+}
+
+async function loadProviderCatalog() {
+  const available = detectAvailable()
+  await Promise.all(PROVIDER_DEFS.filter(def => available[def.id] && def.modelDiscovery)
+    .map(def => modelDiscovery.discover(def.id)))
+  return buildProviderCatalog(available)
 }
 
 function spawnHandler(a: Record<string, unknown>): ToolResult {
@@ -266,7 +273,7 @@ interface ToolDef {
   name: string
   description: string
   inputSchema: { type: 'object'; properties: Record<string, unknown>; required?: readonly string[] }
-  handler: (_a: Record<string, unknown>) => ToolResult
+  handler: (_a: Record<string, unknown>) => ToolResult | Promise<ToolResult>
 }
 
 const TOOLS: ToolDef[] = [
@@ -395,7 +402,7 @@ const TOOLS: ToolDef[] = [
     name: 'list_providers',
     description: 'List the CLI providers this machine can launch: id, display name, whether it is installed, aliases, and known models. Pass an id as the provider for spawn.',
     inputSchema: { type: 'object', properties: {} },
-    handler: () => ok(buildProviderCatalog()),
+    handler: async () => ok(await loadProviderCatalog()),
   },
   {
     name: 'list_tools',
@@ -1107,7 +1114,9 @@ export async function startAgentMcpServer(): Promise<void> {
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: listMcpResources() }))
 
   server.setRequestHandler(ReadResourceRequestSchema, async (request) => ({
-    contents: [readMcpResource(request.params.uri)],
+    contents: [request.params.uri === PROVIDER_CATALOG_URI
+      ? { uri: PROVIDER_CATALOG_URI, mimeType: 'application/json', text: JSON.stringify(await loadProviderCatalog()) }
+      : readMcpResource(request.params.uri)],
   }))
 
   const transport = new StdioServerTransport()

@@ -51,7 +51,8 @@ export function isProvider(value: unknown): value is Provider {
 
 export function normalizeProvider(value: unknown): Provider | null {
   if (typeof value !== 'string') return null
-  return PROVIDER_ALIASES[value.trim().toLowerCase()] ?? null
+  const key = value.trim().toLowerCase()
+  return Object.prototype.hasOwnProperty.call(PROVIDER_ALIASES, key) ? PROVIDER_ALIASES[key]! : null
 }
 
 export function buildCommand(opts: BuildCommandOptions): string[] {

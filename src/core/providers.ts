@@ -64,7 +64,8 @@ export function isProvider(value: unknown): value is Provider {
 
 export function normalizeProvider(value: unknown): Provider | null {
   if (typeof value !== 'string') return null
-  return PROVIDER_ALIASES[value.trim().toLowerCase()] ?? null
+  const key = value.trim().toLowerCase()
+  return Object.prototype.hasOwnProperty.call(PROVIDER_ALIASES, key) ? PROVIDER_ALIASES[key]! : null
 }
 
 // Which launch knobs a provider honors. UI pickers read these so an auth-mode or

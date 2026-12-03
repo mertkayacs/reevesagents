@@ -17,10 +17,10 @@ describe('model catalog', () => {
     for (const provider of PROVIDERS) {
       const values = modelValuesForProvider(provider)
       expect(values[0]).toBe('')
-      if (provider === 'agy') {
-        // agy has no fixed list: ids are discovered with `agy models` and forwarded via --model.
+      if (provider === 'agy' || provider === 'codex') {
+        // Discoverable providers fall back to their own default, never a fixed list.
         expect(values).toEqual([''])
-        expect(modelSourceForProvider(provider)).toMatch(/agy models/)
+        expect(modelSourceForProvider(provider)).toMatch(/discovered with/)
       } else if ((NO_LAUNCH_MODEL_FLAG as readonly string[]).includes(provider)) {
         expect(values).toEqual([''])
         expect(modelSourceForProvider(provider)).toMatch(/no model flag$/)
@@ -33,7 +33,7 @@ describe('model catalog', () => {
 
   it('keeps provider-specific curated model IDs', () => {
     expect(MODEL_CATALOG.cc.models).toEqual(['fable', 'opus', 'sonnet', 'haiku'])
-    expect(MODEL_CATALOG.codex.models).toEqual(['gpt-5.6-sol', 'gpt-5.5', 'gpt-5.4-mini'])
+    expect(MODEL_CATALOG.codex.models).toEqual([])
     expect(MODEL_CATALOG.opencode.models).toContain('anthropic/claude-opus-4-8')
     expect(MODEL_CATALOG.hermes.models).toContain('anthropic:claude-opus-4-8')
     expect(MODEL_CATALOG.kimi.models).toEqual(['kimi-code/k3', 'kimi-code/kimi-for-coding', 'kimi-code/kimi-for-coding-highspeed'])

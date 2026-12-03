@@ -60,6 +60,7 @@ export interface ProviderDef {
   aliases: readonly string[]
   models: readonly string[]
   modelSource: string
+  modelDiscovery?: { format: 'agy' | 'codex'; helpArgs: readonly string[]; args: readonly string[] }
   helpRequirements: readonly HelpRequirement[]
   // Launch knobs this provider honors. UI surfaces read these so their auth-mode
   // and effort pickers never drift from buildArgs; absent means no launch effect.
@@ -140,6 +141,7 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     aliases: ['codex', 'codex cli', 'codex-cli'],
     models: CODEX_MODELS,
     modelSource: CODEX_MODEL_SOURCE,
+    modelDiscovery: { format: 'codex', helpArgs: ['debug', '--help'], args: ['debug', 'models'] },
     helpRequirements: [
       { feature: 'skip permissions', tokens: ['--dangerously-bypass-approvals-and-sandbox'] },
       { feature: 'config override', tokens: ['--config'] },
@@ -319,6 +321,7 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     aliases: ['agy', 'antigravity', 'antigravity cli', 'antigravity-cli', 'google antigravity'],
     models: AGY_MODELS,
     modelSource: AGY_MODEL_SOURCE,
+    modelDiscovery: { format: 'agy', helpArgs: ['--help'], args: ['models'] },
     helpRequirements: [
       { feature: 'model selection', tokens: ['--model'] },
       { feature: 'skip permissions', tokens: ['--dangerously-skip-permissions'] },

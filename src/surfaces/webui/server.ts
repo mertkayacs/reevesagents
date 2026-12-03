@@ -9,9 +9,10 @@ import type { Server } from 'node:http'
 import type { Socket } from 'node:net'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 import { isAllowedHostHeader, isAllowedOrigin, isStateChangingMethod } from './guards.js'
 import { buildWebState, listWebProviders } from './state.js'
+import { modelDiscovery } from '../../core/model-discovery.js'
 import { planExists, planItemView, planProgress, readPlan } from '../../core/plan.js'
 import { readWorkView } from '../../core/work-items.js'
 import { flowStatusPayload, resolveFlowRunId } from '../../core/flow-view.js'
@@ -591,6 +592,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
       notifications: withPulse(notificationSummary()),
       version: REEVESAGENTS_VERSION,
     })
+    return
+  }
+  if (method === 'POST' && path === '/api/provider-models') {
+    req.resume()
+    const id = normalizeProvider(new URL(req.url ?? '/', 'http://localhost').searchParams.get('provider'))
+    if (!id) {
+      sendJson(res, 400, { error: 'unknown provider' })
+      return
+    }
+    sendJson(res, 200, await modelDiscovery.discover(id))
     return
   }
   if (method === 'GET' && path === '/api/mcp-hosts') {

@@ -28,6 +28,10 @@ describe('providers', () => {
       expect(normalizeProvider('antigravity')).toBe('agy')
       expect(normalizeProvider('Google Antigravity')).toBe('agy')
       expect(normalizeProvider('not-real')).toBeNull()
+      expect(normalizeProvider('__proto__')).toBeNull()
+      expect(normalizeProvider('constructor')).toBeNull()
+      expect(normalizeProvider('hasOwnProperty')).toBeNull()
+      expect(normalizeProvider('Claude Code')).toBe('cc')
     })
   })
 
