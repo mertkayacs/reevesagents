@@ -208,6 +208,25 @@ describe('agent-run runtime', () => {
     ]))
   })
 
+  it('peekAgent returns at most n lines: history plus the padded visible pane is cut to the last n', async () => {
+    const driver = new FakeDriver()
+    const { startRun, peekAgent } = await import('../src/core/runtime.js')
+    const result = startRun({
+      name: 'peek',
+      working_dir: '/tmp',
+      root: { provider: 'codex', model: '', task: 'lead', nickname: 'first' },
+    }, { driver, available })
+    const id = result.agents[0]!.id
+    const history = Array.from({ length: 30 }, (_, i) => `history ${i + 1}`)
+    const frame = ['line a', '  indented b', 'line c', ...Array.from({ length: 21 }, () => '')]
+    driver.captureOutput = [...history, ...frame].join('\n')
+    expect(peekAgent(id, 5, { driver }).split('\n')).toEqual(['history 29', 'history 30', 'line a', '  indented b', 'line c'])
+    expect(peekAgent(id, 3, { driver })).toBe('line a\n  indented b\nline c')
+    // fewer lines than asked for: everything is returned, trailing blank rows dropped
+    driver.captureOutput = 'only\nthree\nlines\n\n\n'
+    expect(peekAgent(id, 20, { driver })).toBe('only\nthree\nlines')
+  })
+
   it('ends a run when the last live agent is closed', async () => {
     const driver = new FakeDriver()
     const { startRun, killAgent } = await import('../src/core/runtime.js')

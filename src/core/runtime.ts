@@ -741,7 +741,10 @@ export function peekAgent(agentId: string, lines = 10, options: RuntimeOptions =
     const agent = findAgent(agentId)
     if (agent.headless || !agent.tmux_pane_id) return '(headless agent - no output)'
     if (!paneInSession(driver, agent.tmux_session, agent.tmux_pane_id)) return ''
-    return redactSecrets(stripAnsi(capturePaneRaw(driver, agent, n)).trim())
+    // `capture-pane -S -n` returns n history lines plus the whole visible pane, so keep the last n
+    // after the blank rows below the cursor are dropped. The Windows path already answers that way.
+    const lastLines = stripAnsi(capturePaneRaw(driver, agent, n)).trimEnd().split('\n').slice(-n).join('\n')
+    return redactSecrets(lastLines.trim())
   } catch {
     return ''
   }
