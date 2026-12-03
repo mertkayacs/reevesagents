@@ -268,6 +268,44 @@ describe('handleAgentMcpTool', () => {
     })
   })
 
+  describe('opt-in core MCP tools', () => {
+    it('advertises only the eight drive-loop tools in core mode', async () => {
+      const { MCP_TOOLS, listAgentMcpTools } = await import('../src/surfaces/mcp/server.js')
+      const core = listAgentMcpTools('core')
+      expect(core.map(tool => tool.name).sort()).toEqual([
+        'kill', 'list', 'list_providers', 'read', 'send_key', 'send_text', 'spawn', 'stop',
+      ].sort())
+      expect(core).toHaveLength(8)
+      expect(listAgentMcpTools()).toBe(MCP_TOOLS)
+      expect(listAgentMcpTools('all')).toBe(MCP_TOOLS)
+    })
+
+    it('selects a tool set from the flag first, then the environment', async () => {
+      const { resolveMcpToolSet } = await import('../src/surfaces/mcp/server.js')
+      expect(resolveMcpToolSet()).toBe('all')
+      expect(resolveMcpToolSet(undefined, 'core')).toBe('core')
+      expect(resolveMcpToolSet('all', 'core')).toBe('all')
+      expect(resolveMcpToolSet('core', 'all')).toBe('core')
+      expect(() => resolveMcpToolSet('typo')).toThrow(/--tools core or --tools all/)
+      expect(() => resolveMcpToolSet(undefined, 'typo')).toThrow(/--tools core or --tools all/)
+    })
+
+    it('refuses hidden tools without invoking them, while allowing core tools', async () => {
+      const { handleAgentMcpTool } = await import('../src/surfaces/mcp/server.js')
+      const blocked = handleAgentMcpTool('doctor', {}, 'core') as ToolResult
+      expect(blocked.isError).toBe(true)
+      expect(payload(blocked).error).toContain('--tools core')
+      expect(payload(blocked).error).toContain('--tools all')
+
+      const allowed = handleAgentMcpTool('list_providers', {}, 'core') as ToolResult
+      expect(allowed.isError).toBeUndefined()
+      expect(Array.isArray(payload(allowed))).toBe(true)
+
+      const unknown = handleAgentMcpTool('not-a-tool', {}, 'core') as ToolResult
+      expect(payload(unknown).error).toContain('Unknown tool')
+    })
+  })
+
   describe('tool registry', () => {
     it('advertises unique tool names that each resolve to a handler', async () => {
       const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
