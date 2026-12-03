@@ -1,7 +1,10 @@
 // Agent I/O commands: peek, kill, send, key, interrupt, delete, agents.
 
 import type { Command } from 'commander'
-import { peekAgent, killAgent, sendText, sendKey, interrupt, type AllowedKey, ALLOWED_KEYS } from '../../core/runtime.js'
+import {
+  peekAgent, killAgent, sendText, sendKey, interrupt, waitForAgentIdle, WAIT_DEFAULT_TIMEOUT_SECONDS,
+  type AllowedKey, ALLOWED_KEYS, type WaitState, type WaitResult,
+} from '../../core/runtime.js'
 import { listAgents, deleteAgent } from '../../core/runs.js'
 import { providerDisplayName } from '../../utils/display.js'
 import { resolveAgent, resolveRun, requireDestructiveConfirmation } from './helpers.js'
@@ -25,6 +28,55 @@ export function registerPeek(program: Command): void {
         process.exit(1)
       }
       console.log(output)
+    })
+}
+
+// The exit codes are the command's contract: a script asks "is it done" and gets an answer without parsing text.
+export const WAIT_EXIT_CODE: Record<WaitState, number> = { idle: 0, timeout: 1, no_detector: 2, gone: 3 }
+
+export function registerWait(program: Command): void {
+  program
+    .command('wait <agent-id>')
+    .description('block until one agent is idle, then show its recent output')
+    .option('-t, --timeout <seconds>', 'give up after this many seconds', String(WAIT_DEFAULT_TIMEOUT_SECONDS))
+    .option('-n, --lines <n>', 'number of lines to show', '20')
+    .option('--json', 'output JSON with agent_id, state and lines array')
+    .action((id: string, opts: { timeout?: string, lines?: string, json?: boolean }) => {
+      const parsedLines = Number.parseInt(opts.lines ?? '', 10)
+      const parsedTimeout = Number.parseInt(opts.timeout ?? '', 10)
+      const timeoutSeconds = Number.isFinite(parsedTimeout) ? parsedTimeout : WAIT_DEFAULT_TIMEOUT_SECONDS
+      const lines = Number.isFinite(parsedLines) ? parsedLines : 20
+
+      // An id that names no agent is the "gone" case, not a crash: the caller still gets the exit code and, under
+      // --json, the same object it would get for a pane that disappeared mid-wait. An ambiguous id is a usage error.
+      let agentId = id
+      let missing: string | null = null
+      try {
+        agentId = resolveAgent(id).id
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        if (!message.startsWith('agent not found')) {
+          console.error(message)
+          process.exit(1)
+        }
+        missing = message
+      }
+
+      const result: WaitResult = missing
+        ? { state: 'gone', reason: missing, output: '' }
+        : waitForAgentIdle(agentId, { timeoutSeconds, lines })
+      if (opts.json) {
+        console.log(JSON.stringify({
+          agent_id: agentId,
+          state: result.state,
+          lines: result.output ? result.output.split('\n') : [],
+        }, null, 2))
+      } else if (result.state === 'idle' && result.output) {
+        console.log(result.output)
+      }
+      if (result.state === 'idle') return
+      console.error(result.reason ?? `timed out after ${timeoutSeconds}s waiting for ${agentId} to go idle`)
+      process.exit(WAIT_EXIT_CODE[result.state])
     })
 }
 
