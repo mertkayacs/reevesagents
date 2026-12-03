@@ -84,7 +84,15 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `open`: switch tmux to a run or agent window when possible.
 - `doctor`: run the environment health checks.
 - `reap`: end zombie agents whose tmux window is gone or whose lifetime cap is
-  exceeded.
+  exceeded (`max_lifetime_ms`, when above 0; see `get_config`). It also kills orphan
+  `reeves-*`/`reevesweb_*` tmux sessions that no live record owns, but only those tagged by
+  this registry; untagged sessions and those of other registries are never touched. The
+  answer lists each reaped agent with its reason (`window-gone` or `lifetime-exceeded`) and
+  age, plus the killed session names. When this state dir owns no runs but the tmux server
+  still has sessions tagged for it, the orphan sweep is skipped
+  (`orphan_sweep_skipped: "foreign-registry"`) instead of treating that fleet as orphans.
+  reevesagents reaps in the background too; call it to force a sweep, for example after a
+  crash or before relying on `list`.
 - `list_history`: list archived run history.
 - `delete`: delete an ended agent record.
 - `delete_run`: delete an ended run record and archive it.
@@ -94,7 +102,11 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `check_approval`: read one approval request.
 - `list_approvals`: list approval requests.
 - `get_config`: read global ReevesAgents settings.
-- `set_config`: update global ReevesAgents settings.
+- `set_config`: update global ReevesAgents settings. Pass only the fields to change: counts
+  are positive integers (`ready_delay_ms` and `max_lifetime_ms` may be 0),
+  `default_permissions` is `ask` or `skip`, `language` is a supported code such as `en` or
+  `tr`. For example `{ "max_agents": 20 }` raises the per-run agent cap, and
+  `{ "max_lifetime_ms": 3600000 }` auto-kills agents running longer than an hour.
 - `list_presets`: list saved run presets.
 - `save_preset`: save a live run as a preset.
 - `start_preset`: launch a saved preset.
