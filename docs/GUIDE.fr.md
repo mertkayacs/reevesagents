@@ -131,8 +131,7 @@ session Claude Code vous pouvez lancer un agent Codex sur une issue et un second
 agent Claude Code sur une autre, puis observer et diriger les deux.
 
 - Les CLI qui peuvent héberger cela aujourd'hui : claude, codex, kimi, qwen,
-  opencode, hermes, agy. OpenCode s'attache à la main, car son étape d'ajout est
-  interactive.
+  opencode, hermes, agy. OpenCode s'attache de la même façon, avec `reevesagents attach opencode` ou un simple `reevesagents attach`.
 - Les workers ne reçoivent pas ces outils par défaut ; un worker ne peut donc pas
   lancer d'autres agents. Pour qu'un worker pilote ses propres sous-agents,
   attachez aussi le MCP à la CLI de ce worker.
