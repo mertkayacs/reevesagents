@@ -178,6 +178,16 @@ function wireTmuxWithMissing(missingBins: string[]): void {
 
 describe('cli parity', () => {
   describe('spawn options', () => {
+    it('describes the provider checks in spawn help', async () => {
+      const program = await loadCli()
+      const spawn = program.commands.find(command => command.name() === 'spawn')!
+      let help = ''
+      spawn.configureOutput({ writeOut: text => { help += text } })
+      spawn.outputHelp()
+      expect(help).toContain('installed and CLI-compatible')
+      expect(help).not.toMatch(/installed and logged in/i)
+    })
+
     it('spawns into an existing run with --run and applies --skip permissions', async () => {
       wireTmux()
       const { writeRun, writeAgent, listAgents } = await import('../src/core/runs.js')
