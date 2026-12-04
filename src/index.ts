@@ -10,7 +10,13 @@ export {
   peekAgent,
   killAgent,
   stopRun,
+  spawnWorker,
+  sendText,
+  sendKey,
+  interrupt,
+  ALLOWED_KEYS,
 } from './core/runtime.js'
+export type { AllowedKey } from './core/runtime.js'
 export { runDoctor } from './core/doctor.js'
 export { detectAvailable, buildCommand, BIN, PROVIDERS, isProvider, normalizeProvider } from './core/providers.js'
 export {

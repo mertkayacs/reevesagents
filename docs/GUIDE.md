@@ -124,6 +124,32 @@ agent on another, then watch and steer both.
   worker's CLI too.
 - To disconnect later: `reevesagents detach cc`.
 
+## Scripting from Node
+
+The package root exports a small programmatic API. With it, a script can add an
+agent to a run, type into it, press a key and read the result, and print only the
+lines it cares about, so intermediate output stays out of a model's context.
+
+```js
+import { listRuns, spawnWorker, sendText, sendKey, peekAgent } from 'reevesagents'
+
+const run = listRuns()[0]                       // an existing, live run
+const agent = spawnWorker({
+  run_id: run.id,
+  provider: 'codex',
+  model: '',                                    // empty means the provider default
+  task: 'Add a regression test for the pagination bug.',
+})
+
+sendText(agent.id, 'Also run the full test suite when you are done.')
+sendKey(agent.id, 'enter')                      // keys come from ALLOWED_KEYS
+console.log(peekAgent(agent.id, 20))
+```
+
+`interrupt(agent.id)` stops what an agent is doing, and `killAgent` ends it.
+`ALLOWED_KEYS` lists the keys `sendKey` accepts, and the `AllowedKey` type is
+exported for typed callers.
+
 ## Everyday tasks
 
 - See what is running: `reevesagents runs` (add `--json` for scripts).
