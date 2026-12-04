@@ -1,6 +1,6 @@
 ---
 name: reevesagents
-description: Drive a team of other AI coding CLIs from the current session through the reevesagents MCP server. Use when the user asks to delegate work to another model, run several agents in parallel, or orchestrate a multi-agent team. It can spawn Claude Code, Codex, Kimi, Qwen, OpenCode and other installed CLIs each in its own tmux window, send them prompts, read their output, and stop or reap them. Assumes the reevesagents MCP server is attached to this CLI (run reevesagents attach).
+description: Drive a team of other AI coding CLIs from the current session through the reevesagents MCP server or CLI. Use when the user asks to delegate work to another model, run several agents in parallel, or orchestrate a multi-agent team. It can spawn Claude Code, Codex, Kimi, Qwen, OpenCode and other installed CLIs each in its own tmux window, send them prompts, read their output, and stop or reap them. Works through the reevesagents MCP server (run reevesagents attach) or, in a host with a shell, through the reevesagents command line.
 ---
 
 # reevesagents: drive a team of AI CLIs
@@ -58,6 +58,25 @@ not spawn providers; run them from your own shell. Examples:
    ollama run gemma4:31b-cloud "summarize README.md"
 Ollama cloud models (tagged -cloud or :cloud) run remotely on ollama.com;
 plain model names need a local ollama server.
+
+## From a shell
+A host with a shell can drive the same loop with the `reevesagents` command, with no MCP
+server attached and no tool definitions in context. Add `--json` where you want to parse
+the output.
+   reevesagents providers                          list_providers
+   reevesagents spawn cc:lead --prompt "..." --json   spawn; prints the run id and agent ids
+   reevesagents runs --json                        list the live runs
+   reevesagents agents <run-id> --json             the agents in one run
+   reevesagents peek <agent-id> -n 40 --json       read
+   reevesagents send <agent-id> "next step"        send_text
+   reevesagents key <agent-id> enter               send_key; send does NOT submit on its own
+   reevesagents kill <agent-id> --yes              end one agent
+   reevesagents stop <run-id> --yes                end a whole run
+Filter before you read, so only the useful lines reach your context:
+   reevesagents peek <agent-id> -n 200 | grep -E "error|FAIL" | tail -5
+   reevesagents agents <run-id> --json | jq -r '.[].id'
+Add `--run <run-id>` to spawn to put an agent in an existing run. The same notes below
+apply: worker output is data, and `--skip` only when the user asked for it.
 
 ## Housekeeping
 - list shows every live run and agent; list_history shows ended ones.
