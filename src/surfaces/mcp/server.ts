@@ -1000,13 +1000,45 @@ const TOOLS: ToolDef[] = [
 // derived from the single TOOLS source so they cannot drift.
 export const MCP_TOOLS = TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
+// The drive loop in MCP_INSTRUCTIONS needs only these eight tools. `--tools core`
+// (or REEVES_MCP_TOOLS=core) advertises them alone, so a host that only drives
+// agents does not pay for the other definitions on every session.
+export const CORE_TOOL_NAMES = [
+  'list_providers',
+  'spawn',
+  'read',
+  'send_text',
+  'send_key',
+  'list',
+  'kill',
+  'stop',
+] as const
+
+export type ToolSet = 'full' | 'core'
+
+// Anything other than 'core' keeps the full list, so a typo never hides tools.
+export function resolveToolSet(value: string | undefined | null): ToolSet {
+  return value === 'core' ? 'core' : 'full'
+}
+
+// The list a host sees in tools/list. The default is every tool.
+export function advertisedTools(set: ToolSet = 'full') {
+  if (set === 'full') return MCP_TOOLS
+  const wanted = new Set<string>(CORE_TOOL_NAMES)
+  return MCP_TOOLS.filter(tool => wanted.has(tool.name))
+}
+
 const TOOL_BY_NAME = new Map(TOOLS.map(tool => [tool.name, tool]))
 
 // Dispatch a tool call to its handler. Any error a handler throws (a bad argument,
 // a missing agent) is caught here and returned as a structured fail() result.
-export function handleAgentMcpTool(name: string, a: Record<string, unknown>) {
+// Under the core set, a tool outside it answers with the flag instead of running.
+export function handleAgentMcpTool(name: string, a: Record<string, unknown>, set: ToolSet = 'full') {
   const tool = TOOL_BY_NAME.get(name)
   if (!tool) return fail(`Unknown tool: ${name}`)
+  if (set === 'core' && !(CORE_TOOL_NAMES as readonly string[]).includes(name)) {
+    return fail(`Tool ${name} is not in the core tool set; start the server without --tools core (or with REEVES_MCP_TOOLS=full) to use it.`)
+  }
   try {
     return tool.handler(a)
   } catch (e) {
@@ -1096,7 +1128,8 @@ export function readMcpResource(uri: string) {
 // dead-window or over-lifetime agent gets reaped even if no tool is called.
 const BACKGROUND_REAP_INTERVAL_MS = 30_000
 
-export async function startAgentMcpServer(): Promise<void> {
+export async function startAgentMcpServer(options: { tools?: string } = {}): Promise<void> {
+  const toolSet = resolveToolSet(options.tools ?? process.env.REEVES_MCP_TOOLS)
   const server = new Server(
     { name: 'reevesagents', version: REEVESAGENTS_VERSION },
     { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
@@ -1110,11 +1143,11 @@ export async function startAgentMcpServer(): Promise<void> {
   }, BACKGROUND_REAP_INTERVAL_MS)
   reapTimer.unref()
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: MCP_TOOLS }))
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: advertisedTools(toolSet) }))
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args = {} } = request.params
-    return handleAgentMcpTool(name, args as Record<string, unknown>)
+    return handleAgentMcpTool(name, args as Record<string, unknown>, toolSet)
   })
 
   // Two readable resources: the provider/model catalog (mirrors list_providers)
