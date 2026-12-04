@@ -75,7 +75,7 @@ control each other; that only happens when the Agent control MCP is attached.
 
 ## Provider ids and aliases
 
-Run `reevesagents providers` (add `--json` for a machine list). Any alias works as the
+Run `reevesagents providers` (it prints each provider's aliases; add `--json` for a machine list). Any alias works as the
 provider in a spawn spec.
 
 | id         | provider           | common aliases                                 |

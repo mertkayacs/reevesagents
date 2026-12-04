@@ -402,11 +402,27 @@ describe('cli parity', () => {
     it('lists providers with availability as JSON', async () => {
       execFileSync.mockImplementation(() => { throw new Error('which: not found') })
       const { out } = await runCli(['providers', '--json'])
-      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string }>
+      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string; aliases: string[] }>
       const cc = providers.find(p => p.id === 'cc')!
       expect(cc.name).toBe('Claude Code')
       expect(cc.available).toBe(false)
       expect(cc.color).toMatch(/^#/)
+      for (const p of providers) {
+        expect(p.aliases.length).toBeGreaterThan(0)
+        expect(p.aliases).toContain(p.id)
+      }
+      expect(cc.aliases).toContain('claude')
+    })
+
+    it('lists aliases that differ from the id in text output', async () => {
+      execFileSync.mockImplementation(() => { throw new Error('which: not found') })
+      const { out } = await runCli(['providers'])
+      const ccLine = out.match(/^\S+\s+cc\s.*$/m)![0]
+      expect(ccLine).toMatch(/\(aliases: .*\bclaude\b/)
+      expect(ccLine).not.toContain('aliases: cc')
+      // hermes only has its own id as an alias, so no alias suffix is printed.
+      const hermesLine = out.match(/^\S+\s+hermes\s.*$/m)![0]
+      expect(hermesLine).not.toContain('aliases:')
     })
   })
 
@@ -628,6 +644,7 @@ describe('cli parity', () => {
       expect(cc.models.length).toBeGreaterThan(0)
 
       const { out: text } = await runCli(['providers', '--models'])
+      expect(text).toContain('(aliases:')
       expect(text.split('\n').some(line => line.startsWith('      '))).toBe(true)
     })
   })
