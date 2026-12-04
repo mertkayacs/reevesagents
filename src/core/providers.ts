@@ -62,6 +62,14 @@ export function isProvider(value: unknown): value is Provider {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PROVIDER_REGISTRY, value)
 }
 
+export function normalizeAuthMode(value: unknown): AuthMode {
+  return value === 'api-key' ? 'api-key' : 'default'
+}
+
+export function normalizeEffort(value: unknown): Effort {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' || value === 'max' ? value : 'default'
+}
+
 export function normalizeProvider(value: unknown): Provider | null {
   if (typeof value !== 'string') return null
   const key = value.trim().toLowerCase()

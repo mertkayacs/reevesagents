@@ -35,7 +35,7 @@ import { emitNotification } from './notifications.js'
 import { logDiagnostic } from './diagnostics.js'
 import { loadConfig } from './config.js'
 import { loadPreset } from './store.js'
-import { buildCommand, detectAvailable, isProvider } from './providers.js'
+import { buildCommand, detectAvailable, isProvider, normalizeAuthMode, normalizeEffort } from './providers.js'
 import { PROVIDER_REGISTRY, type ProviderDef } from './provider-registry.js'
 import { resolveWorkingDir, shellQuote } from './provider-launch.js'
 import { paneInSession, realDriver, sessionInGroup, STALE_WINDOW_ERROR, VIEWER_SESSION_PATTERN, windowInSession, type RuntimeDriver } from './tmux.js'
@@ -61,8 +61,9 @@ export interface AgentLaunchConfig {
   working_dir?: string
   permissions?: Permissions
   rc_enabled?: boolean
-  // Extra launch flags appended after the args we build. Launch-only, like
-  // auth_mode and effort: not stored on the record and not captured into presets.
+  // Extra launch flags appended after the args we build. Launch-only: not stored
+  // on the agent record and not captured into presets. auth_mode and effort, by
+  // contrast, are stored on the record and carried into presets.
   extra_args?: string[]
 }
 
@@ -307,8 +308,8 @@ function terminalShellCommand(config: AgentLaunchConfig, permissions: Permission
     provider: config.provider,
     permissions,
     model: config.model,
-    auth_mode: config.auth_mode,
-    effort: config.effort,
+    auth_mode: normalizeAuthMode(config.auth_mode),
+    effort: normalizeEffort(config.effort),
     rc_enabled: false,
     extra_args: config.extra_args,
   })
@@ -438,6 +439,8 @@ function newAgentRecord(
     pane_pid: ids.panePid ?? null,
     rc_enabled: false,
     permissions,
+    auth_mode: normalizeAuthMode(config.auth_mode),
+    effort: normalizeEffort(config.effort),
     inbox: [],
     last_seen: nowMs(),
     started_at: nowIso(),
@@ -608,6 +611,8 @@ function createHeadlessHeadAgent(
     tmux_pane_id: '',
     rc_enabled: false,
     permissions: cfg.global.default_permissions,
+    auth_mode: 'default',
+    effort: 'default',
     headless: true,
     inbox: [],
     last_seen: nowMs(),

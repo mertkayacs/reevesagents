@@ -613,7 +613,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'save_preset',
-    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it. Note: a captured agent\'s auth_mode and effort are not stored (they default).',
+    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -31,7 +31,7 @@ import type {
   TaskStatus,
 } from './types.js'
 import { redactSecrets } from './redact.js'
-import { isProvider } from './providers.js'
+import { isProvider, normalizeAuthMode, normalizeEffort } from './providers.js'
 import { reapPaneProcess } from './process.js'
 import { logDiagnostic } from './diagnostics.js'
 import * as tmux from './tmux.js'
@@ -236,6 +236,8 @@ function normalizeAgent(raw: Record<string, unknown>): AgentRecord {
     pane_pid: typeof raw.pane_pid === 'number' && raw.pane_pid > 0 ? raw.pane_pid : null,
     rc_enabled: typeof raw.rc_enabled === 'boolean' ? raw.rc_enabled : false,
     permissions: normalizePermissions(raw.permissions),
+    auth_mode: normalizeAuthMode(raw.auth_mode),
+    effort: normalizeEffort(raw.effort),
     headless: raw.headless === true,
     inbox: normalizeInbox(raw.inbox),
     attention: normalizeAttention(raw.attention),
