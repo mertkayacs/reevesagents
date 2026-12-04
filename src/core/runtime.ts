@@ -42,7 +42,7 @@ import { paneInSession, realDriver, sessionInGroup, STALE_WINDOW_ERROR, VIEWER_S
 import { reapPaneProcess } from './process.js'
 import {
   BUSY_SCAN_LINES, CONFIRM_MIN_GAP_MS, composerText, countWorkLines, detectPaneReady, inspectPane, paneInCopyMode,
-  type PaneBusyState, type PaneInspection,
+  providerHasBusyDetector, type PaneBusyState, type PaneInspection,
 } from './activity.js'
 import { redactSecrets } from './redact.js'
 import { registryTag } from './state-path.js'
@@ -874,6 +874,74 @@ export function paneBusy(agentId: string, options: RuntimeOptions = {}): PaneBus
     return inspectAgentPane(agent, capturePaneRaw(driver, agent, BUSY_SCAN_LINES), driver).inspection.state
   } catch {
     return 'unknown'
+  }
+}
+
+// How often `wait` looks at a pane. Half a second is fine enough that a short turn costs at most one extra look,
+// and coarse enough that a ten-minute wait is 1,200 tmux calls rather than 6,000.
+export const WAIT_POLL_MS = 500
+// No --timeout means ten minutes: long enough for a real task, short enough that a host that forgot the flag is not
+// stuck forever.
+export const WAIT_DEFAULT_TIMEOUT_SECONDS = 600
+
+export type WaitState = 'idle' | 'timeout' | 'no_detector' | 'gone'
+
+export interface WaitResult {
+  state: WaitState
+  // Why the wait could not run, for the two states that never observed a pane going idle.
+  reason?: string
+  // The last n lines, read once: on idle that is the answer the caller waited for, on timeout the current tail.
+  output: string
+}
+
+// Block until an agent's pane reads idle, then read it once. Polling `read` from a host costs a model turn per look
+// and returns the same tail every time; this pays that cost once, in the CLI.
+//
+// The pane states that are not idle are kept apart on purpose: a busy pane is worth waiting for, a pane whose
+// provider has no verified signal never will be, and a pane that left its session is not slow at all.
+export function waitForAgentIdle(
+  agentId: string,
+  options: { timeoutSeconds?: number, lines?: number, intervalMs?: number, driver?: RuntimeDriver } = {},
+): WaitResult {
+  const driver = options.driver ?? realDriver
+  const timeoutSeconds = Number.isFinite(options.timeoutSeconds) && (options.timeoutSeconds as number) >= 0
+    ? Math.floor(options.timeoutSeconds as number)
+    : WAIT_DEFAULT_TIMEOUT_SECONDS
+  const lines = Number.isFinite(options.lines) && (options.lines as number) > 0 ? Math.floor(options.lines as number) : 20
+  const intervalMs = Number.isFinite(options.intervalMs) && (options.intervalMs as number) > 0
+    ? Math.floor(options.intervalMs as number)
+    : WAIT_POLL_MS
+
+  let agent
+  try {
+    agent = findAgent(agentId)
+  } catch {
+    return { state: 'gone', reason: `agent not found: ${agentId}`, output: '' }
+  }
+  if (agent.headless || !agent.tmux_pane_id) {
+    return { state: 'no_detector', reason: 'agent is headless - it has no pane to watch', output: '' }
+  }
+  if (!providerHasBusyDetector(agent.provider)) {
+    return {
+      state: 'no_detector',
+      reason: `${providerDisplayName(agent.provider)} has no verified busy signal, so idle cannot be observed`,
+      output: '',
+    }
+  }
+
+  const deadline = Date.now() + timeoutSeconds * 1000
+  for (;;) {
+    const state = paneBusy(agent.id, { driver })
+    if (state === 'idle') return { state: 'idle', output: peekAgent(agent.id, lines, { driver }) }
+    // paneBusy records the pane as stale when it is no longer in the session: that pane will never go idle.
+    if (paneDiagnosis(agent.id) === 'stale_pane') {
+      return { state: 'gone', reason: 'agent pane no longer exists (the run may have been stopped)', output: '' }
+    }
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) return { state: 'timeout', output: peekAgent(agent.id, lines, { driver }) }
+    const pause = Math.min(intervalMs, remaining)
+    if (driver === realDriver) sleepSync(pause)
+    else driver.delay(() => {}, pause)
   }
 }
 

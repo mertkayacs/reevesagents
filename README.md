@@ -110,7 +110,7 @@ You already use these CLIs, and you are already signed in to them. ReevesAgents 
 
 **Watch and steer**
 
-- `peek` reads recent output, `send` pastes text and `key <id> enter` submits it, `interrupt` sends Ctrl-C and `open` jumps to the agent's tmux window. `stop` and `kill` need `--yes`.
+- `peek` reads recent output, `send` pastes text and `key <id> enter` submits it, `interrupt` sends Ctrl-C and `open` jumps to the agent's tmux window. `wait` blocks until an agent is idle and then prints its output once, so a script does not have to poll `peek`. `stop` and `kill` need `--yes`.
 - The Web UI shows every run, a live terminal for the selected agent, approvals, presets and history, in a light or dark theme and ten languages.
 - A CLI with the MCP attached can ask for approval before a risky step, and you approve or deny it from the CLI or the Web UI.
 

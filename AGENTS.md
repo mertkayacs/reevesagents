@@ -113,6 +113,7 @@ provider in a spawn spec.
 reevesagents runs                      # list live runs (add --json for scripts)
 reevesagents agents <run-id>           # list the agents in one run
 reevesagents peek <agent-id> -n 40     # recent output from one agent
+reevesagents wait <agent-id> --timeout 300  # block until it is idle, then print the tail
 reevesagents send <agent-id> "do X"    # paste text at the agent's prompt
 reevesagents key <agent-id> enter      # submit it (send does not submit on its own)
 reevesagents interrupt <agent-id>      # ctrl-c the agent

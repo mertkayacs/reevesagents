@@ -12,7 +12,7 @@ import { REEVESAGENTS_VERSION } from '../../version.js'
 import { openTuiSession } from './tui-launcher.js'
 import { shellQuote } from '../../core/provider-launch.js'
 import { registerSpawn, registerAdd, registerRuns, registerReap, registerOpen, registerStop } from './run.js'
-import { registerPeek, registerKill, registerSend, registerKey, registerInterrupt, registerDelete, registerAgents } from './agents.js'
+import { registerPeek, registerWait, registerKill, registerSend, registerKey, registerInterrupt, registerDelete, registerAgents } from './agents.js'
 import { registerDeleteRun, registerHistory, registerDeleteHistory } from './history.js'
 import { registerProviders } from './providers.js'
 import { registerTools } from './tools.js'
@@ -47,6 +47,7 @@ registerRuns(program)
 registerReap(program)
 registerOpen(program)
 registerPeek(program)
+registerWait(program)
 registerStop(program)
 registerKill(program)
 registerSend(program)
