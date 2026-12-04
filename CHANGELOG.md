@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.5.0](https://github.com/mertkayacs/reevesagents/compare/v2.4.1...v2.5.0) (2026-12-04)
+
+
+### Features
+
+* **api:** export spawnWorker, sendText, sendKey and interrupt from the package root ([#259](https://github.com/mertkayacs/reevesagents/issues/259)) ([52e983d](https://github.com/mertkayacs/reevesagents/commit/52e983ded3ad91e91e3dd51b9ad0e04ab7fd209f))
+* **cli:** add reevesagents wait &lt;agent-id&gt; ([#267](https://github.com/mertkayacs/reevesagents/issues/267)) ([533a6b1](https://github.com/mertkayacs/reevesagents/commit/533a6b1c9ab3722296d8028c58fb6fe46ea7cda4)), closes [#248](https://github.com/mertkayacs/reevesagents/issues/248)
+* **mcp:** leave task text and inbox out of list and spawn results ([#260](https://github.com/mertkayacs/reevesagents/issues/260)) ([4acdfa5](https://github.com/mertkayacs/reevesagents/commit/4acdfa5ff9ce03a6ea1807c398cc9d7e13a0df60))
+* **mcp:** opt-in core tool set for the MCP server ([#266](https://github.com/mertkayacs/reevesagents/issues/266)) ([430b531](https://github.com/mertkayacs/reevesagents/commit/430b531006c8452faef5f225f1822a7a87dbfcb9)), closes [#244](https://github.com/mertkayacs/reevesagents/issues/244)
+* **models:** discover antigravity and codex models at runtime ([#239](https://github.com/mertkayacs/reevesagents/issues/239)) ([02b5541](https://github.com/mertkayacs/reevesagents/commit/02b5541a92a424687eacae31e5fee1b74636140d)), closes [#229](https://github.com/mertkayacs/reevesagents/issues/229)
+
+
+### Bug Fixes
+
+* **deps:** pin cross-spawn to 7.1.2 ([#257](https://github.com/mertkayacs/reevesagents/issues/257)) ([8f97482](https://github.com/mertkayacs/reevesagents/commit/8f97482c12106d68e8d8a91509f90ea0a0a42282))
+* **runtime:** respect requested line count in read output ([#268](https://github.com/mertkayacs/reevesagents/issues/268)) ([d8b8979](https://github.com/mertkayacs/reevesagents/commit/d8b89796d7709370c6739fb038eed59b622f0bb5))
+
 ## [2.4.1](https://github.com/mertkayacs/reevesagents/compare/v2.4.0...v2.4.1) (2026-11-30)
 
 
