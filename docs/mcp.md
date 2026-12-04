@@ -90,7 +90,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `get_config`: read global ReevesAgents settings.
 - `set_config`: update global ReevesAgents settings.
 - `list_presets`: list saved run presets.
-- `save_preset`: save a live run as a preset.
+- `save_preset`: save a live run as a preset (including each agent's auth mode and effort).
 - `start_preset`: launch a saved preset.
 - `delete_preset`: delete a saved preset.
 - `list_hosts`: list host CLIs that can load the MCP.

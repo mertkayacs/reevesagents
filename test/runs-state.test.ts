@@ -184,6 +184,31 @@ describe('v1 run state', () => {
     const agent = readAgent('r11', 'bad')
     expect(agent.provider).toBe('cc')
     expect(agent.task_status).toBe('queued')
+    expect(agent.auth_mode).toBe('default')
+    expect(agent.effort).toBe('default')
+  })
+
+  it('reads invalid stored auth_mode/effort as default', async () => {
+    const { writeRun, readAgent } = await import('../src/core/runs.js')
+    writeRun(makeRun('r-bad-knobs'))
+    mkdirSync(join(tmpDir, 'runs', 'r-bad-knobs', 'agents'), { recursive: true })
+    writeFileSync(
+      join(tmpDir, 'runs', 'r-bad-knobs', 'agents', 'bad.json'),
+      JSON.stringify({ id: 'bad', run_id: 'r-bad-knobs', provider: 'cc', auth_mode: 'oauth', effort: 'turbo' }),
+      'utf-8',
+    )
+    const agent = readAgent('r-bad-knobs', 'bad')
+    expect(agent.auth_mode).toBe('default')
+    expect(agent.effort).toBe('default')
+  })
+
+  it('round-trips stored auth_mode and effort', async () => {
+    const { writeRun, writeAgent, readAgent } = await import('../src/core/runs.js')
+    writeRun(makeRun('r-knobs'))
+    writeAgent(makeAgent('knobs', 'r-knobs', { auth_mode: 'api-key', effort: 'xhigh' }))
+    const agent = readAgent('r-knobs', 'knobs')
+    expect(agent.auth_mode).toBe('api-key')
+    expect(agent.effort).toBe('xhigh')
   })
 
   it('removes only the selected run folder', async () => {
