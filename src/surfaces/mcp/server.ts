@@ -217,6 +217,13 @@ async function loadProviderCatalog() {
   return buildProviderCatalog(available)
 }
 
+// `task` and `inbox` can be long and the caller already knows what it asked for,
+// so `list` and `spawn` leave them out unless the caller passes verbose.
+function slimAgent<T extends { task?: unknown; inbox?: unknown }>(agent: T): Omit<T, 'task' | 'inbox'> {
+  const { task: _task, inbox: _inbox, ...rest } = agent
+  return rest
+}
+
 function spawnHandler(a: Record<string, unknown>): ToolResult {
   const provider = parseProvider(a.provider)
   const config = {
@@ -236,7 +243,7 @@ function spawnHandler(a: Record<string, unknown>): ToolResult {
     const cap = loadConfig().global.max_agents
     const live = listAgents(a.run_id).filter(agent => !agent.ended_at && !agent.headless).length
     if (live >= cap) return fail(`run ${a.run_id} is at the agent cap (${cap}); raise max_agents in config to add more`)
-    return ok(spawnWorker({ ...config, run_id: a.run_id }))
+    return ok(slimAgent(spawnWorker({ ...config, run_id: a.run_id })))
   }
   // No run_id but this session already owns a run: add the agent to it under
   // the same cap as the run_id branch. The owned run may have been ended by a
@@ -246,7 +253,7 @@ function spawnHandler(a: Record<string, unknown>): ToolResult {
     const cap = loadConfig().global.max_agents
     const live = listAgents(sessionRunId).filter(agent => !agent.ended_at && !agent.headless).length
     if (live >= cap) return fail(`run ${sessionRunId} is at the agent cap (${cap}); raise max_agents in config to add more`)
-    return ok(spawnWorker({ ...config, run_id: sessionRunId }))
+    return ok(slimAgent(spawnWorker({ ...config, run_id: sessionRunId })))
   }
   sessionRunId = null
   // First spawn of this session. If a host CLI launched us, that host becomes
@@ -255,7 +262,7 @@ function spawnHandler(a: Record<string, unknown>): ToolResult {
   if (hostProvider) {
     const result = startRunWithHead(hostProvider, config)
     sessionRunId = result.run.id
-    return ok({ run: result.run, agents: result.agents })
+    return ok({ run: result.run, agents: result.agents.map(slimAgent) })
   }
   // asString returns '' for an empty string, so a blank name would defeat the
   // fallback; trim-check it explicitly before falling back to nickname/provider.
@@ -266,7 +273,7 @@ function spawnHandler(a: Record<string, unknown>): ToolResult {
     root: config,
   })
   sessionRunId = result.run.id
-  return ok({ run: result.run, agents: result.agents })
+  return ok({ run: result.run, agents: result.agents.map(slimAgent) })
 }
 
 interface ToolDef {
@@ -279,7 +286,7 @@ interface ToolDef {
 const TOOLS: ToolDef[] = [
   {
     name: 'spawn',
-    description: 'Start a CLI agent in its own tmux window and return its agent_id (use it with send_text, send_key, read, kill) and run_id. Omit run_id to add the agent to this MCP session run, created on the first spawn so a chain of spawns stays in one run; pass run_id to add it to an existing run. Call list_providers for valid provider keys.',
+    description: 'Start a CLI agent in its own tmux window and return its agent_id (use it with send_text, send_key, read, kill) and run_id. Omit run_id to add the agent to this MCP session run, created on the first spawn so a chain of spawns stays in one run; pass run_id to add it to an existing run. Call list_providers for valid provider keys. The result leaves out the task text.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -385,9 +392,9 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list',
-    description: 'List every live run and the agents in each, with their ids, status, provider, and tmux info. Start here to find a run_id or agent_id for the other tools. Ended runs are in list_history.',
-    inputSchema: { type: 'object', properties: {} },
-    handler: () => {
+    description: 'List every live run and the agents in each, with their ids, status, provider, and tmux info. Start here to find a run_id or agent_id for the other tools. Ended runs are in list_history. Agent task text and inbox are left out unless verbose is true.',
+    inputSchema: { type: 'object', properties: { verbose: { type: 'boolean', description: 'Include each agent\'s full task and inbox. Default false.' } } },
+    handler: (a) => {
       // Opportunistically reap zombies before listing so a dead-window agent does
       // not linger in the results. Throttled, so a chatty caller cannot spam sweeps.
       sweepAgentsThrottled()
@@ -395,7 +402,8 @@ const TOOLS: ToolDef[] = [
       // Attention too: an MCP-only setup has no TUI tick and no Web UI server, so without this
       // call `attention` would never be detected and a stale badge would never be cleared.
       sweepAttentionThrottled()
-      return ok(listRuns().map(run => ({ ...run, agents: listAgents(run.id) })))
+      const verbose = a.verbose === true
+      return ok(listRuns().map(run => ({ ...run, agents: listAgents(run.id).map(agent => verbose ? agent : slimAgent(agent)) })))
     },
   },
   {

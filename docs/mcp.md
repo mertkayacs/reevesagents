@@ -49,14 +49,14 @@ own CLI only if you explicitly want that worker to spawn more agents.
   this does not submit a model prompt.
 - `list_tools`: list the supported tools (Perplexity CLI, Google Colab CLI, Hugging Face
   CLI, Ollama) with purpose, example command, and install and sign-in state.
-- `spawn`: start an agent, either in a new run or an existing run.
+- `spawn`: start an agent, either in a new run or an existing run. The result leaves out the task text.
 - `read`: read recent output from one agent.
 - `send_text`: paste text into an agent. It does not submit.
 - `send_key`: send one key. Use `enter` after `send_text` to submit.
 - `interrupt`: send Ctrl-C.
 - `kill`: stop one agent.
 - `stop`: stop a run.
-- `list`: list live runs and agents.
+- `list`: list live runs and agents. Task text and inbox are left out unless `verbose` is true.
 - `open`: switch tmux to a run or agent window when possible.
 - `doctor`: run the environment health checks.
 - `reap`: end zombie agents whose tmux window is gone or whose lifetime cap is

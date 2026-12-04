@@ -179,6 +179,26 @@ describe('handleAgentMcpTool extra surfaces', () => {
     })
   })
 
+  describe('list task and inbox', () => {
+    it('leaves task and inbox out by default and includes them with verbose', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('run-slim'))
+      writeAgent(makeAgent('slim-root', 'run-slim', { role: 'root', task: 'a long brief', inbox: [] }))
+
+      const plain = payload(await call('list', {})) as Array<{ id: string; agents: Array<Record<string, unknown>> }>
+      const agent = plain.find(run => run.id === 'run-slim')!.agents[0]!
+      expect(agent.id).toBe('slim-root')
+      expect(agent).not.toHaveProperty('task')
+      expect(agent).not.toHaveProperty('inbox')
+      expect(agent.provider).toBe('cc')
+
+      const full = payload(await call('list', { verbose: true })) as Array<{ id: string; agents: Array<Record<string, unknown>> }>
+      const verboseAgent = full.find(run => run.id === 'run-slim')!.agents[0]!
+      expect(verboseAgent.task).toBe('a long brief')
+      expect(verboseAgent.inbox).toEqual([])
+    })
+  })
+
   describe('approval edge cases', () => {
     it('errors when resolving or checking an approval id that does not exist', async () => {
       const resolved = await call('resolve_approval', { approval_id: 'nope', decision: 'approved' })
