@@ -100,6 +100,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `flow_start`: attach a dev -> review -> fix flow to an existing run.
 - `flow_status`: read the dev -> review -> fix pipeline attached to one run.
 - `flow_add_spec`: queue a block spec file on that pipeline.
+- `flow_incidents`: list and route durable flow incidents with an explicit `action`: `list`, `claim`, `ack` or `resolve` (`resolve` needs a note). It never sends text or keys to an agent pane.
 - No notification tool: the journal is read from `GET /api/notifications` and `reevesagents notifications list`.
   An MCP host that could append would be a second ingest surface with the product's own kinds, which §2.2 of the
   notification design deliberately forbids.
