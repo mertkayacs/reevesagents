@@ -125,7 +125,7 @@ einen zweiten Claude-Code-Agenten auf ein anderes. Danach schaust du beiden zu u
 sie.
 
 - CLIs, die das heute hosten können: claude, codex, kimi, qwen, opencode, hermes, agy.
-  OpenCode hängst du von Hand an, weil sein eigener add-Schritt interaktiv ist.
+  OpenCode hängst du genauso an, mit `reevesagents attach opencode` oder einem bloßen `reevesagents attach`.
 - Worker bekommen diese Tools standardmäßig nicht, ein Worker kann also keine weiteren
   Agenten starten. Soll ein Worker eigene Sub-Agenten steuern, hänge den MCP auch an
   seine CLI an.
