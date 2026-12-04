@@ -89,7 +89,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `list_approvals`: list approval requests.
 - `get_config`: read global ReevesAgents settings.
 - `set_config`: update global ReevesAgents settings.
-- `list_presets`: list saved run presets.
+- `list_presets`: list saved run presets. Slot `initial_prompt` text is left out unless `verbose` is true.
 - `save_preset`: save a live run as a preset.
 - `start_preset`: launch a saved preset.
 - `delete_preset`: delete a saved preset.
