@@ -641,8 +641,14 @@ what is left. The design is `docs/plan-model-design.md`; two rules matter when y
   you: Node, tmux, the state folder, and every provider CLI get checked.
 - **tmux missing:** install it (`brew install tmux` or `apt install tmux`) and
   let doctor confirm.
-- **A provider is not detected:** it is almost always not installed or not
-  logged in. ReevesAgents can only launch what is on your `PATH` and signed in.
+- **A provider is not detected:** its CLI is not installed or not on your
+  `PATH`. ReevesAgents finds providers by looking up the binary on `PATH`, so
+  install the CLI (or fix `PATH`) and run doctor again. Signing out does not
+  hide a provider.
+- **An agent starts but never does the work:** its CLI is probably waiting at
+  a login or trust prompt. doctor cannot check sign-in, so run
+  `reevesagents peek <agent-id>` to see the window, then sign in there
+  (`reevesagents open <agent-id>`).
 - **Web UI reports missing packages:** the optional `ws` and `@lydell/node-pty`
   modules were skipped at install time. Reinstalling normally brings them back.
 - **Port already in use:** nothing is wrong; `reevesagents web` uses the next
