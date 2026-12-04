@@ -226,6 +226,18 @@ describe('cli parity', () => {
       expect(parsed.agents.every((agent: { id: string }) => typeof agent.id === 'string' && agent.id.length > 0)).toBe(true)
     })
 
+    it('spawn --help does not claim doctor verifies sign-in', async () => {
+      const program = await loadCli()
+      const spawn = program.commands.find(c => c.name() === 'spawn')!
+      let help = ''
+      spawn.configureOutput({ writeOut: s => { help += s } })
+      spawn.outputHelp()
+      expect(help).not.toMatch(/logged in/i)
+      expect(help).toMatch(/installed and CLI-compatible/)
+      expect(help).toMatch(/cannot check sign-in/)
+      expect(help).toMatch(/reevesagents peek <agent-id>/)
+    })
+
     it('refuses to spawn and does not start a run when a provider CLI is missing', async () => {
       wireTmuxWithMissing(['deepseek'])
       const { listRuns } = await import('../src/core/runs.js')
