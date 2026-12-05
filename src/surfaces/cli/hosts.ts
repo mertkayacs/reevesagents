@@ -1,9 +1,10 @@
 // MCP host commands: hosts, attach, detach, and the stdio mcp server entry.
 
-import type { Command } from 'commander'
-import { hostStatus, attach, attachAll, detach, verifyServerLaunch } from '../mcp/installer.js'
+import { Option, type Command } from 'commander'
+import { hostStatus, attach, attachAll, detach, resolveLaunchCmd, verifyServerLaunch } from '../mcp/installer.js'
 import { PROVIDERS, detectAvailable } from '../../core/providers.js'
 import { suggestedAgentPrompt } from '../../core/onboard.js'
+import type { ToolSet } from '../mcp/server.js'
 
 export function registerHosts(program: Command): void {
   program
@@ -28,9 +29,10 @@ export function registerAttach(program: Command): void {
     .command('attach [cli]')
     .description('attach the reevesagents MCP to one CLI, or all installed when omitted')
     .option('--force', 'rewrite the registration even if already attached (upgrades an old launcher)')
-    .action(async (cli: string | undefined, opts: { force?: boolean }) => {
+    .addOption(new Option('--tools <set>', 'tool set the registered server advertises (default: full)').choices(['core', 'full']))
+    .action(async (cli: string | undefined, opts: { force?: boolean; tools?: ToolSet }) => {
       try {
-        const results = cli ? [attach(cli, opts.force)] : attachAll(opts.force)
+        const results = cli ? [attach(cli, opts.force, opts.tools)] : attachAll(opts.force, opts.tools)
         if (results.length === 0) {
           console.log('no MCP-capable CLI is installed here.')
           console.log('Install a host CLI (for example Claude Code or Codex) and sign in, then run "reevesagents attach" again.')
@@ -42,7 +44,7 @@ export function registerAttach(program: Command): void {
         }
         const attached = results.filter(result => result.ok)
         if (attached.length > 0) {
-          const verify = await verifyServerLaunch()
+          const verify = await verifyServerLaunch(resolveLaunchCmd(undefined, opts.tools))
           if (verify.ok) {
             console.log(`\nverified: ${verify.detail}.`)
             console.log(`restart ${attached.map(result => result.key).join(', ')} (start a new session) to load the tools,`)

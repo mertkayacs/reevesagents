@@ -595,6 +595,28 @@ describe('cli parity', () => {
       expect(out).toMatch(/ok\s+cc/)
     })
 
+    it.each([
+      { args: ['attach', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'full'], tail: ['mcp'] },
+    ])('$args registers the requested tool set', async ({ args, tail }) => {
+      execFileSync.mockImplementation((file: string, argv: string[]) => {
+        if ((file === 'which' || file === 'where') && argv[0] === 'claude') return Buffer.from('/usr/bin/claude\n')
+        if (file === 'claude') return ''
+        throw new Error(`absent: ${file}`)
+      })
+
+      await runCli(args)
+      const added = execFileSync.mock.calls.find(c => c[0] === 'claude' && c[1]?.[1] === 'add')?.[1] as string[]
+      expect(added.slice(-tail.length)).toEqual(tail)
+    })
+
+    it('attach rejects an unknown tool set', async () => {
+      await expect(runCli(['attach', 'cc', '--tools', 'bogus'])).rejects.toThrow()
+      expect(execFileSync.mock.calls.some(c => c[1]?.[1] === 'add')).toBe(false)
+    })
+
     it('detach removes one host', async () => {
       execFileSync.mockImplementation((file: string, args: string[]) => {
         if ((file === 'which' || file === 'where') && args[0] === 'claude') return Buffer.from('/usr/bin/claude\n')

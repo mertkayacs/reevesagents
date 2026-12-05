@@ -678,11 +678,15 @@ const TOOLS: ToolDef[] = [
     description: 'Attach the reevesagents MCP to one host CLI by its key (from list_hosts), or to every installed host when key is omitted. After attaching, that CLI can drive agents through these same tools.',
     inputSchema: {
       type: 'object',
-      properties: { key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' } },
+      properties: {
+        key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' },
+        tools: { type: 'string', enum: ['core', 'full'], description: 'Tool set the attached server advertises. Defaults to full. To switch an attached host, detach it first.' },
+      },
     },
     handler: (a) => {
       const key = asString(a.key).trim()
-      return ok(key ? [attach(key)] : attachAll())
+      const tools = resolveToolSet(asString(a.tools))
+      return ok(key ? [attach(key, false, tools)] : attachAll(false, tools))
     },
   },
   {

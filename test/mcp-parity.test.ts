@@ -468,5 +468,18 @@ describe('mcp parity tools', () => {
 
       expect(payload(await call('detach_host', { key: 'cc' })).key).toBe('cc')
     })
+
+    it('forwards the attach_host tool set to the registered command', async () => {
+      const added = () => execFileSync.mock.calls.filter(c => c[0] === 'claude' && c[1]?.[1] === 'add').at(-1)![1] as string[]
+
+      await call('attach_host', { key: 'cc', tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+
+      await call('attach_host', { key: 'cc', tools: 'full' })
+      expect(added()).not.toContain('--tools')
+
+      await call('attach_host', { tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+    })
   })
 })
