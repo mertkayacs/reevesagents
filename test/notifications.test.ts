@@ -232,6 +232,44 @@ describe('the log', () => {
     expect(readNotifications({ unread: true }).events).toEqual([])
   })
 
+  it('pages backward with an exclusive `before` cursor and keeps `total` as the full match count', () => {
+    const seqs = Array.from({ length: 5 }, (_, index) => appendNotification(valid({ title: `e${index}` })).event.seq)
+
+    const first = readNotifications({ limit: 2 })
+    expect(first.events.map(event => event.title)).toEqual(['e4', 'e3'])
+    expect(first.total).toBe(5)
+    const second = readNotifications({ limit: 2, before: first.events[1]!.seq })
+    expect(second.events.map(event => event.title)).toEqual(['e2', 'e1'])
+    expect(second.total).toBe(5)
+    const third = readNotifications({ limit: 2, before: second.events[1]!.seq })
+    expect(third.events.map(event => event.title)).toEqual(['e0'])
+
+    const all = [...first.events, ...second.events, ...third.events].map(event => event.seq)
+    expect(new Set(all).size).toBe(5)
+    expect(all).toEqual([...seqs].reverse())
+    // The boundary is exclusive: the cursor's own event is never repeated, and the oldest one has nothing before it.
+    expect(readNotifications({ before: seqs[2]! }).events.map(event => event.title)).toEqual(['e1', 'e0'])
+    expect(readNotifications({ before: seqs[0]! }).events).toEqual([])
+  })
+
+  it('composes `before` with run, since and unread', () => {
+    const a1 = appendNotification(valid({ run_id: 'a', title: 'a1' })).event
+    appendNotification(valid({ run_id: 'b', title: 'b1' }))
+    const a2 = appendNotification(valid({ run_id: 'a', title: 'a2' })).event
+    const a3 = appendNotification(valid({ run_id: 'a', title: 'a3' })).event
+
+    const byRun = readNotifications({ run: 'a', before: a3.seq })
+    expect(byRun.events.map(event => event.title)).toEqual(['a2', 'a1'])
+    expect(byRun.total).toBe(3)
+    expect(readNotifications({ since: a1.seq, before: a3.seq }).events.map(event => event.title)).toEqual(['a2', 'b1'])
+
+    markNotificationsRead(a2.seq)
+    const fresh = appendNotification(valid({ run_id: 'a', title: 'a4' })).event
+    const unread = readNotifications({ unread: true, before: fresh.seq })
+    expect(unread.events.map(event => event.title)).toEqual(['a3'])
+    expect(unread.total).toBe(2)
+  })
+
   it('counts unread across the whole filtered result, not just the returned page', () => {
     appendNotification(valid({ title: 'one' }))
     appendNotification(valid({ title: 'two' }))
@@ -468,6 +506,24 @@ describe('the ingest route', () => {
     expect(read.status).toBe(200)
     const after = await json(await request('GET', `${base}/api/notifications?unread=1`)) as { events: unknown[] }
     expect(after.events).toEqual([])
+  })
+
+  it('pages the journal with an exclusive `before` cursor', async () => {
+    const seqs = ['r1', 'other', 'r2', 'r3'].map(title =>
+      appendNotification(valid({ title, run_id: title === 'other' ? 'run-x' : 'run-9' })).event.seq)
+    const page = await request('GET', `${base}/api/notifications?run=run-9&limit=1&before=${seqs[3]}`)
+    expect(page.status).toBe(200)
+    const body = await json(page) as { events: { title: string }[], total: number }
+    expect(body.events.map(event => event.title)).toEqual(['r2'])
+    expect(body.total).toBe(3)
+  })
+
+  it('answers 400 to a malformed `before` cursor', async () => {
+    appendNotification(valid({ title: 'one' }))
+    for (const cursor of ['', 'abc', '0', '-3', '1.5', '2x', '%20']) {
+      const response = await request('GET', `${base}/api/notifications?before=${cursor}`)
+      expect(response.status, `before=${cursor}`).toBe(400)
+    }
   })
 
   it('carries the summary in the state payload', async () => {

@@ -241,6 +241,8 @@ export const ru = {
     'web.logsMarkedRead': 'отмечено прочитанным',
     'web.logsRun': 'Запуск',
     'web.logsUnreadOnly': 'Только непрочитанные',
+    'web.logsCount': '{{shown}} из {{total}}',
+    'web.logsLoadOlder': 'Загрузить более ранние',
     'web.planStatus': 'Статус',
     'web.planCommit': 'Коммит',
     'web.planRounds': 'Раунды',

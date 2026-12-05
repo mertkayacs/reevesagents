@@ -237,6 +237,8 @@ export const fr = {
     'web.logsMarkedRead': 'marqué comme lu',
     'web.logsRun': 'Exécution',
     'web.logsUnreadOnly': 'Non lues seulement',
+    'web.logsCount': '{{shown}} sur {{total}}',
+    'web.logsLoadOlder': 'Charger les plus anciennes',
     'web.planStatus': 'Statut',
     'web.planCommit': 'ID de commit',
     'web.planRounds': 'Tours',

@@ -243,6 +243,8 @@ export const zhHans = {
     'web.logsMarkedRead': '已标为已读',
     'web.logsRun': '运行',
     'web.logsUnreadOnly': '仅未读',
+    'web.logsCount': '已显示 {{shown}} / 共 {{total}}',
+    'web.logsLoadOlder': '加载更早的',
     'web.planStatus': '状态',
     'web.planCommit': '提交',
     'web.planRounds': '轮次',

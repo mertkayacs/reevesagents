@@ -240,6 +240,8 @@ export const tr = {
     'web.logsMarkedRead': 'okundu olarak işaretlendi',
     'web.logsRun': 'Koşu',
     'web.logsUnreadOnly': 'Yalnızca okunmamış',
+    'web.logsCount': '{{total}} içinden {{shown}}',
+    'web.logsLoadOlder': 'Daha eskileri yükle',
     'web.planStatus': 'Durum',
     'web.planCommit': 'Commit kimliği',
     'web.planRounds': 'Turlar',
