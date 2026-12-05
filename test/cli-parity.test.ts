@@ -60,6 +60,11 @@ async function runCli(args: string[]): Promise<RunArgs> {
   try {
     await program.parseAsync(args, { from: 'user' })
     return { out: out.join('\n'), err: err.join('\n') }
+  } catch (error) {
+    // Keep what the command printed before it exited: option-parsing rejections are
+    // asserted on the error text as well as the exit code.
+    if (error instanceof Error) Object.assign(error, { cliOut: out.join('\n'), cliErr: err.join('\n') })
+    throw error
   } finally {
     logSpy.mockRestore()
     errSpy.mockRestore()
@@ -756,5 +761,58 @@ describe('cli parity', () => {
         delete process.env.REEVES_HOME
       }
     })
+  })
+})
+
+// `wait --timeout` / `wait --lines` / `peek -n` must accept only complete base-10 integers.
+// `Number.parseInt` used to read the leading digits of `5m` and silently drop the rest, so a
+// script that wrote `--timeout 5m` waited five seconds and exited with a clean-looking code.
+describe('wait and peek option parsing', () => {
+  interface RejectedWithCli { cliErr: string }
+  const captures = (): number => execFileSync.mock.calls.filter(call =>
+    (call as [string, string[]])[0] === 'tmux' && (call as [string, string[]])[1]?.[0] === 'capture-pane').length
+
+  async function expectParseError(args: string[], message: string): Promise<void> {
+    const before = captures()
+    let caught: Error | null = null
+    try {
+      await runCli(args)
+    } catch (error) {
+      caught = error as Error
+    }
+    expect(caught, `expected ${args.join(' ')} to reject`).not.toBeNull()
+    expect(caught!.message).toContain('process.exit(1)')
+    expect((caught as unknown as RejectedWithCli).cliErr).toContain(message)
+    expect(captures()).toBe(before)   // rejected before any pane work started
+  }
+
+  it('accepts whole numbers and keeps the defaults when the options are omitted', async () => {
+    wireTmux()
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    writeRun(makeRun('rr'))
+    writeAgent(makeAgent('rr-root', 'rr', { role: 'root', id: 'rr-root' }))
+
+    const { out: peeked } = await runCli(['peek', 'rr-root', '-n', '5'])
+    expect(peeked).toContain('ready')
+
+    // A valid timeout parses through: the unknown agent exits with the documented `gone`
+    // code, not with the option-parsing code.
+    await expect(runCli(['wait', 'ghost', '--timeout', '30'])).rejects.toThrow(/process\.exit\(3\)/)
+  })
+
+  it('rejects partial numbers, fractions, negatives and junk for wait --timeout', async () => {
+    await expectParseError(['wait', 'ghost', '--timeout', '5m'], '--timeout must be a whole number, got "5m"')
+    await expectParseError(['wait', 'ghost', '--timeout', '300s'], '--timeout must be a whole number, got "300s"')
+    await expectParseError(['wait', 'ghost', '--timeout', '1.5'], '--timeout must be a whole number, got "1.5"')
+    await expectParseError(['wait', 'ghost', '--timeout', '-1'], '--timeout must be a whole number, got "-1"')
+    await expectParseError(['wait', 'ghost', '--timeout', 'nope'], '--timeout must be a whole number, got "nope"')
+  })
+
+  it('rejects partial numbers, zero and junk for --lines and peek -n', async () => {
+    await expectParseError(['wait', 'ghost', '--lines', '5m'], '--lines must be a whole number, got "5m"')
+    await expectParseError(['wait', 'ghost', '--lines', '0'], '--lines must be at least 1, got "0"')
+    await expectParseError(['peek', 'ghost', '-n', '1.5'], '--lines must be a whole number, got "1.5"')
+    await expectParseError(['peek', 'ghost', '-n', '-1'], '--lines must be a whole number, got "-1"')
+    await expectParseError(['peek', 'ghost', '-n', 'nope'], '--lines must be a whole number, got "nope"')
   })
 })

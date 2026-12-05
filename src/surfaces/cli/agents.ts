@@ -9,6 +9,24 @@ import { listAgents, deleteAgent } from '../../core/runs.js'
 import { providerDisplayName } from '../../utils/display.js'
 import { resolveAgent, resolveRun, requireDestructiveConfirmation } from './helpers.js'
 
+// Option values that name a count or a duration must be complete base-10 integers:
+// `Number.parseInt` reads the leading digits of `5m` and silently drops the rest, so a
+// script that writes `--timeout 5m` would otherwise get a wrong answer with a clean exit
+// code. Anything that is not a whole number is a usage error and exits 1 before any work.
+function parseIntegerOption(raw: string | undefined, optionName: string, minimum: number): number {
+  const value = raw ?? ''
+  if (!/^[0-9]+$/.test(value)) {
+    console.error(`${optionName} must be a whole number, got "${value}"`)
+    process.exit(1)
+  }
+  const parsed = Number(value)
+  if (parsed < minimum) {
+    console.error(`${optionName} must be at least ${minimum}, got "${value}"`)
+    process.exit(1)
+  }
+  return parsed
+}
+
 export function registerPeek(program: Command): void {
   program
     .command('peek <agent-id>')
@@ -16,9 +34,9 @@ export function registerPeek(program: Command): void {
     .option('-n, --lines <n>', 'number of lines', '20')
     .option('--json', 'output JSON with lines array')
     .action((id, opts) => {
+      const lines = parseIntegerOption(opts.lines, '--lines', 1)
       const agent = resolveAgent(id)
-      const lines = Number.parseInt(opts.lines, 10)
-      const output = peekAgent(agent.id, Number.isFinite(lines) ? lines : 20)
+      const output = peekAgent(agent.id, lines)
       if (opts.json) {
         console.log(JSON.stringify({ agent_id: agent.id, lines: output ? output.split('\n') : [] }, null, 2))
         return
@@ -42,10 +60,8 @@ export function registerWait(program: Command): void {
     .option('-n, --lines <n>', 'number of lines to show', '20')
     .option('--json', 'output JSON with agent_id, state and lines array')
     .action((id: string, opts: { timeout?: string, lines?: string, json?: boolean }) => {
-      const parsedLines = Number.parseInt(opts.lines ?? '', 10)
-      const parsedTimeout = Number.parseInt(opts.timeout ?? '', 10)
-      const timeoutSeconds = Number.isFinite(parsedTimeout) ? parsedTimeout : WAIT_DEFAULT_TIMEOUT_SECONDS
-      const lines = Number.isFinite(parsedLines) ? parsedLines : 20
+      const timeoutSeconds = parseIntegerOption(opts.timeout, '--timeout', 0)
+      const lines = parseIntegerOption(opts.lines, '--lines', 1)
 
       // An id that names no agent is the "gone" case, not a crash: the caller still gets the exit code and, under
       // --json, the same object it would get for a pane that disappeared mid-wait. An ambiguous id is a usage error.
