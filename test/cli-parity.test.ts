@@ -178,6 +178,16 @@ function wireTmuxWithMissing(missingBins: string[]): void {
 
 describe('cli parity', () => {
   describe('spawn options', () => {
+    it('describes the provider checks in spawn help', async () => {
+      const program = await loadCli()
+      const spawn = program.commands.find(command => command.name() === 'spawn')!
+      let help = ''
+      spawn.configureOutput({ writeOut: text => { help += text } })
+      spawn.outputHelp()
+      expect(help).toContain('installed and CLI-compatible')
+      expect(help).not.toMatch(/installed and logged in/i)
+    })
+
     it('spawns into an existing run with --run and applies --skip permissions', async () => {
       wireTmux()
       const { writeRun, writeAgent, listAgents } = await import('../src/core/runs.js')
@@ -402,11 +412,27 @@ describe('cli parity', () => {
     it('lists providers with availability as JSON', async () => {
       execFileSync.mockImplementation(() => { throw new Error('which: not found') })
       const { out } = await runCli(['providers', '--json'])
-      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string }>
+      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string; aliases: string[] }>
       const cc = providers.find(p => p.id === 'cc')!
       expect(cc.name).toBe('Claude Code')
       expect(cc.available).toBe(false)
       expect(cc.color).toMatch(/^#/)
+      for (const p of providers) {
+        expect(p.aliases.length).toBeGreaterThan(0)
+        expect(p.aliases).toContain(p.id)
+      }
+      expect(cc.aliases).toContain('claude')
+    })
+
+    it('lists aliases that differ from the id in text output', async () => {
+      execFileSync.mockImplementation(() => { throw new Error('which: not found') })
+      const { out } = await runCli(['providers'])
+      const ccLine = out.match(/^\S+\s+cc\s.*$/m)![0]
+      expect(ccLine).toMatch(/\(aliases: .*\bclaude\b/)
+      expect(ccLine).not.toContain('aliases: cc')
+      // hermes only has its own id as an alias, so no alias suffix is printed.
+      const hermesLine = out.match(/^\S+\s+hermes\s.*$/m)![0]
+      expect(hermesLine).not.toContain('aliases:')
     })
   })
 
@@ -569,6 +595,28 @@ describe('cli parity', () => {
       expect(out).toMatch(/ok\s+cc/)
     })
 
+    it.each([
+      { args: ['attach', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'full'], tail: ['mcp'] },
+    ])('$args registers the requested tool set', async ({ args, tail }) => {
+      execFileSync.mockImplementation((file: string, argv: string[]) => {
+        if ((file === 'which' || file === 'where') && argv[0] === 'claude') return Buffer.from('/usr/bin/claude\n')
+        if (file === 'claude') return ''
+        throw new Error(`absent: ${file}`)
+      })
+
+      await runCli(args)
+      const added = execFileSync.mock.calls.find(c => c[0] === 'claude' && c[1]?.[1] === 'add')?.[1] as string[]
+      expect(added.slice(-tail.length)).toEqual(tail)
+    })
+
+    it('attach rejects an unknown tool set', async () => {
+      await expect(runCli(['attach', 'cc', '--tools', 'bogus'])).rejects.toThrow()
+      expect(execFileSync.mock.calls.some(c => c[1]?.[1] === 'add')).toBe(false)
+    })
+
     it('detach removes one host', async () => {
       execFileSync.mockImplementation((file: string, args: string[]) => {
         if ((file === 'which' || file === 'where') && args[0] === 'claude') return Buffer.from('/usr/bin/claude\n')
@@ -628,6 +676,7 @@ describe('cli parity', () => {
       expect(cc.models.length).toBeGreaterThan(0)
 
       const { out: text } = await runCli(['providers', '--models'])
+      expect(text).toContain('(aliases:')
       expect(text.split('\n').some(line => line.startsWith('      '))).toBe(true)
     })
   })

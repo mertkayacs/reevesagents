@@ -56,7 +56,7 @@ export function registerNotifications(program: Command): void {
           const unread = event.seq > result.read_seq ? '*' : ' '
           console.log(`${unread} ${String(event.seq).padStart(4)}  ${event.received_at}  ${severityTag(event.severity)}  ${event.kind.padEnd(18)} ${where}${who ? ` / ${who}` : ''}  ${event.title}`)
         }
-        console.log(`\n${result.total} event${result.total === 1 ? '' : 's'} · unread ${result.events.filter(event => event.seq > result.read_seq).length} · latest seq ${result.latest_seq}`)
+        console.log(`\n${result.total} event${result.total === 1 ? '' : 's'} · unread ${result.unread} · latest seq ${result.latest_seq}`)
       } catch (err) {
         fail(err)
       }

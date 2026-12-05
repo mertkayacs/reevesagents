@@ -8,7 +8,7 @@
 // Nothing here decides anything: the engine owns the transitions, this module only describes them.
 
 import type { FlowState, FlowStatus } from './flow.js'
-import { FlowStateError } from './flow.js'
+import { FlowStateError, reviewPromptTemplateSummary } from './flow.js'
 import { flowPath, listFlowFiles, readFlow } from './flow-store.js'
 import { readPlan } from './plan.js'
 import { redactSecrets } from './redact.js'
@@ -44,6 +44,8 @@ export interface FlowStatusPayload {
   max_rounds: number
   review_started_at: number | null
   review_timeout_sec: number
+  // The template is repository-authored text: only its size and token presence are published (§4.1).
+  review_prompt_template: { length: number, has_head: boolean, has_commits: boolean } | null
   dev_timeout_sec: number
   dev_stall_attempts: number
   dev_stall_max_attempts: number
@@ -161,6 +163,7 @@ export function flowStatusPayload(state: FlowState, path = flowPath(state.run_id
     max_rounds: state.max_rounds,
     review_started_at: state.review_started_at,
     review_timeout_sec: state.review_timeout_sec,
+    review_prompt_template: reviewPromptTemplateSummary(state.review_prompt_template),
     dev_timeout_sec: state.dev_timeout_sec,
     dev_stall_attempts: state.dev_stall_attempts,
     dev_stall_max_attempts: state.dev_stall_max_attempts,

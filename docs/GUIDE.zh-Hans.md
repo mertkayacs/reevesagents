@@ -75,7 +75,7 @@ reevesagents add codex:worker
 
 举个完整的例子：附加到 Claude Code，重启，然后在这一个 Claude Code 会话里生成一个 Codex 智能体去处理某个议题，再生成第二个 Claude Code 智能体处理另一个，接着就可以同时观察和调度它们俩。
 
-- 目前能托管它的 CLI：claude、codex、kimi、qwen、opencode、hermes、agy。OpenCode 要手动附加，因为它自己的添加步骤是交互式的。
+- 目前能托管它的 CLI：claude、codex、kimi、qwen、opencode、hermes、agy。OpenCode 同样如此，使用 `reevesagents attach opencode` 或不带参数的 `reevesagents attach` 即可。
 - 工作者默认拿不到这些工具，所以工作者没法再生成智能体。想让某个工作者驱动自己的子智能体，把 MCP 也附加到那个工作者的 CLI 上。
 - 以后想断开：`reevesagents detach cc`。
 

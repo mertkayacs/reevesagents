@@ -57,6 +57,7 @@ import {
   resolveRepositoryPath,
 } from '../../core/plan.js'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { shortHomePath } from '../../utils/paths.js'
 import { redactSecrets } from '../../core/redact.js'
 import { detectHostProvider } from './host.js'
@@ -373,12 +374,13 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output.',
     inputSchema: {
       type: 'object',
       properties: {
         agent_id: { type: 'string' },
         lines: { type: 'number', description: 'How many lines, default 20.' },
+        if_changed: { type: 'string', description: 'The hash from the last read, or "" for the first. Answers { unchanged: true, hash } when the output still has that hash, otherwise { output, hash }.' },
       },
       required: ['agent_id'],
     },
@@ -387,7 +389,10 @@ const TOOLS: ToolDef[] = [
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
       const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
-      return ok(peekAgent(String(a.agent_id), lines))
+      const text = peekAgent(String(a.agent_id), lines)
+      if (typeof a.if_changed !== 'string') return ok(text)
+      const hash = createHash('sha1').update(text).digest('hex').slice(0, 12)
+      return ok(hash === a.if_changed ? { unchanged: true, hash } : { output: text, hash })
     },
   },
   {
@@ -613,7 +618,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'save_preset',
-    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it. Note: a captured agent\'s auth_mode and effort are not stored (they default).',
+    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -673,11 +678,15 @@ const TOOLS: ToolDef[] = [
     description: 'Attach the reevesagents MCP to one host CLI by its key (from list_hosts), or to every installed host when key is omitted. After attaching, that CLI can drive agents through these same tools.',
     inputSchema: {
       type: 'object',
-      properties: { key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' } },
+      properties: {
+        key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' },
+        tools: { type: 'string', enum: ['core', 'full'], description: 'Tool set the attached server advertises. Defaults to full. To switch an attached host, detach it first.' },
+      },
     },
     handler: (a) => {
       const key = asString(a.key).trim()
-      return ok(key ? [attach(key)] : attachAll())
+      const tools = resolveToolSet(asString(a.tools))
+      return ok(key ? [attach(key, false, tools)] : attachAll(false, tools))
     },
   },
   {
@@ -713,6 +722,7 @@ const TOOLS: ToolDef[] = [
         repo: { type: 'string', description: 'Project directory the flow watches; defaults to the run working directory.' },
         max_rounds: { type: 'number', description: 'Fix rounds the flow may spend before it escalates (default 6).' },
         review_timeout_sec: { type: 'number', description: 'Seconds a requested review may stay unanswered before it escalates (default 900).' },
+        review_prompt_template: { type: 'string', description: 'Review instructions for this flow, rendered in front of the fixed review prompt; must contain {{HEAD}} and {{COMMITS}}. Status answers summarise it, never echo it.' },
         dev_timeout_sec: { type: 'number', description: 'Seconds an idle dev may hold a plan item before a retry (default 900).' },
         dev_stall_max_attempts: { type: 'number', description: 'Re-nudges before an idle plan item escalates (default 2).' },
         replace: { type: 'boolean', description: 'Start over on a run whose flow is closed (escalated or done). An active flow is never replaced.' },
@@ -727,6 +737,8 @@ const TOOLS: ToolDef[] = [
         repo: asString(a.repo) || undefined,
         max_rounds: asPositiveNumber(a.max_rounds),
         review_timeout_sec: asPositiveNumber(a.review_timeout_sec),
+        // Passed as given, so an empty or non-string value is refused by the same validator as on the CLI.
+        review_prompt_template: a.review_prompt_template == null ? undefined : asString(a.review_prompt_template),
         dev_timeout_sec: asPositiveNumber(a.dev_timeout_sec),
         dev_stall_max_attempts: asPositiveNumber(a.dev_stall_max_attempts),
         replace: a.replace === true,

@@ -86,6 +86,9 @@ export interface AgentRecord {
   pane_pid?: number | null  // pane's foreground pid at spawn, for SIGTERM/SIGKILL escalation
   rc_enabled: boolean
   permissions: Permissions
+  // Normalized launch value; absent on legacy records (reads as 'default').
+  auth_mode?: AuthMode
+  effort?: Effort
   headless?: boolean        // true for add-on caller records with no tmux window
   inbox: Message[]
   attention?: AttentionState | null  // set by core/attention while the agent waits on a human

@@ -269,6 +269,43 @@ describe('the log', () => {
     expect(unread.events.map(event => event.title)).toEqual(['a3'])
     expect(unread.total).toBe(2)
   })
+
+  it('counts unread across the whole filtered result, not just the returned page', () => {
+    appendNotification(valid({ title: 'one' }))
+    appendNotification(valid({ title: 'two' }))
+    appendNotification(valid({ title: 'three' }))
+
+    const read = readNotifications({ limit: 1 })
+    expect(read.events).toHaveLength(1)
+    expect(read.total).toBe(3)
+    expect(read.unread).toBe(3)      // all three are unread; only one was returned
+  })
+
+  it('keeps the unread count inside the run and since filters', () => {
+    appendNotification(valid({ run_id: 'a', title: 'a1' }))
+    appendNotification(valid({ run_id: 'b', title: 'b1' }))
+    const third = appendNotification(valid({ run_id: 'a', title: 'a2' })).event
+
+    const byRun = readNotifications({ run: 'a', limit: 1 })
+    expect(byRun.events).toHaveLength(1)
+    expect(byRun.total).toBe(2)
+    expect(byRun.unread).toBe(2)
+
+    expect(readNotifications({ since: third.seq - 1, limit: 1 }).unread).toBe(1)
+  })
+
+  it('counts only events newer than a partially advanced watermark', () => {
+    const first = appendNotification(valid({ title: 'one' })).event
+    appendNotification(valid({ title: 'two' }))
+    appendNotification(valid({ title: 'three' }))
+
+    markNotificationsRead(first.seq)
+
+    const read = readNotifications({ limit: 1 })
+    expect(read.events).toHaveLength(1)
+    expect(read.total).toBe(3)
+    expect(read.unread).toBe(2)
+  })
 })
 
 describe('the ring', () => {

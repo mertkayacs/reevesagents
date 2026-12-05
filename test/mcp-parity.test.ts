@@ -331,6 +331,12 @@ describe('mcp parity tools', () => {
       }
     })
 
+    it('does not disclaim auth_mode and effort in the save_preset description', async () => {
+      const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      const savePreset = MCP_TOOLS.find(tool => tool.name === 'save_preset')!
+      expect(savePreset.description).not.toMatch(/not stored/)
+    })
+
     it('advertises the read-only list_tools catalogue tool', async () => {
       const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
       const names = MCP_TOOLS.map(tool => tool.name)
@@ -416,6 +422,15 @@ describe('mcp parity tools', () => {
   })
 
   describe('presets', () => {
+    it('keeps auth_mode and effort when a run with them is saved as a preset', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('pk'))
+      writeAgent(makeAgent('pk-root', 'pk', { role: 'root', nickname: 'lead', provider: 'cc', task: '', auth_mode: 'api-key', effort: 'high' }))
+      const saved = payload(await call('save_preset', { run_id: 'pk', name: 'knob-team' }))
+      expect(saved.root.auth_mode).toBe('api-key')
+      expect(saved.root.effort).toBe('high')
+    })
+
     it('saves a run as a preset, lists, starts, and deletes it', async () => {
       const { writeRun, writeAgent } = await import('../src/core/runs.js')
       writeRun(makeRun('pr'))
@@ -425,6 +440,8 @@ describe('mcp parity tools', () => {
       const saved = payload(await call('save_preset', { run_id: 'pr', name: 'my-team' }))
       expect(saved.name).toBe('my-team')
       expect(saved.workers).toHaveLength(1)
+      expect(saved.root.auth_mode).toBe('default')
+      expect(saved.root.effort).toBe('default')
 
       expect(payload(await call('list_presets', {})).map((p: any) => p.name)).toContain('my-team')
 
@@ -450,6 +467,19 @@ describe('mcp parity tools', () => {
       expect(attached[0].key).toBe('cc')
 
       expect(payload(await call('detach_host', { key: 'cc' })).key).toBe('cc')
+    })
+
+    it('forwards the attach_host tool set to the registered command', async () => {
+      const added = () => execFileSync.mock.calls.filter(c => c[0] === 'claude' && c[1]?.[1] === 'add').at(-1)![1] as string[]
+
+      await call('attach_host', { key: 'cc', tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+
+      await call('attach_host', { key: 'cc', tools: 'full' })
+      expect(added()).not.toContain('--tools')
+
+      await call('attach_host', { tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
     })
   })
 })

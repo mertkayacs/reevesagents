@@ -118,7 +118,7 @@ Code session you can spawn a Codex agent on one issue and a second Claude Code
 agent on another, then watch and steer both.
 
 - CLIs that can host this today: cc (Claude Code), codex, kimi, qwen, opencode, hermes, agy.
-  OpenCode is attached by hand, since its own add step is interactive.
+  OpenCode is attached the same way, with `reevesagents attach opencode` or a bare `reevesagents attach`.
 - Workers do not get these tools by default, so a worker cannot spawn more
   agents. To let a worker drive its own sub-agents, attach the MCP to that
   worker's CLI too.
@@ -641,8 +641,11 @@ what is left. The design is `docs/plan-model-design.md`; two rules matter when y
   you: Node, tmux, the state folder, and every provider CLI get checked.
 - **tmux missing:** install it (`brew install tmux` or `apt install tmux`) and
   let doctor confirm.
-- **A provider is not detected:** it is almost always not installed or not
-  logged in. ReevesAgents can only launch what is on your `PATH` and signed in.
+- **A provider is not detected:** check that its CLI is installed and that its
+  executable is on your `PATH`, then run `reevesagents doctor` again.
+- **A detected provider stalls after launch:** run `reevesagents peek <agent-id>`
+  to see whether the provider is waiting at a login screen. If it is, sign in
+  using the provider CLI.
 - **Web UI reports missing packages:** the optional `ws` and `@lydell/node-pty`
   modules were skipped at install time. Reinstalling normally brings them back.
 - **Port already in use:** nothing is wrong; `reevesagents web` uses the next
