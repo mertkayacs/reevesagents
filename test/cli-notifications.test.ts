@@ -1,0 +1,78 @@
+// `notifications list` footer: the unread count describes the whole filtered result, not the printed page.
+//
+// The command is driven through the real commander program, as `cli-parity.test.ts` does, so the assertion is about
+// the line a user reads rather than about a helper the footer happens to call.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { appendNotification, resetNotificationCache } from '../src/core/notifications.js'
+
+// `notifications` never touches tmux; the stub keeps this file from reaching a real server through the shared CLI
+// bootstrap.
+vi.mock('node:child_process', () => ({ execFileSync: vi.fn(() => ''), spawnSync: vi.fn(() => ({ status: 1, stdout: '' })) }))
+
+let root: string
+let savedRegistry: string | undefined
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'reeves-cli-notifications-'))
+  savedRegistry = process.env.REEVES_REGISTRY
+  process.env.REEVES_REGISTRY = root
+  resetNotificationCache()
+})
+
+afterEach(() => {
+  if (savedRegistry === undefined) delete process.env.REEVES_REGISTRY
+  else process.env.REEVES_REGISTRY = savedRegistry
+  resetNotificationCache()
+  rmSync(root, { recursive: true, force: true })
+  vi.restoreAllMocks()
+})
+
+// Fresh commander program per call so option state from one command never leaks into the next, and a stubbed
+// `process.exit` so an action-level error surfaces as a throw instead of ending the run.
+async function runCli(args: string[]): Promise<string> {
+  vi.resetModules()
+  const { program } = await import('../src/surfaces/cli/index.js')
+  program.exitOverride()
+  const out: string[] = []
+  const logSpy = vi.spyOn(console, 'log').mockImplementation((...parts) => { out.push(parts.join(' ')) })
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+    throw new Error(`process.exit(${code ?? 0})`)
+  }) as never)
+  try {
+    await program.parseAsync(args, { from: 'user' })
+    return out.join('\n')
+  } finally {
+    logSpy.mockRestore()
+    errSpy.mockRestore()
+    exitSpy.mockRestore()
+  }
+}
+
+function seed(): void {
+  for (const title of ['one', 'two', 'three']) {
+    appendNotification({ kind: 'run.created', title, run_id: 'run-1', run_name: 'demo' })
+  }
+}
+
+describe('notifications list footer', () => {
+  it('reports the unread count of the full result when the page is smaller', async () => {
+    seed()
+    const out = await runCli(['notifications', 'list', '--limit', '1'])
+    expect(out.split('\n').filter(line => line.includes('run.created'))).toHaveLength(1)
+    expect(out).toMatch(/3 events · unread 3 · latest seq \d+/)
+  })
+
+  it('exposes the same count in --json', async () => {
+    seed()
+    const out = await runCli(['notifications', 'list', '--limit', '1', '--json'])
+    const payload = JSON.parse(out) as { events: unknown[], total: number, unread: number }
+    expect(payload.events).toHaveLength(1)
+    expect(payload.total).toBe(3)
+    expect(payload.unread).toBe(3)
+  })
+})
