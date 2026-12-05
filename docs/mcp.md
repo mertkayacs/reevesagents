@@ -40,8 +40,8 @@ reevesagents attach cc --tools core
 The first starts the server directly. The second saves the choice in the host's
 registered launch command; leave out `cc` to apply it to every installed host.
 To switch a host that is already attached, add `--force`
-(`reevesagents attach cc --tools full --force`). The `attach_host` tool takes the
-same `tools` value.
+(`reevesagents attach cc --tools full --force`). The `attach_host` tool and the
+Web UI's Agent control dialog expose the same `full` / `core` choice.
 
 Set `REEVES_MCP_TOOLS=core` instead when the host launches the server itself and
 you cannot pass arguments. The core set is `list_providers`, `spawn`, `read`,
