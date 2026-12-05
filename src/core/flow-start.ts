@@ -17,7 +17,7 @@
 
 import type { AgentRecord, RunRecord } from './types.js'
 import type { FlowState } from './flow.js'
-import { FlowStateError, createFlowState } from './flow.js'
+import { FlowStateError, createFlowState, validateReviewPromptTemplate } from './flow.js'
 import type { BlockSpec } from './spec.js'
 import { readSpecFile } from './flow-queue.js'
 import { readGitHead } from './flow-runner.js'
@@ -39,6 +39,8 @@ export interface StartFlowInput {
   review_timeout_sec?: number
   dev_timeout_sec?: number
   dev_stall_max_attempts?: number
+  // Review instructions for this flow; must contain `{{HEAD}}` and `{{COMMITS}}`. Absent keeps the fixed prompt.
+  review_prompt_template?: string
   // Spec files to queue on the new flow: the blocks the dev receives after the first ACCEPT.
   specs?: string[]
   // Start over on a run whose flow is closed (escalated/done). An active flow is never replaced.
@@ -101,6 +103,8 @@ function readQueuedSpecs(paths: string[], repo: string): BlockSpec[] {
 // Create the flow, or refuse with the reason. The file write happens under the runs lock, so two
 // `flow start` calls cannot both decide the run is free and overwrite each other.
 export function startFlow(input: StartFlowInput, options: StartFlowOptions = {}): StartedFlow {
+  // Refused first: a bad template must fail before anything is resolved, read or written.
+  if (input.review_prompt_template !== undefined) validateReviewPromptTemplate(input.review_prompt_template)
   const run = findRun(input.run_id)
   const dev = findRunAgent(run, input.dev, 'dev')
   const review = findRunAgent(run, input.review, 'review')
@@ -146,6 +150,7 @@ export function startFlow(input: StartFlowInput, options: StartFlowOptions = {})
         head,
         max_rounds: input.max_rounds,
         review_timeout_sec: input.review_timeout_sec,
+        review_prompt_template: input.review_prompt_template,
         dev_timeout_sec: input.dev_timeout_sec,
         dev_stall_max_attempts: input.dev_stall_max_attempts,
         specs,

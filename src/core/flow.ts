@@ -234,6 +234,10 @@ export interface FlowState {
   // Seconds a requested review may stay unanswered. Per flow, so a slow reviewer can be given
   // more room without touching the engine.
   review_timeout_sec: number
+  // Repository-specific review instructions with `{{HEAD}}` and `{{COMMITS}}` (§3.1). Null renders the fixed prompt;
+  // a template only adds a section in front of it, so the verdict, evidence and notes-file protocol stays intact.
+  // Optional in the file: a flow written before the field existed reads as null.
+  review_prompt_template: string | null
   dev_timeout_sec: number
   dev_stall_max_attempts: number
   dev_stall_attempts: number
@@ -309,10 +313,28 @@ export interface FlowInit {
   // Optional: defaults to `defaultTotalRounds(max_rounds)`.
   max_total_rounds?: number
   review_timeout_sec?: number
+  review_prompt_template?: string | null
   dev_timeout_sec?: number
   dev_stall_max_attempts?: number
   specs?: BlockSpec[]
   at?: string
+}
+
+export const REVIEW_PROMPT_TOKENS = ['{{HEAD}}', '{{COMMITS}}'] as const
+
+// The one contract for a review prompt template, shared by every surface that starts a flow: non-empty, and both
+// documented tokens present. Returns the template unchanged, or throws with the missing tokens named.
+export function validateReviewPromptTemplate(template: string): string {
+  if (template.trim() === '') throw new FlowStateError('the review prompt template is empty')
+  const missing = REVIEW_PROMPT_TOKENS.filter(token => !template.includes(token))
+  if (missing.length) throw new FlowStateError(`the review prompt template must contain ${missing.join(' and ')}`)
+  return template
+}
+
+// What a payload may say about the template (§4.1): its size and whether the tokens are there, never its text.
+export function reviewPromptTemplateSummary(template: string | null): { length: number, has_head: boolean, has_commits: boolean } | null {
+  if (template === null) return null
+  return { length: template.length, has_head: template.includes('{{HEAD}}'), has_commits: template.includes('{{COMMITS}}') }
 }
 
 // What the caller observed at tick time. Every field is read outside this module, so a test can
@@ -599,6 +621,7 @@ export function createFlowState(init: FlowInit): FlowState {
     review_timeout_sec: init.review_timeout_sec && init.review_timeout_sec > 0
       ? Math.floor(init.review_timeout_sec)
       : REVIEW_TIMEOUT_SEC,
+    review_prompt_template: init.review_prompt_template == null ? null : validateReviewPromptTemplate(init.review_prompt_template),
     dev_timeout_sec: init.dev_timeout_sec && init.dev_timeout_sec > 0 ? Math.floor(init.dev_timeout_sec) : REVIEW_TIMEOUT_SEC,
     dev_stall_max_attempts: init.dev_stall_max_attempts && init.dev_stall_max_attempts > 0 ? Math.floor(init.dev_stall_max_attempts) : 2,
     dev_stall_attempts: 0,
@@ -679,6 +702,11 @@ export function parseFlowState(raw: unknown): FlowState {
     max_total_rounds: count(record.max_total_rounds, defaultTotalRounds(count(record.max_rounds, MAX_ROUNDS) || MAX_ROUNDS))
       || defaultTotalRounds(count(record.max_rounds, MAX_ROUNDS) || MAX_ROUNDS),
     review_timeout_sec: count(record.review_timeout_sec, REVIEW_TIMEOUT_SEC) || REVIEW_TIMEOUT_SEC,
+    // A file without a usable template renders the fixed prompt, which is what every older flow was written with.
+    review_prompt_template: typeof record.review_prompt_template === 'string'
+      && REVIEW_PROMPT_TOKENS.every(token => (record.review_prompt_template as string).includes(token))
+      ? record.review_prompt_template
+      : null,
     dev_timeout_sec: count(record.dev_timeout_sec, REVIEW_TIMEOUT_SEC) || REVIEW_TIMEOUT_SEC,
     dev_stall_max_attempts: count(record.dev_stall_max_attempts, 2) || 2,
     dev_stall_attempts: count(record.dev_stall_attempts),
@@ -872,6 +900,9 @@ export function renderReviewPrompt(parts: {
   // gap with its own expectations — on `flow-a` it rejected an empty `faq.html` that the brief explicitly asked to be empty (block 61).
   plan_item?: string | null
   brief_path?: string | null
+  // The flow's own instructions (`review_prompt_template`). Rendered once, in front of the fixed prompt, which follows
+  // unchanged: a template adds instructions, it cannot remove the verdict or notes-file protocol the parser relies on.
+  template?: string | null
 }): string {
   const lines = [
     `Review commit ${parts.head} in ${parts.repo}.`,
@@ -918,6 +949,13 @@ export function renderReviewPrompt(parts: {
       'The file is the reverse of the answer above: findings first, and the LAST line of the file is',
       '"VERDICT: ACCEPT" or "VERDICT: CHANGES_REQUESTED".',
     )
+  }
+  if (parts.template) {
+    // `split`/`join`, not `replace`: a `$` in a value must not be read as a replacement pattern.
+    const custom = parts.template
+      .split('{{HEAD}}').join(parts.head)
+      .split('{{COMMITS}}').join(`${parts.head}^..${parts.head}`)
+    return [custom.trim(), '', ...lines].join('\n')
   }
   return lines.join('\n')
 }
@@ -1001,6 +1039,7 @@ function reviewRequest(
       // The item and its brief: `claim.spec_id` is the item this round belongs to, and the plan knows where its brief lives.
       plan_item: roundItem,
       brief_path: roundBrief,
+      template: state.review_prompt_template,
     }),
   }
 }

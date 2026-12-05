@@ -328,6 +328,10 @@ flow whose agents died is exactly a stale run.
   "repo": "/abs/git/worktree",
   "max_rounds": 6,
   "review_timeout_sec": 900,
+  // null = the fixed prompt. A string must carry both tokens: {{HEAD}} is the commit under review,
+  // {{COMMITS}} is `<head>^..<head>`. It is rendered once, in front of the fixed verdict, evidence and
+  // notes-file instructions, so it can add rules but never remove them. A file without the field, or with a
+  // value that is not a string carrying both tokens, reads as null, like any other damaged optional field.
   "review_prompt_template": "…{{HEAD}}…{{COMMITS}}…",
   "specs": [ /* §3.2 */ ],
   "state": {
@@ -1024,7 +1028,7 @@ Planned shape and what ships today (`shipped` = in this branch, `planned` = not 
 
 ```
 reevesagents flow start  --run <id> --dev <agent> --review <agent>                # shipped (round 4)
-    [--repo <dir>] [--max-rounds 6] [--review-timeout 900] [--spec <file…>] [--replace] [--json]
+    [--repo <dir>] [--max-rounds 6] [--review-timeout 900] [--review-prompt-template <text>] [--spec <file…>] [--replace] [--json]
 reevesagents flow status --run <id> [--json]                        # shipped
 reevesagents flow tick   --run <id> [--json] [--dry-run]            # shipped
 reevesagents flow add-spec --run <id> [--file <spec.json…>] [--markdown <file…>] [--json]  # shipped
@@ -1079,7 +1083,9 @@ failure (`src/surfaces/cli/agents.ts:54`–`:55`), and stable `--json` payloads 
   flow file keeps the author's text — the payload is a view, the document is the record;
 - the review prompt template is **summarised** (length + whether the `{{HEAD}}`/`{{COMMITS}}`
   tokens are present), never dumped: its text is repository-authored and may carry private
-  instructions;
+  instructions. The payload field is `review_prompt_template: { "length": n, "has_head": bool,
+  "has_commits": bool }`, or `null` when the flow uses the fixed prompt; CLI `--json` and every MCP
+  flow answer build it with the same helper (`reviewPromptTemplateSummary`);
 - paths: the flow file stores absolute paths because git needs them, but **every payload renders
   them home-shortened** — anything under `$HOME` prints as `~/…`, so a transcript never carries
   `/home/<user>/…`. A path the caller passed is echoed the way the caller wrote it (a relative
@@ -1278,7 +1284,7 @@ so two concurrent resolves move the flow once), and only when the flow is still 
 | `flow-escalated` approval pickup (§4.5) | **shipped** (block 17) — the tick raises one `flow_escalation` approval per episode, approve resumes the flow and re-queues the item, deny closes it with `close_reason`; the decision is only applied on the transition out of `pending` and only to the episode it belongs to |
 | `paused` / `orphaned` + the transition table | **shipped** (block 07) — `FLOW_TRANSITIONS` gates every operator and engine transition; `paused` is inert (a tick observes nothing and sends nothing), `orphaned` is written once with its reason, and the only automatic deletion is the cascade in `deleteRunHistory` |
 | Journal (`flow logs`) | **shipped** (block 07) — the bounded `log` array (`FLOW_LOG_LIMIT` = 50) is the journal: event, time, head, short reason, never a prompt body |
-| Review prompt template stored per flow | **not implemented** — the request is rendered by a fixed renderer with the same tokens |
+| Review prompt template stored per flow | **shipped** — `review_prompt_template` (null = the fixed prompt; an older file reads as null), set by `flow start --review-prompt-template` and MCP `flow_start`, refused before any write unless it carries `{{HEAD}}` and `{{COMMITS}}` (`<head>^..<head>`); rendered once in front of the fixed prompt, whose verdict, evidence and notes-file lines follow unchanged; payloads carry `{ length, has_head, has_commits }` only |
 | Review notes as files (`notes/<head>-r<N>.md`, `notes_ref` in the journal, `flow notes`) | **shipped** (block 09) — the file is the primary channel and the pane scan is the fallback (`docs/notifications-design.md` §11) |
 | Verdict evidence (`review_unsubstantiated`) | **shipped** (block 10) — `unsubstantiated_attempts` in the state, one re-request with a stricter prompt, then escalation; numbers in the journal and in `flow status` |
 | Dispatch readiness (`target_not_ready`, `composer_dirty`, `dispatch_confirm_seconds`) | **shipped** (block 10) — `runtime.sendWhenIdle` probes the composer, cancels copy mode, and refuses instead of pasting twice |
@@ -1289,9 +1295,8 @@ so two concurrent resolves move the flow once), and only when the flow is still 
 | Plan dialog, opened by its own icon | **shipped** (block 32) — `#plan-dialog` (progress, filter chips, "waiting for you", item list, empty state) filled from `GET /api/plan?run=…`; opened by `#plan-btn` (`.flow-plan-btn`, an SVG list glyph) that sits **beside** the flow chip and is drawn only when the run has a plan. The chip itself is a label — tone, numbers, pulse — and never a control. Closing the dialog (Esc or Close) returns focus to the icon, found again by `data-plan-run` because the card is rebuilt on every SSE frame, with the run's card and `#logs-btn` as fallbacks (`client/plan-controller.js`, blocks 32–33) |
 | Logs dialog | **shipped** (blocks 14/32) — `#logs-btn` opens `#insights-dialog`, which holds **only** the notification journal: run filter, unread only, mark all read, live refresh over SSE. It has no Plan tab: the plan has its own dialog |
 
-Only one row above is still not implemented (a per-flow review prompt template); everything else describes code that
-runs, with the block that shipped it. A section of this document that still reads as a plan is history, not a promise:
-where the two disagree, the row above and the code win.
+Every row above describes code that runs, with the block that shipped it. A section of this document that still reads
+as a plan is history, not a promise: where the two disagree, the row above and the code win.
 
 ---
 
