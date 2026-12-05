@@ -32,6 +32,25 @@ import { loadConfig, setConfigValues, CONFIG_FIELDS } from '../../core/config.js
 import { isLanguageCode, LANGUAGE_OPTIONS } from '../../i18n/languages.js'
 import { localeCatalog, translatePhrase } from '../../i18n/catalog.js'
 import { listPresets, savePresetFromRun, deletePreset } from '../../core/store.js'
+
+// One query parser for /api/plan and /api/notifications. `decodeURIComponent` throws on a
+// malformed escape such as `?run=%E0`, which used to surface as a plain-text 500 from the
+// last-resort handler, and treats `+` as a literal plus although a browser's form encoding
+// sends `+` for a space. Returns null when the query string cannot be decoded, so callers
+// can answer 400 instead of crashing.
+function parseQuery(req: IncomingMessage): Map<string, string> | null {
+  const query = new Map<string, string>()
+  for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
+    if (!pair) continue
+    const [rawKey, rawValue = ''] = pair.split('=')
+    try {
+      query.set(decodeURIComponent(rawKey ?? '').replace(/\+/g, ' '), decodeURIComponent(rawValue).replace(/\+/g, ' '))
+    } catch {
+      return null
+    }
+  }
+  return query
+}
 import {
   archiveAndRemoveRun,
   autoCleanupRuns,
@@ -639,11 +658,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   if (method === 'GET' && path === '/api/plan') {
     // Read-only plan payload for the Plan tab: the same fields the CLI's `flow plan --json` shows, without the
     // brief bodies (a payload is a transcript, the file is the record).
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    const query = parseQuery(req)
+    if (query === null) {
+      sendJson(res, 400, { error: 'malformed query string' })
+      return
     }
     const runId = query.get('run') ?? ''
     if (!runId) {
@@ -733,20 +751,28 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   }
   if (method === 'GET' && path === '/api/notifications') {
     // The query is parsed by hand: `URLSearchParams` has no global in this lint config, and the surface is three
-    // parameters wide.
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    // parameters wide. `limit` and `since` must be complete non-negative integers: `Number.parseInt` used to
+    // read the leading digits of `5x` and silently drop the rest, and a non-numeric value came back as "no value".
+    const query = parseQuery(req)
+    if (query === null) {
+      sendJson(res, 400, { error: 'malformed query string' })
+      return
     }
-    const limit = Number.parseInt(query.get('limit') ?? '', 10)
-    const since = Number.parseInt(query.get('since') ?? '', 10)
+    const limitRaw = query.get('limit')
+    const sinceRaw = query.get('since')
+    if (limitRaw !== undefined && !/^[0-9]+$/.test(limitRaw)) {
+      sendJson(res, 400, { error: 'limit must be a non-negative integer' })
+      return
+    }
+    if (sinceRaw !== undefined && !/^[0-9]+$/.test(sinceRaw)) {
+      sendJson(res, 400, { error: 'since must be a non-negative integer' })
+      return
+    }
     try {
       sendJson(res, 200, readNotifications({
-        limit: Number.isFinite(limit) ? limit : undefined,
+        limit: limitRaw === undefined ? undefined : Number(limitRaw),
         run: query.get('run') ?? undefined,
-        since: Number.isFinite(since) ? since : undefined,
+        since: sinceRaw === undefined ? undefined : Number(sinceRaw),
         unread: query.get('unread') === '1' || query.get('unread') === 'true',
       }))
     } catch (err) {

@@ -5,6 +5,8 @@ import { delimiter, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { startWebServer, type WebServerHandle } from '../../src/surfaces/webui/server.js'
 import { PROVIDERS } from '../../src/core/providers.js'
+import { createFlowState } from '../../src/core/flow.js'
+import { saveFlow } from '../../src/core/flow-store.js'
 
 let tmpDir: string
 let handles: WebServerHandle[]
@@ -182,4 +184,53 @@ describe('startWebServer', () => {
     expect(second.port).toBe(first.port + 1)
   })
 
+})
+
+// `GET /api/plan` and `GET /api/notifications` parse their query strings by hand. A malformed
+// escape used to throw a URIError that surfaced as a plain-text 500, and `limit`/`since` were
+// read with `Number.parseInt`, so `since=5x` was silently read as 5 and `since=abc` as "no value".
+describe('GET query parsing', () => {
+  it('answers 400 with a JSON error for a malformed escape on both routes', async () => {
+    const handle = await start()
+    const plan = await raw(handle.port, { path: '/api/plan?run=%E0' })
+    expect(plan.status).toBe(400)
+    expect(JSON.parse(plan.body)).toMatchObject({ error: 'malformed query string' })
+
+    const notifications = await raw(handle.port, { path: '/api/notifications?since=%E0' })
+    expect(notifications.status).toBe(400)
+    expect(JSON.parse(notifications.body)).toMatchObject({ error: 'malformed query string' })
+  })
+
+  it('rejects limit and since values that are not complete non-negative integers', async () => {
+    const handle = await start()
+    for (const [path, error] of [
+      ['/api/notifications?since=abc', 'since must be a non-negative integer'],
+      ['/api/notifications?since=5x', 'since must be a non-negative integer'],
+      ['/api/notifications?limit=-1', 'limit must be a non-negative integer'],
+      ['/api/notifications?limit=1.5', 'limit must be a non-negative integer'],
+    ] as const) {
+      const res = await raw(handle.port, { path })
+      expect(res.status).toBe(400)
+      expect(JSON.parse(res.body)).toMatchObject({ error })
+    }
+  })
+
+  it('serves valid requests exactly as before', async () => {
+    saveFlow(createFlowState({
+      run_id: 'run-1',
+      repo: tmpDir,
+      roles: { dev: 'dev-1', review: 'rev-1' },
+      head: 'aaaaaaa',
+      at: '2026-11-01T00:00:00.000Z',
+      specs: [],
+    }))
+    const handle = await start()
+    const plan = await raw(handle.port, { path: '/api/plan?run=run-1' })
+    expect(plan.status).toBe(200)
+    expect(JSON.parse(plan.body)).toMatchObject({ run_id: 'run-1' })
+
+    const notifications = await raw(handle.port, { path: '/api/notifications?limit=5&since=0' })
+    expect(notifications.status).toBe(200)
+    expect(JSON.parse(notifications.body).events).toEqual([])
+  })
 })
