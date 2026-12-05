@@ -363,6 +363,44 @@ describe('mcp installer', () => {
     })
   })
 
+  describe('tool set', () => {
+    const claudeAdd = () => execFileSync.mock.calls.find(c => c[0] === 'claude' && c[1]?.[1] === 'add')![1] as string[]
+    const opencodeCommand = () => JSON.parse(
+      readFileSync(join(process.env.REEVES_HOME!, '.config', 'opencode', 'opencode.json'), 'utf-8'),
+    ).mcp.reevesagents.command as string[]
+
+    it('registers the plain mcp command by default and for full', async () => {
+      wireEnv({ installed: new Set(['claude', 'opencode']), listOutput: {} })
+      const { attach } = await loadInstaller()
+      for (const tools of [undefined, 'full'] as const) {
+        execFileSync.mockClear()
+        attach('cc', false, tools)
+        attach('opencode', false, tools)
+        expect(claudeAdd().at(-1)).toBe('mcp')
+        expect(opencodeCommand().at(-1)).toBe('mcp')
+      }
+    })
+
+    it('registers mcp --tools core on command-based and file-based hosts', async () => {
+      wireEnv({ installed: new Set(['claude', 'opencode']), listOutput: {} })
+      // Start without an entry an earlier test left, or attachAll skips the host.
+      rmSync(join(process.env.REEVES_HOME!, '.config', 'opencode'), { recursive: true, force: true })
+      const { attachAll } = await loadInstaller()
+      attachAll(false, 'core')
+      expect(claudeAdd().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+      expect(opencodeCommand().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+    })
+
+    it('replaces an existing registration with the new set when forced', async () => {
+      wireEnv({ installed: new Set(['claude']), listOutput: { claude: 'reevesagents: reevesagents mcp' } })
+      const { attachAll } = await loadInstaller()
+      attachAll(true, 'core')
+      const subs = execFileSync.mock.calls.filter(c => c[0] === 'claude').map(c => c[1]?.[1])
+      expect(subs.indexOf('remove')).toBeLessThan(subs.indexOf('add'))
+      expect(claudeAdd().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+    })
+  })
+
   describe('resolveLaunchCmd', () => {
     it('resolves an absolute node + entry when the entry is a js file', async () => {
       const { resolveLaunchCmd } = await loadInstaller()

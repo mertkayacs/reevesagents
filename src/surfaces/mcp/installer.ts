@@ -11,6 +11,7 @@ import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { PROVIDER_REGISTRY } from '../../core/provider-registry.js'
 import type { Provider } from '../../core/types.js'
+import type { ToolSet } from './server.js'
 
 const SERVER_NAME = 'reevesagents'
 const SERVER_BIN = 'reevesagents'
@@ -178,12 +179,14 @@ export interface LaunchCmd {
 // happens to carry the user's PATH; a version-manager or GUI-launched host
 // often does not, which is the classic "attached but never starts" failure.
 // Preference: the exact node + entry currently running, then the absolute
-// reevesagents bin on PATH, then the bare name as a last resort.
-export function resolveLaunchCmd(entry: string | undefined = process.argv[1]): LaunchCmd {
+// reevesagents bin on PATH, then the bare name as a last resort. The core tool
+// set is persisted as a flag on that command; full adds nothing.
+export function resolveLaunchCmd(entry: string | undefined = process.argv[1], tools: ToolSet = 'full'): LaunchCmd {
+  const serverArgs = tools === 'core' ? [SERVER_ARG, '--tools', 'core'] : [SERVER_ARG]
   if (entry) {
     try {
       const real = realpathSync(entry)
-      if (/\.[cm]?js$/.test(real)) return { command: process.execPath, args: [real, SERVER_ARG] }
+      if (/\.[cm]?js$/.test(real)) return { command: process.execPath, args: [real, ...serverArgs] }
     } catch {
       // fall through to PATH resolution
     }
@@ -191,11 +194,11 @@ export function resolveLaunchCmd(entry: string | undefined = process.argv[1]): L
   try {
     const lookup = process.platform === 'win32' ? 'where' : 'which'
     const abs = (execFileSync(lookup, [SERVER_BIN], { encoding: 'utf8' }).split(/\r?\n/)[0] ?? '').trim()
-    if (abs) return { command: abs, args: [SERVER_ARG] }
+    if (abs) return { command: abs, args: serverArgs }
   } catch {
     // fall through to the bare name
   }
-  return { command: SERVER_BIN, args: [SERVER_ARG] }
+  return { command: SERVER_BIN, args: serverArgs }
 }
 
 // A provider CLI that can host an MCP server. Its binary and display name come
@@ -369,7 +372,7 @@ export function hostStatus(): HostStatus[] {
 }
 
 // Attach the reevesagents MCP server to one CLI by calling that CLI's own mcp add.
-export function attach(key: string, force = false): AttachResult {
+export function attach(key: string, force = false, tools: ToolSet = 'full'): AttachResult {
   const host = findHost(key)
   const label = hostLabel(host)
   if (!host.add && !host.file) {
@@ -388,7 +391,7 @@ export function attach(key: string, force = false): AttachResult {
   const file = hostFileOps(host)
   if (file) {
     try {
-      file.attach(resolveLaunchCmd())
+      file.attach(resolveLaunchCmd(undefined, tools))
       return { key, label, ok: true, message: force ? 'reattached' : 'attached' }
     } catch (err) {
       return { key, label, ok: false, message: `could not edit config (add it manually): ${cliError(err)}` }
@@ -402,7 +405,7 @@ export function attach(key: string, force = false): AttachResult {
       try { runHostCommand(host, host.remove) } catch { /* nothing to remove; fine */ }
     }
     // Reached only for CLI-based hosts (the file branch returned above), so add is set.
-    runHostCommand(host, host.add!(resolveLaunchCmd()))
+    runHostCommand(host, host.add!(resolveLaunchCmd(undefined, tools)))
     return { key, label, ok: true, message: force ? 'reattached' : 'attached' }
   } catch (err) {
     return { key, label, ok: false, message: cliError(err) }
@@ -440,7 +443,7 @@ export function detach(key: string): AttachResult {
 // already attached is left alone and counted as success, so running this twice
 // (or after a manual per-host attach) is safe and never surfaces a spurious
 // "already exists" failure from the CLI's own mcp add.
-export function attachAll(force = false): AttachResult[] {
+export function attachAll(force = false, tools: ToolSet = 'full'): AttachResult[] {
   return HOSTS
     .filter(host => (host.add || host.file) && isInstalled(hostBin(host)))
     .map(host => {
@@ -449,7 +452,7 @@ export function attachAll(force = false): AttachResult[] {
       if (!force && attached) {
         return { key: host.provider, label: hostLabel(host), ok: true, message: 'already attached' }
       }
-      return attach(host.provider, force)
+      return attach(host.provider, force, tools)
     })
 }
 
