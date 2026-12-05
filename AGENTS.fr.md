@@ -86,9 +86,9 @@ n'arrive que lorsque le MCP de contrôle d'agent est attaché.
 
 ## Ids de fournisseur et alias
 
-Lancez `reevesagents providers` (ajoutez `--json` pour une liste exploitable par
-machine). N'importe quel alias peut tenir lieu de fournisseur dans un spec de
-`spawn`.
+Lancez `reevesagents providers` (elle affiche les alias de chaque fournisseur ; ajoutez `--json`
+pour une liste exploitable par machine). N'importe quel alias peut tenir lieu de fournisseur
+dans un spec de `spawn`.
 
 | id         | fournisseur        | alias courants                                 |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -125,6 +125,7 @@ machine). N'importe quel alias peut tenir lieu de fournisseur dans un spec de
 reevesagents runs                      # liste les exécutions en cours (ajoutez --json pour les scripts)
 reevesagents agents <run-id>           # liste les agents d'une exécution
 reevesagents peek <agent-id> -n 40     # sortie récente d'un agent
+reevesagents wait <agent-id> --timeout 300  # bloque jusqu'à ce qu'il soit inactif, puis affiche la fin
 reevesagents send <agent-id> "do X"    # colle du texte au prompt de l'agent
 reevesagents key <agent-id> enter      # soumet (send ne soumet pas de lui-même)
 reevesagents interrupt <agent-id>      # envoie ctrl-c à l'agent

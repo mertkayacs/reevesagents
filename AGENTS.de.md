@@ -78,8 +78,8 @@ geschieht erst, wenn der Agent-Control-MCP angehängt ist.
 
 ## Provider-ids und Aliasse
 
-Führe `reevesagents providers` aus (mit `--json` für eine Maschinenliste). Jeder Alias
-funktioniert als Provider in einer spawn-Spec.
+Führe `reevesagents providers` aus (es gibt die Aliasse jedes Providers aus; mit `--json`
+für eine Maschinenliste). Jeder Alias funktioniert als Provider in einer spawn-Spec.
 
 | id         | provider           | gängige Aliasse                                |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -116,6 +116,7 @@ funktioniert als Provider in einer spawn-Spec.
 reevesagents runs                      # aktive Runs auflisten (mit --json für Skripte)
 reevesagents agents <run-id>           # die Agenten eines Runs auflisten
 reevesagents peek <agent-id> -n 40     # jüngste Ausgabe eines Agenten
+reevesagents wait <agent-id> --timeout 300  # blockieren, bis der Agent inaktiv ist, dann den Tail ausgeben
 reevesagents send <agent-id> "do X"    # Text am Prompt des Agenten einfügen
 reevesagents key <agent-id> enter      # abschicken (send schickt nicht von selbst ab)
 reevesagents interrupt <agent-id>      # ctrl-c an den Agenten
