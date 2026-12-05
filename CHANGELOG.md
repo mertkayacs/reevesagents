@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.6.0](https://github.com/mertkayacs/reevesagents/compare/v2.5.0...v2.6.0) (2026-12-05)
+
+
+### Features
+
+* **cli:** let attach persist the core MCP tool set ([#277](https://github.com/mertkayacs/reevesagents/issues/277)) ([#297](https://github.com/mertkayacs/reevesagents/issues/297)) ([d00303e](https://github.com/mertkayacs/reevesagents/commit/d00303ee2bd4eb66b6b977b03cf297ef2bd7eb3a))
+* **cli:** show provider aliases in providers output ([#271](https://github.com/mertkayacs/reevesagents/issues/271)) ([#293](https://github.com/mertkayacs/reevesagents/issues/293)) ([71de65e](https://github.com/mertkayacs/reevesagents/commit/71de65e38d22ed3efb72102425ae4bad73d34614))
+* **flow:** store a per-flow review prompt template ([#295](https://github.com/mertkayacs/reevesagents/issues/295)) ([29a6df8](https://github.com/mertkayacs/reevesagents/commit/29a6df83f133358de48ab5a485635f57f751e042))
+* **mcp:** optional compact mode for read ([#261](https://github.com/mertkayacs/reevesagents/issues/261)) ([c374174](https://github.com/mertkayacs/reevesagents/commit/c3741743b5239adcfb3e82bce93d9d982c515f7c))
+* **mcp:** read answers unchanged when the output has not changed ([#265](https://github.com/mertkayacs/reevesagents/issues/265)) ([3a4030d](https://github.com/mertkayacs/reevesagents/commit/3a4030d0cde21d1adb06ba3efe9aebf5aa531991))
+* **web:** page the Logs dialog with a before cursor and Load older ([#296](https://github.com/mertkayacs/reevesagents/issues/296)) ([2502878](https://github.com/mertkayacs/reevesagents/commit/2502878a2861cf6529a8dae10e6f51ee8efbe896))
+
+
+### Bug Fixes
+
+* **cli:** describe provider compatibility checks in spawn help ([#286](https://github.com/mertkayacs/reevesagents/issues/286)) ([c26c069](https://github.com/mertkayacs/reevesagents/commit/c26c06964dd38a6d4b06e4cf5ff9ed5065ca49c5))
+* **cli:** report the full unread count in `notifications list` ([#290](https://github.com/mertkayacs/reevesagents/issues/290)) ([5abe4ef](https://github.com/mertkayacs/reevesagents/commit/5abe4ef1dde146b0ada034a86f5710a022196bd8)), closes [#275](https://github.com/mertkayacs/reevesagents/issues/275)
+* **presets:** preserve auth mode and effort when saving a run as a preset ([#278](https://github.com/mertkayacs/reevesagents/issues/278)) ([#291](https://github.com/mertkayacs/reevesagents/issues/291)) ([f6719bf](https://github.com/mertkayacs/reevesagents/commit/f6719bf79fcffbbfb0f5c956ac14c3c55063d402))
+
 ## [2.5.0](https://github.com/mertkayacs/reevesagents/compare/v2.4.1...v2.5.0) (2026-12-04)
 
 
