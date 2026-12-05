@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
+import { compactText } from '../src/core/compact-text.js'
 import type { AgentRecord, RunRecord } from '../src/core/types.js'
 
 const runtime = vi.hoisted(() => ({ peekAgent: vi.fn((_id: string, _lines?: number) => '') }))
@@ -65,5 +66,29 @@ describe('MCP read with if_changed', () => {
 
   it('a stale or unknown hash returns the output', async () => {
     expect(await read({ if_changed: 'deadbeef0000' })).toEqual({ output: 'frame one', hash: sha('frame one') })
+  })
+
+  // The two options have to work together, not only one at a time: the hash has to
+  // describe the text the answer carries, which is the compacted text when compact
+  // is set, or the next call would never match.
+  it('compact and if_changed together hash the compacted text', async () => {
+    const frame = ['─────', '│ a │', '', '', 'done'].join('\n')
+    runtime.peekAgent.mockImplementation(() => frame)
+    const compacted = compactText(frame)
+    expect(compacted).not.toBe(frame)
+
+    const first = await read({ compact: true, if_changed: '' })
+    expect(first).toEqual({ output: compacted, hash: sha(compacted) })
+    expect(await read({ compact: true, if_changed: first.hash })).toEqual({ unchanged: true, hash: first.hash })
+
+    // The same frame without compact is a different answer, so its hash differs.
+    expect(await read({ if_changed: first.hash })).toEqual({ output: frame, hash: sha(frame) })
+  })
+
+  it('the read schema keeps both options', async () => {
+    const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+    const readTool = MCP_TOOLS.find((t) => t.name === 'read')!
+    expect(Object.keys(readTool.inputSchema.properties as Record<string, unknown>).sort())
+      .toEqual(['agent_id', 'compact', 'if_changed', 'lines'])
   })
 })
