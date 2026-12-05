@@ -304,6 +304,7 @@ export function registerFlow(program: Command): void {
     .option('--spec <file...>', 'block spec files to queue on the new flow')
     .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => Number(value))
     .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => Number(value))
+    .option('--review-prompt-template <text>', 'review instructions for this flow; must contain {{HEAD}} and {{COMMITS}}')
     .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => Number(value))
     .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => Number(value))
     .option('--replace', 'start over on a run whose flow is escalated or done')
@@ -316,6 +317,7 @@ export function registerFlow(program: Command): void {
       spec?: string[]
       maxRounds?: number
       reviewTimeout?: number
+      reviewPromptTemplate?: string
       devTimeout?: number
       devStallAttempts?: number
       replace?: boolean
@@ -330,6 +332,7 @@ export function registerFlow(program: Command): void {
           specs: opts.spec,
           max_rounds: opts.maxRounds,
           review_timeout_sec: opts.reviewTimeout,
+          review_prompt_template: opts.reviewPromptTemplate,
           dev_timeout_sec: opts.devTimeout,
           dev_stall_max_attempts: opts.devStallAttempts,
           replace: opts.replace === true,

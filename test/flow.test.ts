@@ -13,6 +13,8 @@ import {
   flowTick,
   parseFlowState,
   releaseDispatch,
+  reviewPromptTemplateSummary,
+  validateReviewPromptTemplate,
 } from '../src/core/flow.js'
 
 // The engine is a pure function of (state, observations), so every claim the design makes about
@@ -474,6 +476,44 @@ describe('state serialisation', () => {
     expect(() => parseFlowState(noClock)).toThrow(/pending dispatch without a clock/)
     const badRole = { ...JSON.parse(JSON.stringify(makeState())), pending: { op_id: 'op', target: 'nobody', kind: 'request_review', at: NOW } }
     expect(() => parseFlowState(badRole)).toThrow(/unknown role/)
+  })
+})
+
+describe('the review prompt template', () => {
+  const TEMPLATE = 'Check {{HEAD}} against docs/api.md; list {{COMMITS}}.'
+
+  it('is stored on the flow and rendered into the review request', () => {
+    const state = makeState({ review_prompt_template: TEMPLATE })
+    const decision = flowTick(state, makeObservations({ head: 'bbb222' }))
+    expect(decision.kind).toBe('request_review')
+    expect(decision.message!.startsWith('Check bbb222 against docs/api.md; list bbb222^..bbb222.\n\nReview commit bbb222 in /repo.')).toBe(true)
+    expect(parseFlowState(JSON.parse(JSON.stringify(state))).review_prompt_template).toBe(TEMPLATE)
+  })
+
+  it('reads a legacy flow, or one with a damaged template, as the fixed prompt', () => {
+    const legacy = JSON.parse(JSON.stringify(makeState())) as Record<string, unknown>
+    delete legacy.review_prompt_template
+    const parsed = parseFlowState(legacy)
+    expect(parsed.review_prompt_template).toBeNull()
+    const decision = flowTick(parsed, makeObservations({ head: 'bbb222' }))
+    expect(decision.message!.startsWith('Review commit bbb222 in /repo.')).toBe(true)
+    expect(parseFlowState({ ...legacy, review_prompt_template: 'no tokens' }).review_prompt_template).toBeNull()
+    expect(parseFlowState({ ...legacy, review_prompt_template: 7 }).review_prompt_template).toBeNull()
+  })
+
+  it('refuses a template without both tokens', () => {
+    expect(() => validateReviewPromptTemplate('')).toThrow('the review prompt template is empty')
+    expect(() => validateReviewPromptTemplate('  ')).toThrow('the review prompt template is empty')
+    expect(() => validateReviewPromptTemplate('{{HEAD}} only')).toThrow('must contain {{COMMITS}}')
+    expect(() => validateReviewPromptTemplate('{{COMMITS}} only')).toThrow('must contain {{HEAD}}')
+    expect(() => validateReviewPromptTemplate('{{head}} {{commits}}')).toThrow('must contain {{HEAD}} and {{COMMITS}}')
+    expect(() => createFlowState({ run_id: 'r', repo: '/r', roles: { dev: 'a', review: 'b' }, review_prompt_template: 'x' }))
+      .toThrow('must contain {{HEAD}} and {{COMMITS}}')
+  })
+
+  it('is summarised by length and token presence', () => {
+    expect(reviewPromptTemplateSummary(null)).toBeNull()
+    expect(reviewPromptTemplateSummary(TEMPLATE)).toEqual({ length: 53, has_head: true, has_commits: true })
   })
 })
 
