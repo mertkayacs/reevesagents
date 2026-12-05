@@ -57,8 +57,10 @@ import {
   resolveRepositoryPath,
 } from '../../core/plan.js'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { shortHomePath } from '../../utils/paths.js'
 import { redactSecrets } from '../../core/redact.js'
+import { compactText } from '../../core/compact-text.js'
 import { detectHostProvider } from './host.js'
 import {
   archiveAndRemoveRun,
@@ -373,12 +375,14 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
     inputSchema: {
       type: 'object',
       properties: {
         agent_id: { type: 'string' },
         lines: { type: 'number', description: 'How many lines, default 20.' },
+        if_changed: { type: 'string', description: 'The hash from the last read, or "" for the first. Answers { unchanged: true, hash } when the output still has that hash, otherwise { output, hash }.' },
+        compact: { type: 'boolean', description: 'Drop border-only lines and collapse repeated blank lines.' },
       },
       required: ['agent_id'],
     },
@@ -387,7 +391,13 @@ const TOOLS: ToolDef[] = [
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
       const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
-      return ok(peekAgent(String(a.agent_id), lines))
+      const text = peekAgent(String(a.agent_id), lines)
+      // compact shapes the text first, so the hash describes exactly what a caller
+      // gets back: a hash of the uncompacted text would never match the next call.
+      const output = a.compact === true ? compactText(text) : text
+      if (typeof a.if_changed !== 'string') return ok(output)
+      const hash = createHash('sha1').update(output).digest('hex').slice(0, 12)
+      return ok(hash === a.if_changed ? { unchanged: true, hash } : { output, hash })
     },
   },
   {
