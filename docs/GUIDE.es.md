@@ -124,7 +124,7 @@ sesión de Claude Code puedes generar un agente Codex en una issue y un segundo
 agente Claude Code en otra, y luego observar y dirigir ambos.
 
 - CLI que pueden alojar esto hoy: claude, codex, kimi, qwen, opencode, hermes, agy.
-  OpenCode se adjunta a mano, ya que su propio paso de adición es interactivo.
+  OpenCode se adjunta de la misma manera, con `reevesagents attach opencode` o con un simple `reevesagents attach`.
 - Los trabajadores no reciben estas herramientas por defecto, así que un
   trabajador no puede generar más agentes. Para que un trabajador dirija sus
   propios subagentes, adjunta el MCP también a la CLI de ese trabajador.

@@ -75,7 +75,7 @@ reevesagents add codex:worker
 
 مثال عملي: اربط Claude Code وأعد تشغيله، ومن داخل جلسة Claude Code واحدة يمكنك إنشاء وكيل Codex على مشكلة ووكيل Claude Code ثانٍ على أخرى، ثم مراقبة الاثنين وتوجيههما.
 
-- أدوات CLI القادرة على استضافة هذا اليوم: claude وcodex وkimi وqwen وopencode وhermes وagy. يُربط OpenCode يدويًا، لأن خطوة الإضافة عنده تفاعلية.
+- أدوات CLI القادرة على استضافة هذا اليوم: claude وcodex وkimi وqwen وopencode وhermes وagy. يُربط OpenCode بالطريقة نفسها، باستخدام `reevesagents attach opencode` أو `reevesagents attach` وحده.
 - لا يحصل العاملون على هذه الأدوات افتراضيًا، فلا يستطيع عامل إنشاء وكلاء إضافيين. ولكي تدع عاملًا يقود وكلاءه الفرعيين، اربط الـ MCP بأداة CLI ذلك العامل أيضًا.
 - لقطع الاتصال لاحقًا: `reevesagents detach cc`.
 

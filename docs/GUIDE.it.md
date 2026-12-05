@@ -75,7 +75,7 @@ Agli stessi run arrivi da cinque superfici. Scegli quella che si adatta al momen
 
 Un esempio concreto: collega Claude Code, riavvialo, e da dentro una sola sessione Claude Code puoi lanciare un agente Codex su una issue e un secondo agente Claude Code su un'altra, e poi seguirli e pilotarli entrambi.
 
-- CLI che oggi possono ospitarlo: claude, codex, kimi, qwen, opencode, hermes, agy. OpenCode si collega a mano, perché il suo passaggio di aggiunta è interattivo.
+- CLI che oggi possono ospitarlo: claude, codex, kimi, qwen, opencode, hermes, agy. OpenCode si collega allo stesso modo, con `reevesagents attach opencode` o con un semplice `reevesagents attach`.
 - I worker questi strumenti di default non li ricevono, quindi un worker non può generare altri agenti. Se vuoi che uno guidi dei sub-agenti suoi, collega l'MCP anche alla sua CLI.
 - Per scollegarti più avanti: `reevesagents detach cc`.
 
