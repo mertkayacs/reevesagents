@@ -57,6 +57,7 @@ import {
   resolveRepositoryPath,
 } from '../../core/plan.js'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { shortHomePath } from '../../utils/paths.js'
 import { redactSecrets } from '../../core/redact.js'
 import { detectHostProvider } from './host.js'
@@ -373,12 +374,13 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output.',
     inputSchema: {
       type: 'object',
       properties: {
         agent_id: { type: 'string' },
         lines: { type: 'number', description: 'How many lines, default 20.' },
+        if_changed: { type: 'string', description: 'The hash from the last read, or "" for the first. Answers { unchanged: true, hash } when the output still has that hash, otherwise { output, hash }.' },
       },
       required: ['agent_id'],
     },
@@ -387,7 +389,10 @@ const TOOLS: ToolDef[] = [
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
       const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
-      return ok(peekAgent(String(a.agent_id), lines))
+      const text = peekAgent(String(a.agent_id), lines)
+      if (typeof a.if_changed !== 'string') return ok(text)
+      const hash = createHash('sha1').update(text).digest('hex').slice(0, 12)
+      return ok(hash === a.if_changed ? { unchanged: true, hash } : { output: text, hash })
     },
   },
   {
