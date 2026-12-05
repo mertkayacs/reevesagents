@@ -795,7 +795,18 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   if (method === 'POST' && path === '/api/notifications/read') {
     try {
       const body = await readJsonBody(req)
-      const seq = typeof body.seq === 'number' ? body.seq : undefined
+      // A present `seq` must be a non-negative integer: a string such as "5" used to be
+      // dropped and read as "mark everything read", and a fraction such as 1.5 was written
+      // straight into the watermark. Only an omitted `seq` means "mark everything read".
+      let seq: number | undefined
+      if (body.seq === undefined) {
+        // omitted — the Logs dialog expects "mark everything read"
+      } else if (typeof body.seq === 'number' && Number.isInteger(body.seq) && body.seq >= 0) {
+        seq = body.seq
+      } else {
+        sendJson(res, 400, { error: 'seq must be a non-negative integer' })
+        return
+      }
       sendJson(res, 200, markNotificationsRead(seq))
     } catch (err) {
       sendJson(res, 400, { error: errMessage(err) })

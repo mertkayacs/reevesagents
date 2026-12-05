@@ -515,3 +515,68 @@ describe('the file permissions', () => {
     }
   })
 })
+
+// `POST /api/notifications/read` must not turn a malformed `seq` into "mark everything read".
+describe('the read route', () => {
+  let handle: { url: string, close: () => Promise<void> }
+  let base: string
+
+  beforeEach(async () => {
+    vi.resetModules()
+    const { startWebServer } = await import('../src/surfaces/webui/server.js')
+    handle = await startWebServer({ port: 0 })
+    base = handle.url
+  })
+
+  afterEach(async () => {
+    await handle.close()
+  })
+
+  async function seedOne(): Promise<number> {
+    await request('POST', `${base}/api/notifications`, {
+      headers: { origin: base },
+      body: JSON.stringify({ kind: 'external', title: 'keep me', run_id: 'run-9' }),
+    })
+    return readNotifications().latest_seq
+  }
+
+  it('marks everything read when seq is omitted', async () => {
+    await seedOne()
+    const read = await request('POST', `${base}/api/notifications/read`, { headers: { origin: base }, body: JSON.stringify({}) })
+    expect(read.status).toBe(200)
+    expect((await json(read))).toMatchObject({ changed: true })
+    const after = await json(await request('GET', `${base}/api/notifications?unread=1`)) as { events: unknown[] }
+    expect(after.events).toEqual([])
+  })
+
+  it('accepts a non-negative integer seq', async () => {
+    const latest = await seedOne()
+    const read = await request('POST', `${base}/api/notifications/read`, {
+      headers: { origin: base },
+      body: JSON.stringify({ seq: latest }),
+    })
+    expect(read.status).toBe(200)
+    expect((await json(read))).toMatchObject({ read_seq: latest, changed: true })
+  })
+
+  it('answers 400 and leaves the watermark alone for a string, a fraction, a negative number and null', async () => {
+    const latest = await seedOne()
+    for (const bad of ['5', 1.5, -1, null]) {
+      const read = await request('POST', `${base}/api/notifications/read`, {
+        headers: { origin: base },
+        body: JSON.stringify({ seq: bad }),
+      })
+      expect(read.status).toBe(400)
+      expect((await json(read))).toMatchObject({ error: expect.stringContaining('seq must be a non-negative integer') })
+    }
+    // The event is still unread and the watermark file still holds the old value (or was
+    // never created at all — it is written lazily on the first successful mark-read).
+    const unread = await json(await request('GET', `${base}/api/notifications?unread=1`)) as { events: unknown[] }
+    expect(unread.events).toHaveLength(1)
+    const watermarkPath = notificationPaths(root).read
+    const watermark = existsSync(watermarkPath)
+      ? JSON.parse(readFileSync(watermarkPath, 'utf-8')) as { read_seq: number }
+      : { read_seq: 0 }
+    expect(watermark.read_seq).toBeLessThan(latest)
+  })
+})
