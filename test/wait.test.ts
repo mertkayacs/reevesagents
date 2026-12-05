@@ -4,19 +4,24 @@
 // about the two things a caller depends on: it returns only on a real idle signal, and the exit codes tell the
 // difference between slow, unobservable and gone. The fake driver makes the pane scriptable and every pause instant.
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Command } from 'commander'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AgentRecord, RunRecord } from '../src/core/types.js'
 import type { RuntimeDriver } from '../src/core/runtime.js'
 import { resetPaneObservations, waitForAgentIdle } from '../src/core/runtime.js'
-import { WAIT_EXIT_CODE } from '../src/surfaces/cli/agents.js'
+import { registerWait, WAIT_EXIT_CODE } from '../src/surfaces/cli/agents.js'
+
+const execFileSync = vi.hoisted(() => vi.fn())
+vi.mock('node:child_process', () => ({ execFileSync, spawnSync: vi.fn(() => ({ status: 1, stdout: '' })) }))
 
 let tmpDir: string
 
 beforeEach(() => {
   resetPaneObservations()
+  execFileSync.mockReset()
   tmpDir = mkdtempSync(join(tmpdir(), 'reeves-wait-'))
   process.env.REEVES_REGISTRY = tmpDir
   process.env.REEVES_CONFIG = join(tmpDir, 'config.json')
@@ -26,6 +31,7 @@ afterEach(() => {
   delete process.env.REEVES_REGISTRY
   delete process.env.REEVES_CONFIG
   rmSync(tmpDir, { recursive: true, force: true })
+  vi.restoreAllMocks()
 })
 
 class PaneDriver implements RuntimeDriver {
@@ -181,5 +187,79 @@ describe('waitForAgentIdle', () => {
 
   it('maps every state to the documented exit code', () => {
     expect(WAIT_EXIT_CODE).toEqual({ idle: 0, timeout: 1, no_detector: 2, gone: 3 })
+  })
+})
+
+function wireIdleTmux(): void {
+  execFileSync.mockImplementation((file: string, args: string[]) => {
+    if (file === process.execPath && String(args?.[0] ?? '').includes('winmux')) {
+      file = 'tmux'
+      args = args.slice(1)
+    }
+    if (file !== 'tmux') return Buffer.from('')
+    if (args[0] === 'list-windows') return '@0\n@1'
+    if (args[0] === 'list-panes') return '%0\n%1'
+    if (args[0] === 'capture-pane') return CODEX_IDLE
+    return ''
+  })
+}
+
+async function runWaitCli(args: string[]): Promise<{ exitCode: number | null, out: string, err: string }> {
+  const program = new Command()
+  program.exitOverride()
+  registerWait(program)
+  const out: string[] = []
+  const err: string[] = []
+  let exitCode: number | null = null
+  const logSpy = vi.spyOn(console, 'log').mockImplementation((...parts) => { out.push(parts.join(' ')) })
+  const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
+  const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+    exitCode = code ?? 0
+    throw new Error(`process.exit(${exitCode})`)
+  }) as never)
+  try {
+    await program.parseAsync(['wait', ...args], { from: 'user' })
+  } catch (error) {
+    if (exitCode === null) throw error
+  } finally {
+    logSpy.mockRestore()
+    errSpy.mockRestore()
+    exitSpy.mockRestore()
+  }
+  return { exitCode, out: out.join('\n'), err: err.join('\n') }
+}
+
+describe('wait CLI option parsing', () => {
+  it('accepts valid --timeout and --lines values and defaults when omitted', async () => {
+    await seed()
+    wireIdleTmux()
+
+    for (const args of [['agent-1'], ['agent-1', '--timeout', '0', '--lines', '5'], ['agent-1', '--timeout', '10', '--lines', '1']]) {
+      execFileSync.mockClear()
+      const res = await runWaitCli(args)
+      expect(res.exitCode).toBeNull()
+      expect(res.err).toBe('')
+      expect(execFileSync).toHaveBeenCalled()
+    }
+  })
+
+  it.each(['5m', '300s', '1.5', '-1', 'nope'])('rejects invalid --timeout %s before capturing', async (bad) => {
+    await seed()
+    wireIdleTmux()
+
+    const res = await runWaitCli(['agent-1', '--timeout', bad])
+    expect(res.exitCode).toBe(1)
+    expect(res.err).toContain('--timeout')
+    expect(execFileSync).not.toHaveBeenCalled()
+  })
+
+  it.each(['5m', '1.5', '-1', '0', 'nope'])('rejects invalid --lines %s before capturing', async (bad) => {
+    await seed()
+    wireIdleTmux()
+
+    const res = await runWaitCli(['agent-1', '--lines', bad])
+    expect(res.exitCode).toBe(1)
+    expect(res.err).toContain('--lines')
+    expect(execFileSync).not.toHaveBeenCalled()
   })
 })

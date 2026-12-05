@@ -9,6 +9,18 @@ import { listAgents, deleteAgent } from '../../core/runs.js'
 import { providerDisplayName } from '../../utils/display.js'
 import { resolveAgent, resolveRun, requireDestructiveConfirmation } from './helpers.js'
 
+function parseStrictIntOption(raw: string | undefined, optionName: string, min: number, fallback: number): number {
+  if (raw === undefined) return fallback
+  const trimmed = raw.trim()
+  const value = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN
+  if (!Number.isSafeInteger(value) || value < min) {
+    const kind = min >= 1 ? 'a positive integer' : 'a non-negative integer'
+    console.error(`invalid ${optionName} value "${raw}": expected ${kind}`)
+    process.exit(1)
+  }
+  return value
+}
+
 export function registerPeek(program: Command): void {
   program
     .command('peek <agent-id>')
@@ -16,9 +28,9 @@ export function registerPeek(program: Command): void {
     .option('-n, --lines <n>', 'number of lines', '20')
     .option('--json', 'output JSON with lines array')
     .action((id, opts) => {
+      const lines = parseStrictIntOption(opts.lines, '--lines', 1, 20)
       const agent = resolveAgent(id)
-      const lines = Number.parseInt(opts.lines, 10)
-      const output = peekAgent(agent.id, Number.isFinite(lines) ? lines : 20)
+      const output = peekAgent(agent.id, lines)
       if (opts.json) {
         console.log(JSON.stringify({ agent_id: agent.id, lines: output ? output.split('\n') : [] }, null, 2))
         return
@@ -42,10 +54,8 @@ export function registerWait(program: Command): void {
     .option('-n, --lines <n>', 'number of lines to show', '20')
     .option('--json', 'output JSON with agent_id, state and lines array')
     .action((id: string, opts: { timeout?: string, lines?: string, json?: boolean }) => {
-      const parsedLines = Number.parseInt(opts.lines ?? '', 10)
-      const parsedTimeout = Number.parseInt(opts.timeout ?? '', 10)
-      const timeoutSeconds = Number.isFinite(parsedTimeout) ? parsedTimeout : WAIT_DEFAULT_TIMEOUT_SECONDS
-      const lines = Number.isFinite(parsedLines) ? parsedLines : 20
+      const timeoutSeconds = parseStrictIntOption(opts.timeout, '--timeout', 0, WAIT_DEFAULT_TIMEOUT_SECONDS)
+      const lines = parseStrictIntOption(opts.lines, '--lines', 1, 20)
 
       // An id that names no agent is the "gone" case, not a crash: the caller still gets the exit code and, under
       // --json, the same object it would get for a pane that disappeared mid-wait. An ambiguous id is a usage error.

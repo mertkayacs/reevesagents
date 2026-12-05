@@ -55,7 +55,7 @@ async function runCli(args: string[]): Promise<RunArgs> {
   const logSpy = vi.spyOn(console, 'log').mockImplementation((...parts) => { out.push(parts.join(' ')) })
   const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
   const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
-    throw new Error(`process.exit(${code ?? 0})`)
+    throw new Error(`process.exit(${code ?? 0})${err.length ? `: ${err.join('\n')}` : ''}`)
   }) as never)
   try {
     await program.parseAsync(args, { from: 'user' })
@@ -332,6 +332,25 @@ describe('cli parity', () => {
       expect(out).toMatch(/interrupted/)
       const sent = execFileSync.mock.calls.find(c => tmuxCmdName(c) === 'send-keys')
       expect(sent && tmuxCallArgs(sent)).toEqual(['send-keys', '-t', '%1', 'C-c'])
+    })
+
+    it('peek -n accepts positive integers and rejects invalid line counts before capturing', async () => {
+      wireTmux()
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('p1'))
+      writeAgent(makeAgent('p1-a', 'p1'))
+
+      const { out: defaultOut } = await runCli(['peek', 'p1-a'])
+      expect(defaultOut).toBe('ready')
+      const { out: fiveOut } = await runCli(['peek', 'p1-a', '-n', '5'])
+      expect(fiveOut).toBe('ready')
+      expect(execFileSync.mock.calls.some(c => tmuxCmdName(c) === 'capture-pane')).toBe(true)
+
+      for (const bad of ['5m', '1.5', '-1', '0', 'nope']) {
+        execFileSync.mockClear()
+        await expect(runCli(['peek', 'p1-a', '-n', bad])).rejects.toThrow(/process\.exit\(1\): .*--lines/)
+        expect(execFileSync).not.toHaveBeenCalled()
+      }
     })
   })
 
