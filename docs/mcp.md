@@ -123,7 +123,7 @@ A flow attaches the dev -> review -> fix pipeline to one run: the dev commits, a
 reviewer answers with a verdict, the engine sends the findings back or queues the
 next block.
 
-### `flow_start { run_id, dev, review, repo?, max_rounds?, review_timeout_sec?, replace? }`
+### `flow_start { run_id, dev, review, repo?, max_rounds?, review_timeout_sec?, review_prompt_template?, replace? }`
 
 Attaches a pipeline to a run that already exists. This is the only way to create a
 flow: `flow_status` and `flow_add_spec` both need a flow file, and neither of them
@@ -138,6 +138,13 @@ creates one.
   one does not review the work that is already there.
 - One flow per run: an active flow is refused, and `replace: true` restarts only a
   closed one (`escalated` or `done`).
+- `review_prompt_template`: repository-specific review instructions, the same
+  contract as `flow start --review-prompt-template`. It must contain `{{HEAD}}` (the
+  commit under review) and `{{COMMITS}}` (`<head>^..<head>`); a template without both
+  is refused before any file is written. It is rendered once in front of the fixed
+  review prompt, so the verdict, evidence and notes-file instructions always follow.
+  Status answers carry only `review_prompt_template: { length, has_head, has_commits }`
+  (or `null`), never the text.
 - Writes one file and sends nothing. Nothing in this server ticks a flow.
 
 ### `flow_status { run_id }`
