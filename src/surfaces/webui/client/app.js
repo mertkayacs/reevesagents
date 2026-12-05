@@ -2003,6 +2003,12 @@
     meta.appendChild(prov)
     meta.append(document.createTextNode(` · ${roleLabel(agent.role)}`))
     if (agent.model) meta.append(document.createTextNode(` · ${agent.model}`))
+    if (agent.effort && agent.effort !== 'default') {
+      meta.append(document.createTextNode(` · ${effortLabel(agent.effort) || agent.effort}`))
+    }
+    if (agent.auth_mode === 'api-key') {
+      meta.append(document.createTextNode(' · api-key'))
+    }
     body.appendChild(nm)
     body.appendChild(meta)
     if (agent.task) {
@@ -3069,6 +3075,15 @@
 
   function roleLabel(role) {
     return role === 'root' ? t('web.roleRoot') : t('web.roleWorker')
+  }
+
+  function effortLabel(effort) {
+    if (effort === 'low') return t('web.effortLow')
+    if (effort === 'medium') return t('web.effortMedium')
+    if (effort === 'high') return t('web.effortHigh')
+    if (effort === 'xhigh') return t('web.effortXhigh')
+    if (effort === 'max') return t('web.effortMax')
+    return ''
   }
 
   function statusLabel(status) {

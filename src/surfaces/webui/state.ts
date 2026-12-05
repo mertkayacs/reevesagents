@@ -23,7 +23,7 @@ import { flowAttentionText, flowBadgeView, type FlowTranslate } from '../../core
 import { readWorkView, type WorkView } from '../../core/work-items.js'
 import { loadConfig } from '../../core/config.js'
 import { translate } from '../../i18n/catalog.js'
-import type { AttentionReason, LanguageCode, Provider, RunRecord, RunViewStatus, TaskStatus } from '../../core/types.js'
+import type { AttentionReason, AuthMode, Effort, LanguageCode, Provider, RunRecord, RunViewStatus, TaskStatus } from '../../core/types.js'
 
 export interface WebStateOptions {
   liveTmuxTarget?: (_run: RunRecord) => boolean
@@ -74,6 +74,8 @@ export interface WebTerminal {
   provider_label: string
   model: string
   role: 'root' | 'worker'
+  auth_mode: AuthMode
+  effort: Effort
   status: TaskStatus | 'ended'
   attention: WebAttention | null
   headless: boolean
@@ -244,6 +246,8 @@ export function buildWebState(options: WebStateOptions = {}): WebState {
         provider_label: providerDisplayName(agent.provider),
         model: agent.model,
         role: agent.role,
+        auth_mode: agent.auth_mode ?? 'default',
+        effort: agent.effort ?? 'default',
         status,
         attention,
         headless: !!agent.headless,
