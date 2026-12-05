@@ -84,8 +84,8 @@ sí; eso solo ocurre cuando el MCP de Agent control está adjunto.
 
 ## IDs de proveedor y aliases
 
-Ejecuta `reevesagents providers` (añade `--json` para una lista legible por
-máquina). Cualquier alias funciona como proveedor en una spec de spawn.
+Ejecuta `reevesagents providers` (imprime los aliases de cada proveedor; añade `--json`
+para una lista legible por máquina). Cualquier alias funciona como proveedor en una spec de spawn.
 
 | id         | proveedor          | aliases comunes                                |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -122,6 +122,7 @@ máquina). Cualquier alias funciona como proveedor en una spec de spawn.
 reevesagents runs                      # lista los runs vivos (añade --json para scripts)
 reevesagents agents <run-id>           # lista los agentes de un run
 reevesagents peek <agent-id> -n 40     # salida reciente de un agente
+reevesagents wait <agent-id> --timeout 300  # bloquea hasta que esté inactivo y luego imprime la cola
 reevesagents send <agent-id> "do X"    # pega texto en el prompt del agente
 reevesagents key <agent-id> enter      # lo envía (send no envía por su cuenta)
 reevesagents interrupt <agent-id>      # ctrl-c al agente

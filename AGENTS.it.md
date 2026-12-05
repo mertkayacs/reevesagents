@@ -77,8 +77,8 @@ Controllo agenti.
 
 ## Id del provider e alias
 
-Esegui `reevesagents providers` (aggiungi `--json` per un elenco leggibile da macchina).
-Qualsiasi alias funziona come provider in una spec di spawn.
+Esegui `reevesagents providers` (stampa gli alias di ciascun provider; aggiungi `--json`
+per un elenco leggibile da macchina). Qualsiasi alias funziona come provider in una spec di spawn.
 
 | id         | provider           | alias comuni                                   |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -115,6 +115,7 @@ Qualsiasi alias funziona come provider in una spec di spawn.
 reevesagents runs                      # elenca i run attivi (aggiungi --json per gli script)
 reevesagents agents <run-id>           # elenca gli agenti di un run
 reevesagents peek <agent-id> -n 40     # output recente di un agente
+reevesagents wait <agent-id> --timeout 300  # attende finché non è inattivo, poi stampa la coda
 reevesagents send <agent-id> "do X"    # incolla testo al prompt dell'agente
 reevesagents key <agent-id> enter      # lo invia (send da solo non invia)
 reevesagents interrupt <agent-id>      # manda ctrl-c all'agente

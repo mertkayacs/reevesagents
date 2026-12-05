@@ -48,7 +48,7 @@ reevesagents spawn cc:lead cc:review codex:api codex:tests kimi:docs \
 
 ## معرّفات المزوّدين والكنى
 
-شغّل `reevesagents providers` (أضف `--json` لقائمة قابلة للقراءة آليًا). وتصلح أي كنية اسمًا للمزوّد في مواصفة spawn.
+شغّل `reevesagents providers` (يطبع كنى كل مزوّد؛ أضف `--json` لقائمة قابلة للقراءة آليًا). وتصلح أي كنية اسمًا للمزوّد في مواصفة spawn.
 
 | المعرّف    | المزوّد            | الكنى الشائعة                                  |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -85,6 +85,7 @@ reevesagents spawn cc:lead cc:review codex:api codex:tests kimi:docs \
 reevesagents runs                      # سرد التشغيلات الحية (أضف --json للبرامج النصية)
 reevesagents agents <run-id>           # سرد الوكلاء في تشغيلة واحدة
 reevesagents peek <agent-id> -n 40     # المخرجات الحديثة من وكيل واحد
+reevesagents wait <agent-id> --timeout 300  # يحظر حتى يصبح الوكيل خاملًا، ثم يطبع آخر المخرجات
 reevesagents send <agent-id> "do X"    # لصق نص عند موجّه الوكيل
 reevesagents key <agent-id> enter      # إرساله (send لا يرسل بمفرده)
 reevesagents interrupt <agent-id>      # إرسال ctrl-c إلى الوكيل
