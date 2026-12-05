@@ -92,7 +92,7 @@ import {
   type ApprovalRisk,
   type ApprovalStatus,
 } from '../../core/approvals.js'
-import type { AuthMode, Effort, Permissions, Provider } from '../../core/types.js'
+import type { AuthMode, Effort, Permissions, Preset, PresetSlot, Provider } from '../../core/types.js'
 import { REEVESAGENTS_VERSION } from '../../version.js'
 
 // Read-only at module load: which host CLI launched us, if any. Used to make the
@@ -224,6 +224,14 @@ async function loadProviderCatalog() {
 function slimAgent<T extends { task?: unknown; inbox?: unknown }>(agent: T): Omit<T, 'task' | 'inbox'> {
   const { task: _task, inbox: _inbox, ...rest } = agent
   return rest
+}
+
+// Slot prompts can be long, and list_presets callers usually only need a name for
+// start_preset, so list_presets leaves them out unless the caller passes verbose.
+type SlimPresetSlot = Omit<PresetSlot, 'initial_prompt'>
+function slimPresetSlot({ initial_prompt: _initialPrompt, ...rest }: PresetSlot): SlimPresetSlot { return rest }
+function slimPreset(preset: Preset): Omit<Preset, 'root' | 'workers'> & { root: SlimPresetSlot; workers: SlimPresetSlot[] } {
+  return { ...preset, root: slimPresetSlot(preset.root), workers: preset.workers.map(slimPresetSlot) }
 }
 
 function spawnHandler(a: Record<string, unknown>): ToolResult {
@@ -617,9 +625,12 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_presets',
-    description: 'List saved run presets: reusable agent-team templates, each with a root agent and workers. Launch a whole team at once by passing a preset name to start_preset.',
-    inputSchema: { type: 'object', properties: {} },
-    handler: () => ok(listPresets()),
+    description: 'List saved run presets: reusable agent-team templates, each with a root agent and workers. Launch a whole team at once by passing a preset name to start_preset. Slot initial_prompt text is left out unless verbose is true.',
+    inputSchema: { type: 'object', properties: { verbose: { type: 'boolean', description: 'Include each slot\'s initial_prompt. Default false.' } } },
+    handler: (a) => {
+      const presets = listPresets()
+      return ok(a.verbose === true ? presets : presets.map(slimPreset))
+    },
   },
   {
     name: 'save_preset',
