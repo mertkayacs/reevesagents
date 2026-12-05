@@ -292,4 +292,19 @@ describe('web flow badge', () => {
     // And nothing was written into the lifecycle record on the way.
     expect(readFileSync(runPath, 'utf8')).toBe(before)
   })
+
+  it('carries effort and auth_mode on WebTerminal with default fallback', () => {
+    writeRun(makeRun('r1'))
+    writeAgent(makeAgent('a-default', 'r1', { role: 'root' }))
+    writeAgent(makeAgent('a-tuned', 'r1', { role: 'worker', effort: 'high', auth_mode: 'api-key' }))
+
+    const terminals = buildWebState({ liveTmuxTarget: () => true }).runs[0]!.terminals
+    const def = terminals.find(t => t.id === 'a-default')!
+    const tuned = terminals.find(t => t.id === 'a-tuned')!
+
+    expect(def.effort).toBe('default')
+    expect(def.auth_mode).toBe('default')
+    expect(tuned.effort).toBe('high')
+    expect(tuned.auth_mode).toBe('api-key')
+  })
 })
