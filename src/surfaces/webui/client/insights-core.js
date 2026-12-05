@@ -90,5 +90,34 @@
     return { needsBrief, blocked, total: needsBrief.length + blocked.length }
   }
 
-  global.insightsCore = { formatPlanProgress, pulseRemaining, filterPlanItems, planWaiting, planIconVisible, planFocusTarget, planExpanded }
+  // The Logs list is newest first and keyed by `seq`. Rows from `incoming` win over the same `seq` in `rows`: they are the
+  // fresher read of that event. Used by "Load older", whose page sits below the rows already shown.
+  function mergeLogRows(rows, incoming) {
+    const bySeq = new Map()
+    for (const row of Array.isArray(rows) ? rows : []) bySeq.set(row.seq, row)
+    for (const row of Array.isArray(incoming) ? incoming : []) bySeq.set(row.seq, row)
+    return [...bySeq.values()].sort((a, b) => b.seq - a.seq)
+  }
+
+  // A live refresh re-reads the newest page (`limit` rows). When the page is not full it holds every matching event,
+  // so it replaces the list outright: rows that stopped matching (read elsewhere, rotated out) go away. When it is full,
+  // the older pages the owner already loaded are kept below it — every event newer than them is either in the page or
+  // was loaded already, because new events only ever get higher sequence numbers.
+  function refreshLogRows(rows, page, limit) {
+    const fresh = Array.isArray(page) ? page : []
+    if (fresh.length < limit) return mergeLogRows([], fresh)
+    const oldest = Math.min(...fresh.map(row => row.seq))
+    return mergeLogRows((Array.isArray(rows) ? rows : []).filter(row => row.seq < oldest), fresh)
+  }
+
+  // Whether the loaded rows are only part of what matches: drives the `N of M` line and the "Load older" button.
+  function logsPageState(loaded, total) {
+    const safeTotal = Number.isFinite(total) && total > 0 ? total : 0
+    return { loaded, total: safeTotal, hasMore: loaded < safeTotal }
+  }
+
+  global.insightsCore = {
+    formatPlanProgress, pulseRemaining, filterPlanItems, planWaiting, planIconVisible, planFocusTarget, planExpanded,
+    mergeLogRows, refreshLogRows, logsPageState,
+  }
 })(typeof window === 'undefined' ? globalThis : window)

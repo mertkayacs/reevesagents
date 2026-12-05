@@ -302,6 +302,8 @@ export interface ReadOptions {
   limit?: number
   run?: string
   since?: number
+  /** Exclusive upper cursor: only events with `seq < before`, for walking backward page by page. */
+  before?: number
   unread?: boolean
   root?: string
 }
@@ -324,8 +326,11 @@ export function readNotifications(options: ReadOptions = {}): ReadResult {
     return true
   })
   const limit = options.limit && options.limit > 0 ? Math.min(options.limit, NOTIFICATION_LIMITS.max_events) : 200
+  // `before` pages the result, it does not filter it: `total` stays the count of every matching event, so a client
+  // walking backward can show `N of M` and knows when it has reached the oldest one.
+  const page = options.before === undefined ? filtered : filtered.filter(event => event.seq < options.before!)
   // Newest first: the dialog opens on what just happened.
-  const events_ = filtered.slice(-limit).reverse()
+  const events_ = page.slice(-limit).reverse()
   return { events: events_, read_seq: readSeq, latest_seq: latest, total: filtered.length }
 }
 

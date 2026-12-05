@@ -232,6 +232,8 @@
     'web.logsMarkedRead': 'marked as read',
     'web.logsRun': 'Run',
     'web.logsUnreadOnly': 'Unread only',
+    'web.logsCount': '{{shown}} of {{total}}',
+    'web.logsLoadOlder': 'Load older',
     'web.planStatus': 'Status',
     'web.planCommit': 'Commit',
     'web.planRounds': 'Rounds',
@@ -342,6 +344,8 @@
     logsUnread: document.getElementById('logs-unread'),
     logsMarkRead: document.getElementById('logs-mark-read'),
     logsAnnouncer: document.getElementById('logs-announcer'),
+    logsCount: document.getElementById('logs-count'),
+    logsOlder: document.getElementById('logs-older'),
     aboutDialog: document.getElementById('about-dialog'),
     aboutList: document.getElementById('about-list'),
     aboutClose: document.getElementById('about-close'),
@@ -380,6 +384,10 @@
     // still knows which task is in work, who holds it and which commit closed the last one.
     work: null,
     logs: [],
+    // How many events match the current filters, loaded or not; and a counter that a filter change bumps, so a page
+    // fetched for the previous filters is dropped instead of merged into the new list.
+    logsTotal: 0,
+    logsGeneration: 0,
     readSeq: 0,
     latestSeq: 0,
     notifications: null,
@@ -679,6 +687,7 @@
     el.planFilterOpen.textContent = t('web.planFilterOpen')
     el.planFilterWaiting.textContent = t('web.planFilterWaiting')
     el.logsMarkRead.textContent = t('web.logsMarkRead')
+    el.logsOlder.textContent = t('web.logsLoadOlder')
     el.insightsClose.textContent = t('web.mcpClose')
     document.querySelector('#logs-panel .logs-filter span').textContent = t('web.logsRun')
     document.querySelector('#logs-panel .logs-toggle span').textContent = t('web.logsUnreadOnly')
@@ -1364,6 +1373,9 @@
     filterPlanItems: items => items || [],
     planWaiting: () => ({ needsBrief: [], blocked: [], total: 0 }),
     planIconVisible: flow => Boolean(flow && (flow.plan || flow.work_total > 0)),
+    mergeLogRows: (rows, incoming) => incoming || [],
+    refreshLogRows: (rows, page) => page || [],
+    logsPageState: (loaded, total) => ({ loaded, total, hasMore: false }),
   }
 
   // The dialog is run-scoped: the agent the operator has selected decides which run's plan opens.
@@ -1382,7 +1394,7 @@
     const run = selectedRun()
     insights.runId = run ? run.id : ''
     el.insightsDialog.showModal()
-    await loadLogs()
+    await loadLogs({ reset: true })
     renderLogFilters()
     el.insightsClose.focus()
   }
@@ -1514,25 +1526,64 @@
     }
   }
 
-  async function loadLogs() {
+  const LOGS_PAGE = 200
+
+  function logsQuery(limit, before) {
     const run = el.logsFilterRun.value
     const unread = el.logsUnread.checked
-    // Built by hand: `URLSearchParams` is a browser global the lint config does not know, and the query is two
+    // Built by hand: `URLSearchParams` is a browser global the lint config does not know, and the query is a few
     // parameters wide.
-    const parts = ['limit=200']
+    const parts = [`limit=${limit}`]
     if (run) parts.push(`run=${encodeURIComponent(run)}`)
     if (unread) parts.push('unread=1')
-    const query = parts.join('&')
+    if (before) parts.push(`before=${before}`)
+    return `/api/notifications?${parts.join('&')}`
+  }
+
+  // Opening the dialog or changing a filter (`reset`) starts again from the newest page. A live refresh re-reads the
+  // newest rows and keeps the older pages already loaded below them.
+  async function loadLogs({ reset = false } = {}) {
+    if (reset) insights.logsGeneration += 1
+    const generation = insights.logsGeneration
+    // Wide enough to cover every row already shown, so a refresh never opens a gap above the older pages.
+    const limit = reset ? LOGS_PAGE : Math.max(LOGS_PAGE, insights.logs.length)
     try {
-      const data = await api('GET', `/api/notifications?${query}`)
-      insights.logs = data.events || []
+      const data = await api('GET', logsQuery(limit))
+      if (generation !== insights.logsGeneration) return
+      const page = data.events || []
+      insights.logs = reset ? page : core().refreshLogRows(insights.logs, page, limit)
+      insights.logsTotal = data.total || 0
       insights.readSeq = data.read_seq || 0
       insights.latestSeq = data.latest_seq || 0
       el.logsError.hidden = true
     } catch (err) {
+      if (generation !== insights.logsGeneration) return
       insights.logs = []
+      insights.logsTotal = 0
       el.logsError.textContent = err instanceof Error ? err.message : String(err)
       el.logsError.hidden = false
+    }
+    renderLogs()
+  }
+
+  async function loadOlderLogs() {
+    const generation = insights.logsGeneration
+    const oldest = insights.logs.length > 0 ? insights.logs[insights.logs.length - 1].seq : 0
+    if (!oldest) return
+    el.logsOlder.disabled = true
+    try {
+      const data = await api('GET', logsQuery(LOGS_PAGE, oldest))
+      if (generation !== insights.logsGeneration) return
+      insights.logs = core().mergeLogRows(insights.logs, data.events || [])
+      insights.logsTotal = data.total || 0
+      el.logsError.hidden = true
+    } catch (err) {
+      if (generation !== insights.logsGeneration) return
+      // The rows already shown stay: only the next page failed.
+      el.logsError.textContent = err instanceof Error ? err.message : String(err)
+      el.logsError.hidden = false
+    } finally {
+      el.logsOlder.disabled = false
     }
     renderLogs()
   }
@@ -1785,6 +1836,10 @@
   function renderLogs() {
     el.logsList.replaceChildren()
     el.logsEmpty.hidden = insights.logs.length > 0
+    const paging = core().logsPageState(insights.logs.length, insights.logsTotal)
+    el.logsCount.textContent = paging.hasMore ? t('web.logsCount', { shown: paging.loaded, total: paging.total }) : ''
+    el.logsCount.hidden = !paging.hasMore
+    el.logsOlder.hidden = !paging.hasMore
     for (const event of insights.logs) {
       const row = document.createElement('div')
       row.className = 'logs-row'
@@ -2950,8 +3005,9 @@
   el.planFilterAll.addEventListener('click', () => setPlanFilter('all'))
   el.planFilterOpen.addEventListener('click', () => setPlanFilter('open'))
   el.planFilterWaiting.addEventListener('click', () => setPlanFilter('waiting'))
-  el.logsFilterRun.addEventListener('change', () => { void loadLogs() })
-  el.logsUnread.addEventListener('change', () => { void loadLogs() })
+  el.logsFilterRun.addEventListener('change', () => { void loadLogs({ reset: true }) })
+  el.logsUnread.addEventListener('change', () => { void loadLogs({ reset: true }) })
+  el.logsOlder.addEventListener('click', () => { void loadOlderLogs() })
   el.logsMarkRead.addEventListener('click', () => { void markAllRead() })
   el.aboutClose.addEventListener('click', () => el.aboutDialog.close())
   el.welcomeConnect.addEventListener('click', () => { el.welcomeDialog.close(); openMcpDialog() })

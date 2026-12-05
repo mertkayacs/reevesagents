@@ -241,6 +241,8 @@ export const es = {
     'web.logsMarkedRead': 'marcado como leído',
     'web.logsRun': 'Ejecución',
     'web.logsUnreadOnly': 'Solo no leídas',
+    'web.logsCount': '{{shown}} de {{total}}',
+    'web.logsLoadOlder': 'Cargar anteriores',
     'web.planStatus': 'Estado',
     'web.planCommit': 'ID de commit',
     'web.planRounds': 'Rondas',

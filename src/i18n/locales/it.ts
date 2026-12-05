@@ -240,6 +240,8 @@ export const it = {
     'web.logsMarkedRead': 'segnato come letto',
     'web.logsRun': 'Esecuzione',
     'web.logsUnreadOnly': 'Solo non lette',
+    'web.logsCount': '{{shown}} di {{total}}',
+    'web.logsLoadOlder': 'Carica precedenti',
     'web.planStatus': 'Stato',
     'web.planCommit': 'ID commit',
     'web.planRounds': 'Round',
