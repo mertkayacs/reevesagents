@@ -165,6 +165,7 @@ const WORK_KEYS = [
   'flow.work.holder_dev', 'flow.work.holder_reviewer',
   'web.planSpecOrigin', 'web.planGated', 'web.planDerivedCaption', 'web.planDispatchUnknown',
   'web.planStatus_dispatching', 'web.planStatus_handed_over',
+  'web.mcpToolsLabel', 'web.mcpToolsFull', 'web.mcpToolsCore',
 ]
 
 describe('work-items key parity', () => {

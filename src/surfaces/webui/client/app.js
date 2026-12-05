@@ -153,6 +153,9 @@
     'web.mcpSubtitle': 'Attach the reevesagents MCP to your CLIs so an agent can spawn and drive other agents.',
     'web.mcpEmpty': 'No MCP-capable CLI was found on this machine.',
     'web.mcpAttachAll': 'Attach all',
+    'web.mcpToolsLabel': 'Tool set',
+    'web.mcpToolsFull': 'Full (all tools)',
+    'web.mcpToolsCore': 'Core (8 tools)',
     'web.mcpClose': 'Close',
     'web.mcpAttach': 'Attach',
     'web.mcpDetach': 'Detach',
@@ -306,6 +309,8 @@
     mcpError: document.getElementById('mcp-error'),
     mcpNotice: document.getElementById('mcp-notice'),
     mcpAttachAll: document.getElementById('mcp-attach-all'),
+    mcpTools: document.getElementById('mcp-tools'),
+    mcpToolsLabel: document.getElementById('mcp-tools-label'),
     mcpClose: document.getElementById('mcp-close'),
     doctorBtn: document.getElementById('doctor-btn'),
     doctorDialog: document.getElementById('doctor-dialog'),
@@ -609,6 +614,13 @@
     el.mcpDialogSubtitle.textContent = t('web.mcpSubtitle')
     el.mcpEmpty.textContent = t('web.mcpEmpty')
     el.mcpAttachAll.textContent = t('web.mcpAttachAll')
+    if (el.mcpToolsLabel) el.mcpToolsLabel.textContent = t('web.mcpToolsLabel')
+    if (el.mcpTools) {
+      const fullOpt = el.mcpTools.querySelector('option[value="full"]')
+      const coreOpt = el.mcpTools.querySelector('option[value="core"]')
+      if (fullOpt) fullOpt.textContent = t('web.mcpToolsFull')
+      if (coreOpt) coreOpt.textContent = t('web.mcpToolsCore')
+    }
     el.mcpClose.textContent = t('web.mcpClose')
     if (el.mcpDialog.open) renderMcpHosts()
     el.emptyNewRun.textContent = t('web.newRun')
@@ -2733,6 +2745,10 @@
     }
   }
 
+  function mcpToolSet() {
+    return el.mcpTools && el.mcpTools.value === 'core' ? 'core' : 'full'
+  }
+
   async function attachHost(host) {
     if (mcpBusy || mcpLoading) return
     mcpBusy = true
@@ -2740,7 +2756,7 @@
     setMcpNotice(null)
     renderMcpHosts()
     try {
-      const data = await api('POST', '/api/mcp-hosts/attach', { key: host.key })
+      const data = await api('POST', '/api/mcp-hosts/attach', { key: host.key, tools: mcpToolSet() })
       applyMcpResult(data)
       if (data && data.result && data.result.ok === false) {
         setMcpError(t('web.mcpAttachError', { name: host.label, message: data.result.message }))
@@ -2781,7 +2797,7 @@
     setMcpNotice(null)
     renderMcpHosts()
     try {
-      const data = await api('POST', '/api/mcp-hosts/attach-all', {})
+      const data = await api('POST', '/api/mcp-hosts/attach-all', { tools: mcpToolSet() })
       applyMcpResult(data)
       const results = (data && data.results) || []
       const failed = results.filter(r => !r.ok)
