@@ -99,7 +99,8 @@ Somut bir örnek: Claude Code'a bağlanın ve yeniden başlatın. Artık tek bir
 
 - İşe `reevesagents doctor` ile başlayın, çünkü sorunun adını çoğu zaman sizin yerinize o koyar: Node, tmux, durum klasörü ve her sağlayıcı CLI'si tek tek kontrol edilir.
 - **tmux eksik:** kurun (`brew install tmux` veya `apt install tmux`), gerisini doctor'a doğrulatın.
-- **Bir sağlayıcı algılanmıyor:** neredeyse her zaman ya kurulu değildir ya da giriş yapılmamıştır. ReevesAgents yalnızca `PATH`'inizde duran ve oturumu açık CLI'leri başlatabilir.
+- **Bir sağlayıcı algılanmıyor:** CLI aracının kurulu olduğunu ve çalıştırılabilir dosyasının `PATH` içinde yer aldığını kontrol edin. Ardından `reevesagents doctor` komutunu yeniden çalıştırın.
+- **Algılanan sağlayıcı başlatıldıktan sonra ilerlemiyor:** Oturum açma ekranında bekleyip beklemediğini `reevesagents peek <agent-id>` ile kontrol edin. Gerekirse sağlayıcının CLI aracı üzerinden oturum açın.
 - **Web UI eksik paket bildiriyor:** opsiyonel `ws` ve `@lydell/node-pty` modülleri kurulum sırasında atlanmış demektir. Normal bir yeniden kurulum ikisini de geri getirir.
 - **Port zaten kullanımda:** ortada bir sorun yok, `reevesagents web` sıradaki boş portu alıp URL'yi yazdırır. Hangi port olacağı sizin için önemliyse `--port <n>` verin.
 - Daha fazla ayrıntı [Sorun Giderme](https://reevesagents.mertkayacs.com/tr/docs/#troubleshooting) bölümünde.

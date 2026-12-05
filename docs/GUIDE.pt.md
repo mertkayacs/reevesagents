@@ -160,9 +160,8 @@ um segundo agente Claude Code noutra, e depois observar e orientar ambos.
   cada CLI de fornecedor.
 - **tmux em falta:** instale-o (`brew install tmux` ou `apt install tmux`) e
   deixe o doctor confirmar.
-- **Um fornecedor não é detetado:** é quase sempre porque não está instalado
-  ou não tem sessão iniciada. O ReevesAgents só consegue lançar o que está no
-  seu `PATH` e com sessão iniciada.
+- **Um fornecedor não é detetado:** confirma que a CLI está instalada e que o executável está no teu `PATH`. Depois, volta a executar `reevesagents doctor`.
+- **Um fornecedor detetado fica bloqueado após o arranque:** executa `reevesagents peek <agent-id>` para ver se está à espera no ecrã de início de sessão. Nesse caso, inicia sessão pela CLI do fornecedor.
 - **A Web UI reporta pacotes em falta:** os módulos opcionais `ws` e
   `@lydell/node-pty` ficaram de fora na instalação. Uma reinstalação normal
   volta a trazê-los.

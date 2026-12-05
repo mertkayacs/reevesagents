@@ -166,9 +166,8 @@ agent Claude Code sur une autre, puis observer et diriger les deux.
   passent.
 - **tmux manquant :** installez-le (`brew install tmux` ou `apt install tmux`) et
   laissez doctor confirmer.
-- **Un fournisseur n'est pas détecté :** neuf fois sur dix, il n'est pas installé
-  ou pas connecté. ReevesAgents ne peut lancer que ce qui est sur votre `PATH`
-  et authentifié.
+- **Un fournisseur n'est pas détecté :** vérifiez que sa CLI est installée et que son exécutable figure dans votre `PATH`. Relancez ensuite `reevesagents doctor`.
+- **Un fournisseur détecté se bloque au lancement :** lancez `reevesagents peek <agent-id>` pour voir si le fournisseur attend sur un écran de connexion. Si c'est le cas, connectez-vous avec sa CLI.
 - **La Web UI signale des paquets manquants :** les modules optionnels `ws` et
   `@lydell/node-pty` ont été sautés à l'installation. Une réinstallation normale
   les ramène.

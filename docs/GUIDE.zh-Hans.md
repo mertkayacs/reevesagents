@@ -99,7 +99,8 @@ reevesagents add codex:worker
 
 - 先跑 `reevesagents doctor`，它通常会直接替你把问题点出来：Node、tmux、状态文件夹和每个提供方 CLI 都会检查一遍。
 - **tmux 缺失：** 装上（`brew install tmux` 或 `apt install tmux`），让 doctor 确认一下。
-- **某个提供方没被检测到：** 十有八九是没安装或者没登录。ReevesAgents 只能启动 `PATH` 上并且已登录的东西。
+- **某个提供方没被检测到：** 确认已安装它的 CLI，而且可执行文件在你的 `PATH` 中。然后重新运行 `reevesagents doctor`。
+- **已检测到的提供方启动后卡住：** 运行 `reevesagents peek <agent-id>`，看看它是不是停在登录界面。如果是，就通过提供方的 CLI 登录。
 - **Web UI 报告缺少包：** 可选模块 `ws` 和 `@lydell/node-pty` 在安装时被跳过了。按正常方式重装一遍通常就回来了。
 - **端口已被占用：** 这不算故障，`reevesagents web` 会自己拿下一个空闲端口并打印 URL。在乎用哪个端口就传 `--port <n>`。
 - 更多细节见[故障排查](https://reevesagents.mertkayacs.com/zh-Hans/docs/#troubleshooting)。
