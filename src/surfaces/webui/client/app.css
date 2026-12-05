@@ -2485,6 +2485,19 @@ button { letter-spacing: 0; }
   overflow: auto;
 }
 
+.logs-paging {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.logs-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
 .plan-row {
   align-items: center;
   appearance: none;

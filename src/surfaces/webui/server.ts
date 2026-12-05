@@ -742,11 +742,18 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
     }
     const limit = Number.parseInt(query.get('limit') ?? '', 10)
     const since = Number.parseInt(query.get('since') ?? '', 10)
+    // The cursor is strict: a malformed one would silently restart paging at the newest page and duplicate rows.
+    const rawBefore = query.get('before')
+    if (rawBefore !== undefined && !/^[1-9]\d*$/.test(rawBefore)) {
+      sendJson(res, 400, { error: 'before must be a positive integer' })
+      return
+    }
     try {
       sendJson(res, 200, readNotifications({
         limit: Number.isFinite(limit) ? limit : undefined,
         run: query.get('run') ?? undefined,
         since: Number.isFinite(since) ? since : undefined,
+        before: rawBefore === undefined ? undefined : Number(rawBefore),
         unread: query.get('unread') === '1' || query.get('unread') === 'true',
       }))
     } catch (err) {

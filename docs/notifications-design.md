@@ -324,7 +324,7 @@ not — except `file:///…`, whose `//` part *is* a local path and is shortened
 is how the UNC case was missed. The redactor also knows `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_` tokens and fine-grained
 `github_pat_…` ones. The ingest route is
 `POST /api/notifications` (loopback peer **and** an `Origin` header, 60 events per 10 s per peer, body ≤ 64 KiB),
-reads are `GET /api/notifications?limit&run&since&unread`, acknowledgement is
+reads are `GET /api/notifications?limit&run&since&before&unread`, acknowledgement is
 `POST /api/notifications/read`, and `GET /api/state` plus the SSE frame carry
 `{latest_seq, unread, latest_ts}`. Two kinds were added to §2.2 by block 13:
 `plan.item_done` (`info`) and `plan.item_blocked` (`warn`), both product-only.
@@ -1058,10 +1058,14 @@ with event data anywhere. The only existing `innerHTML` use is clearing a contai
   current data when clicking. On failure the button shows `#logs-error` and the watermark stays
   where it was: the local view is never cleared optimistically, so a failed request cannot fake a
   "read" state that the next frame would contradict.
-- The dialog loads `limit=200` on open. A footer line shows `N of M` when `latest_seq` implies
-  more than the loaded page; "Load older" is deliberately **out of scope** for blocks 02–03 —
-  200 events covers the owner's stated need ("что я пропустил за последние часы") and the ring is
-  2000, so anything older is better served by a future export.
+- The dialog loads `limit=200` on open. A footer line (`#logs-count`) shows `N of M` whenever the
+  loaded rows are fewer than the `total` matching the filters, and a "Load older" button
+  (`#logs-older`) fetches the next 200 with `before=<oldest loaded seq>`. `before` is an exclusive
+  upper bound applied after `run`, `since` and `unread`; `total` ignores it, so it stays the count
+  of every matching event while paging. A malformed `before` answers 400. Rows merge by `seq`;
+  both controls hide once every matching event is loaded. Changing a filter starts again from the
+  newest page, and a live refresh re-reads the newest `max(200, loaded)` rows and keeps the older
+  pages below them.
 
 ### 5.4 Live update: SSE summary, not a second poll
 

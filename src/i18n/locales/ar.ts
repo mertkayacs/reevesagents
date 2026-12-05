@@ -243,6 +243,8 @@ export const ar = {
     'web.logsMarkedRead': 'تم التعليم كمقروء',
     'web.logsRun': 'تشغيل',
     'web.logsUnreadOnly': 'غير المقروء فقط',
+    'web.logsCount': '{{shown}} من {{total}}',
+    'web.logsLoadOlder': 'تحميل الأقدم',
     'web.planStatus': 'الحالة',
     'web.planCommit': 'الالتزام',
     'web.planRounds': 'الجولات',
