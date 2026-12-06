@@ -17,8 +17,9 @@ import { writeAgent, writeRun } from '../src/core/runs.js'
 
 const HEAD = 'bbb222'
 
-const execFileSync = vi.hoisted(() => vi.fn((file: string, args: string[] = []) => {
+const execFileSync = vi.hoisted(() => vi.fn((file: string, args: string[] = []): string => {
   if (file === 'which') throw new Error('not found')
+  if (file === 'ps') return 'Mon Jan  1 00:00:00 2026\n'
   if (file === 'git' && args.includes('rev-parse')) return `${HEAD}\n`
   if (file === 'git' && args.includes('status')) return ''
   return ''
@@ -317,6 +318,37 @@ describe('flow_control', () => {
     const sent = call('flow_control', { run_id: RUN, action: 'drop_spec', spec_id: 'block_07', confirm: true })
     expect(sent.isError).toBe(true)
     expect(payload(sent).error).toContain('already_dispatched')
+  })
+
+  it('releases a lost round with confirm and reason, and refuses unsafe releases', () => {
+    seedRun()
+    const base = seedFlow({
+      state: 'paused',
+      paused_from: 'fixing',
+      paused_at: Date.parse('2026-01-01T00:00:00.000Z'),
+      active_plan_item: 'block_09',
+    })
+
+    const noConfirm = call('flow_control', { run_id: RUN, action: 'release_round', reason: 'lost on resume' })
+    expect(noConfirm.isError).toBe(true)
+    expect(payload(noConfirm).error).toContain('confirm: true')
+
+    const noReason = call('flow_control', { run_id: RUN, action: 'release_round', reason: '   ', confirm: true })
+    expect(noReason.isError).toBe(true)
+    expect(payload(noReason).error).toContain('reason')
+
+    const released = payload(call('flow_control', {
+      run_id: RUN, action: 'release_round', reason: 'lost on resume', confirm: true,
+    }))
+    expect(released.released).toBe('block_09')
+    expect(released.state).toBe('paused')
+    expect(released.last_decision).toMatchObject({ event: 'round_released', detail: 'block_09: lost on resume' })
+    expect(readFlow(RUN, { root: registry }).active_plan_item).toBeNull()
+
+    saveFlow({ ...base, state: 'idle', paused_from: null, paused_at: null, active_plan_item: 'block_10' }, { root: registry })
+    const notPaused = call('flow_control', { run_id: RUN, action: 'release_round', reason: 'lost on resume', confirm: true })
+    expect(notPaused.isError).toBe(true)
+    expect(payload(notPaused).error).toContain('pause it first')
   })
 
   it('answers an unknown action with an error, never with ok: true', () => {
