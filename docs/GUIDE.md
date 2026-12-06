@@ -307,10 +307,11 @@ required, `info` — progress. The two flow kinds and the three plan kinds are p
 them, and it always stores an ingested event as `source: external`, so a supervisor cannot fake "a human is
 required".
 
-The journal is readable today from the CLI above and from `GET /api/notifications` / `GET /api/state` (which
-carries `{latest_seq, unread, latest_ts}`). The Web UI's Logs dialog and the agent-card pulse are block 15 and are
-not in this branch yet; `agent_pulse_ms` is the setting that dialog will use (`0` turns the pulse off), and until
-then it is a stored preference with no consumer.
+Read the journal from the CLI above, from `GET /api/notifications` or `GET /api/state` (which
+carries `{latest_seq, unread, latest_ts}`), or select **Logs** in the Web UI. The dialog lets you
+filter by run, show unread entries only, or mark all entries read. When an agent card has unread
+news, `agent_pulse_ms` controls how long it pulses from the notification's timestamp.
+Set it to `0` to turn off the pulse.
 
 ### When the flow escalates
 
