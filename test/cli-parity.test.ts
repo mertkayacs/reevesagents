@@ -816,3 +816,34 @@ describe('wait and peek option parsing', () => {
     await expectParseError(['peek', 'ghost', '-n', 'nope'], '--lines must be a whole number, got "nope"')
   })
 })
+
+// `peek --compact` shapes the pane with the same compactText the MCP `read` tool uses.
+describe('peek --compact', () => {
+  const pane = ['╭──────╮', 'first', '', '', '', '│      │', 'second', '╰──────╯'].join('\n')
+
+  beforeEach(async () => {
+    wireTmux()
+    const tmux = execFileSync.getMockImplementation()!
+    execFileSync.mockImplementation((file: string, args: string[]) =>
+      args.includes('capture-pane') ? pane : tmux(file, args))
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    writeRun(makeRun('rr'))
+    writeAgent(makeAgent('rr-root', 'rr', { role: 'root' }))
+  })
+
+  it('drops border-only lines and repeated blanks only with the flag', async () => {
+    const { out: plain } = await runCli(['peek', 'rr-root'])
+    expect(plain).toBe(pane)
+
+    const { out: compact } = await runCli(['peek', 'rr-root', '--compact'])
+    expect(compact).toBe('first\n\nsecond')
+  })
+
+  it('applies the same shaping to --json lines', async () => {
+    const { out: plain } = await runCli(['peek', 'rr-root', '--json'])
+    expect(JSON.parse(plain).lines).toEqual(pane.split('\n'))
+
+    const { out: compact } = await runCli(['peek', 'rr-root', '--compact', '--json'])
+    expect(JSON.parse(compact)).toEqual({ agent_id: 'rr-root', lines: ['first', '', 'second'] })
+  })
+})

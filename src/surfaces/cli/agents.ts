@@ -1,6 +1,7 @@
 // Agent I/O commands: peek, kill, send, key, interrupt, delete, agents.
 
 import type { Command } from 'commander'
+import { compactText } from '../../core/compact-text.js'
 import {
   peekAgent, killAgent, sendText, sendKey, interrupt, waitForAgentIdle, WAIT_DEFAULT_TIMEOUT_SECONDS,
   type AllowedKey, ALLOWED_KEYS, type WaitState, type WaitResult,
@@ -33,15 +34,18 @@ export function registerPeek(program: Command): void {
     .description('show recent output from one agent')
     .option('-n, --lines <n>', 'number of lines', '20')
     .option('--json', 'output JSON with lines array')
+    .option('--compact', 'drop border-only lines and collapse repeated blank lines')
     .action((id, opts) => {
       const lines = parseIntegerOption(opts.lines, '--lines', 1)
       const agent = resolveAgent(id)
-      const output = peekAgent(agent.id, lines)
+      const text = peekAgent(agent.id, lines)
+      const output = opts.compact ? compactText(text) : text
       if (opts.json) {
         console.log(JSON.stringify({ agent_id: agent.id, lines: output ? output.split('\n') : [] }, null, 2))
         return
       }
-      if (!output) {
+      // Checked before compacting: a pane of only borders compacts to '' but was read fine.
+      if (!text) {
         console.error(`no output for agent ${agent.id}`)
         process.exit(1)
       }
