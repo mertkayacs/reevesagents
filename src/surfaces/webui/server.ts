@@ -559,6 +559,23 @@ function resolveApprovalAction(id: string, body: Record<string, unknown>): unkno
   return resolveRunApproval(id, decision, note)
 }
 
+function decodeQuerySegment(raw: string): string {
+  return decodeURIComponent(raw.replace(/\+/g, ' '))
+}
+
+function parseQueryParams(rawUrl: string | undefined): Map<string, string> {
+  const query = new Map<string, string>()
+  const queryString = (rawUrl ?? '').split('?')[1] ?? ''
+  for (const pair of queryString.split('&')) {
+    if (!pair) continue
+    const eqIndex = pair.indexOf('=')
+    const rawKey = eqIndex === -1 ? pair : pair.slice(0, eqIndex)
+    const rawValue = eqIndex === -1 ? '' : pair.slice(eqIndex + 1)
+    query.set(decodeQuerySegment(rawKey), decodeQuerySegment(rawValue))
+  }
+  return query
+}
+
 async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: RequestContext): Promise<void> {
   if (!isAllowedHostHeader(req.headers.host)) {
     // Drain before answering: a refusal that leaves the request body unread makes Node tear the socket down, and
@@ -650,11 +667,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   if (method === 'GET' && path === '/api/plan') {
     // Read-only plan payload for the Plan tab: the same fields the CLI's `flow plan --json` shows, without the
     // brief bodies (a payload is a transcript, the file is the record).
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    let query: Map<string, string>
+    try {
+      query = parseQueryParams(req.url)
+    } catch {
+      sendJson(res, 400, { error: 'invalid query string' })
+      return
     }
     const runId = query.get('run') ?? ''
     if (!runId) {
@@ -743,16 +761,24 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
     return
   }
   if (method === 'GET' && path === '/api/notifications') {
-    // The query is parsed by hand: `URLSearchParams` has no global in this lint config, and the surface is three
-    // parameters wide.
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    // The query is parsed by hand: `URLSearchParams` has no global in this lint config, and the surface is narrow.
+    let query: Map<string, string>
+    try {
+      query = parseQueryParams(req.url)
+    } catch {
+      sendJson(res, 400, { error: 'invalid query string' })
+      return
     }
-    const limit = Number.parseInt(query.get('limit') ?? '', 10)
-    const since = Number.parseInt(query.get('since') ?? '', 10)
+    const rawLimit = query.get('limit')
+    if (rawLimit !== undefined && !/^\d+$/.test(rawLimit)) {
+      sendJson(res, 400, { error: 'limit must be a non-negative integer' })
+      return
+    }
+    const rawSince = query.get('since')
+    if (rawSince !== undefined && !/^\d+$/.test(rawSince)) {
+      sendJson(res, 400, { error: 'since must be a non-negative integer' })
+      return
+    }
     // The cursor is strict: a malformed one would silently restart paging at the newest page and duplicate rows.
     const rawBefore = query.get('before')
     if (rawBefore !== undefined && !/^[1-9]\d*$/.test(rawBefore)) {
@@ -761,9 +787,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
     }
     try {
       sendJson(res, 200, readNotifications({
-        limit: Number.isFinite(limit) ? limit : undefined,
+        limit: rawLimit === undefined ? undefined : Number(rawLimit),
         run: query.get('run') ?? undefined,
-        since: Number.isFinite(since) ? since : undefined,
+        since: rawSince === undefined ? undefined : Number(rawSince),
         before: rawBefore === undefined ? undefined : Number(rawBefore),
         unread: query.get('unread') === '1' || query.get('unread') === 'true',
       }))

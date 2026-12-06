@@ -182,4 +182,30 @@ describe('startWebServer', () => {
     expect(second.port).toBe(first.port + 1)
   })
 
+  it('answers 400 for malformed query escapes and invalid limit/since parameters', async () => {
+    const handle = await start()
+
+    const badPlan = await raw(handle.port, { path: '/api/plan?run=%E0' })
+    expect(badPlan.status).toBe(400)
+    expect(JSON.parse(badPlan.body)).toEqual({ error: 'invalid query string' })
+
+    const plusPlan = await raw(handle.port, { path: '/api/plan?run=missing+run' })
+    expect(plusPlan.status).toBe(404)
+    expect(JSON.parse(plusPlan.body).error).toContain('missing run')
+
+    const badNotifEscape = await raw(handle.port, { path: '/api/notifications?since=%E0' })
+    expect(badNotifEscape.status).toBe(400)
+    expect(JSON.parse(badNotifEscape.body)).toEqual({ error: 'invalid query string' })
+
+    for (const badQuery of ['since=abc', 'since=5x', 'limit=-1', 'limit=5x']) {
+      const res = await raw(handle.port, { path: `/api/notifications?${badQuery}` })
+      expect(res.status).toBe(400)
+      expect(JSON.parse(res.body).error).toMatch(/must be a non-negative integer/)
+    }
+
+    const validNotif = await raw(handle.port, { path: '/api/notifications?limit=10&since=0' })
+    expect(validNotif.status).toBe(200)
+    expect(JSON.parse(validNotif.body).events).toEqual([])
+  })
+
 })
