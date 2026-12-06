@@ -210,7 +210,7 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     color: '#d087b8',
     aliases: ['omh', 'oh-my-hermes', 'oh my hermes'],
     models: [],
-    modelSource: 'The active OMH/Hermes profile; select models inside OMH.',
+    modelSource: 'The active OMH/Hermes profile; select models inside OMH; no model flag',
     helpRequirements: [
       { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
     ],

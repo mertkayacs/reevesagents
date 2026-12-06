@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCommand, helpCommand, normalizeProvider, providerSupportsAuthMode, providerSupportsEffort } from '../src/core/providers.js'
-import { MODEL_CATALOG } from '../src/core/model-catalog.js'
+import { MODEL_CATALOG, modelSourceForProvider, modelValuesForProvider } from '../src/core/model-catalog.js'
 import { providerHasBusyDetector } from '../src/core/activity.js'
 
 function omhProvider() {
@@ -39,5 +39,7 @@ describe('Oh My Hermes terminal provider', () => {
     expect(providerSupportsAuthMode(provider)).toBe(false)
     expect(providerSupportsEffort(provider)).toBe(false)
     expect(MODEL_CATALOG[provider].models).toEqual([])
+    expect(modelValuesForProvider(provider)).toEqual([''])
+    expect(modelSourceForProvider(provider)).toMatch(/no model flag$/)
   })
 })
