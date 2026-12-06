@@ -1,6 +1,7 @@
 // Tests for AgentDetail screen: metadata display, sub-page links, actions.
 
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
 import { render } from 'ink-testing-library'
 import { Router, RouterContext } from '../../src/surfaces/tui/router.js'
 import { AgentDetail } from '../../src/surfaces/tui/screens/run/AgentDetail.js'
@@ -138,6 +139,54 @@ describe('AgentDetail screen', () => {
     expect(frame).toBeTruthy()
     expect(frame.length > 0).toBe(true)
     unmount()
+  })
+
+  it('adds effort and auth mode to the summary only when they are not default', () => {
+    // No effort or auth_mode, like records written before those fields existed.
+    const base: AgentRecord = {
+      id: 'agent-1',
+      run_id: 'run-1',
+      nickname: 'root',
+      provider: 'cc',
+      model: 'claude-3-5-sonnet',
+      role: 'root',
+      working_dir: '/tmp/test',
+      task: 'test task',
+      task_status: 'working',
+      task_note: 'in progress',
+      tmux_session: 'reeves-123',
+      tmux_window_id: '1',
+      tmux_pane_id: '0',
+      rc_enabled: false,
+      permissions: 'ask',
+      inbox: [],
+      last_seen: Date.now(),
+      started_at: '2026-05-22T10:00:00Z',
+      ended_at: null,
+    }
+    // Earlier tests leave readRun throwing, so give it a record again.
+    vi.mocked(runsState.readRun).mockReturnValue({ id: 'run-1', name: 'test-run' } as RunRecord)
+    vi.mocked(runsState.listAgents).mockReturnValue([base])
+    const summary = (agent: AgentRecord): string => {
+      vi.mocked(runsState.findAgent).mockReturnValue(agent)
+      const router = { screen: 'AgentDetail', selectedAgentId: 'agent-1' } as RouterContextValue
+      const { lastFrame, unmount } = render(
+        <RouterContext.Provider value={router}>
+          <ToastProvider>
+            <AgentDetail />
+          </ToastProvider>
+        </RouterContext.Provider>,
+      )
+      const line = (lastFrame() ?? '').split('\n').find(item => item.includes('workdir ')) ?? ''
+      unmount()
+      return stripVTControlCharacters(line).replace(/^[\s│]+|[\s│]+$/g, '')
+    }
+
+    expect(summary(base)).toBe('note in progress · workdir /tmp/test')
+    expect(summary({ ...base, effort: 'default', auth_mode: 'default' }))
+      .toBe('note in progress · workdir /tmp/test')
+    expect(summary({ ...base, effort: 'high', auth_mode: 'api-key' }))
+      .toBe('effort high · api-key · note in progress · workdir /tmp/test')
   })
 
   it('does not open an ended agent', async () => {
