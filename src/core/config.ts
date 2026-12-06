@@ -162,9 +162,8 @@ function configFieldSpec(key: string): ConfigFieldSpec {
 export function parseConfigValue(key: string, raw: string): number | string {
   const spec = configFieldSpec(key)
   if (spec.kind === 'posint' || spec.kind === 'nonneg-int') {
-    const n = Number(raw)
-    if (!Number.isFinite(n)) throw new Error(`${spec.label} must be a number`)
-    return n
+    if (!/^[0-9]+$/.test(raw)) throw new Error(`${spec.label} must be a number`)
+    return Number(raw)
   }
   return raw
 }
