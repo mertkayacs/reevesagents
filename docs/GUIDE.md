@@ -157,6 +157,9 @@ exported for typed callers.
 - Wait for an agent to finish instead of polling it: `reevesagents wait <agent> --timeout 300`
   blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
   2 the provider has no verified busy signal, 3 the agent or its pane is gone.
+  `reevesagents wait --run <run> --timeout 300` does the same for a whole run: every live agent
+  under one shared deadline, and the worst exit code wins. Add `--json` for scripts (with `--run`
+  it is an array of `{ agent_id, state, lines }`, one object per agent).
 - Jump into an agent's tmux pane: `reevesagents open <agent>`.
 - Stop a whole run: `reevesagents stop <run> --yes`.
 - Stop a single agent: `reevesagents kill <agent> --yes`.
