@@ -853,6 +853,30 @@ describe('flow logs', () => {
 
     expect(entries.map((entry: { event: string }) => entry.event)).toEqual(['flow_paused', 'flow_resumed'])
   })
+
+  it('defaults to 20 entries when --tail is omitted and rejects invalid --tail values before reading the flow', async () => {
+    seedFlow()
+    const events = Array.from({ length: 25 }, (_, i) => ({
+      at: `2026-01-01T00:00:${String(i).padStart(2, '0')}.000Z`,
+      event: `ev_${i + 1}`,
+      detail: `entry ${i + 1}`,
+    }))
+    saveFlow({ ...readFlow('run-c1'), log: events })
+
+    const { out } = await runCli(['flow', 'logs', '--run', 'run-c1', '--json'])
+    const entries = JSON.parse(out) as Array<{ event: string }>
+    expect(entries).toHaveLength(20)
+    expect(entries[0]!.event).toBe('ev_6')
+
+    for (const bad of ['5x', '2.5', '0', '0x2', 'nope']) {
+      const failure = await runCli(['flow', 'logs', '--run', 'ghost', '--tail', bad]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure?.message).toMatch(/process\.exit\(1\)/)
+      expect(failure?.cli_err).toContain('--tail')
+    }
+  })
 })
 
 describe('flow notes', () => {
@@ -955,5 +979,16 @@ describe('flow notes', () => {
 
     const { out } = await runCli(['flow', 'logs', '--run', 'run-c1'])
     expect(out).toContain(`→ notes/${HEAD}-r1.md  · 1 MAJOR, 1 MINOR`)
+  })
+
+  it('rejects invalid --round values before reading the flow', async () => {
+    for (const bad of ['5x', '2.5', '0', '0x2', 'nope']) {
+      const failure = await runCli(['flow', 'notes', '--run', 'ghost', '--round', bad]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure?.message).toMatch(/process\.exit\(1\)/)
+      expect(failure?.cli_err).toContain('--round')
+    }
   })
 })
