@@ -508,6 +508,44 @@ describe('the ingest route', () => {
     expect(after.events).toEqual([])
   })
 
+  it.each([
+    { label: 'no body', body: undefined, expected: 3 },
+    { label: 'no seq', body: {}, expected: 3 },
+    { label: 'zero', body: { seq: 0 }, expected: 0 },
+    { label: 'a valid seq', body: { seq: 2 }, expected: 2 },
+    { label: 'a seq above the latest', body: { seq: 99 }, expected: 3 },
+  ])('marks notifications read with $label', async ({ body, expected }) => {
+    for (const title of ['one', 'two', 'three']) appendNotification(valid({ title }))
+
+    const response = await request('POST', `${base}/api/notifications/read`, {
+      headers: { origin: base },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await json(response)).toMatchObject({ read_seq: expected })
+    expect(notificationSummary()).toMatchObject({ read_seq: expected, unread: 3 - expected })
+    if (expected > 0) {
+      expect(JSON.parse(readFileSync(notificationPaths(root).read, 'utf-8')).read_seq).toBe(expected)
+    }
+  })
+
+  it.each(['5', 1.5, -1, null, true, [], {}].map(seq => ({ seq })))('rejects an invalid read seq $seq without changing the watermark', async ({ seq }) => {
+    for (const title of ['one', 'two', 'three']) appendNotification(valid({ title }))
+    markNotificationsRead(1)
+    const before = readFileSync(notificationPaths(root).read, 'utf-8')
+
+    const response = await request('POST', `${base}/api/notifications/read`, {
+      headers: { origin: base },
+      body: JSON.stringify({ seq }),
+    })
+
+    expect.soft(response.status).toBe(400)
+    expect.soft(readFileSync(notificationPaths(root).read, 'utf-8')).toBe(before)
+    expect.soft(notificationSummary()).toMatchObject({ read_seq: 1, unread: 2 })
+    expect(await json(response)).toEqual({ error: 'seq must be a non-negative integer' })
+  })
+
   it('pages the journal with an exclusive `before` cursor', async () => {
     const seqs = ['r1', 'other', 'r2', 'r3'].map(title =>
       appendNotification(valid({ title, run_id: title === 'other' ? 'run-x' : 'run-9' })).event.seq)
