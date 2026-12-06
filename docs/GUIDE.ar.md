@@ -61,6 +61,9 @@ reevesagents add codex:worker
 - **TUI** (`reevesagents`): تطبيق الطرفية الذي يقضي فيه معظم المستخدمين وقتهم. كل شيء فيه قائمة ظاهرة، فمفاتيح الأسهم كل ما تحتاج إليه.
 - **Web UI** (`reevesagents web`): التشغيلات نفسها على صفحة متصفح واحدة، مع إطلالة حية على أي وكيل. وهي لا تجيب إلا على loopback.
 - **CLI** (`reevesagents spawn` و`runs` و`peek` و`open` و`stop`): للبرامج النصية، ولأيام تفضّل فيها أن تكتب الأمر بدل أن تتصفح.
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
 - **tmux**: هنا يعيش الوكلاء فعلًا. ولأن كل واحد منهم CLI حقيقي في لوحته الخاصة، فإن إغلاق TUI أو Web UI لا يقاطع أحدًا.
 - **Agent control** (`reevesagents attach <cli>`): آلية MCP الاختيارية التي تدع وكيلًا واحدًا يقود الباقي. ويتناولها القسم التالي خطوة خطوة.
 

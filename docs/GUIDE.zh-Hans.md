@@ -61,6 +61,9 @@ reevesagents add codex:worker
 - **TUI** (`reevesagents`)：多数人常驻的那个终端应用。所有东西都是菜单，方向键就够用了。
 - **Web UI** (`reevesagents web`)：同一批运行摆在一个浏览器页面上，随时能实时看进任意一个智能体。它永远只应答回环地址。
 - **CLI** (`reevesagents spawn`、`runs`、`peek`、`open`、`stop`)：写脚本时用，也留给你宁愿敲命令也不想开浏览器的那些日子。
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
 - **tmux**：智能体真正住的地方。每个都是自己窗格里的真实 CLI，所以关掉 TUI 或 Web UI，谁都不会被打断。
 - **智能体控制** (`reevesagents attach <cli>`)：按需启用的 MCP，让一个智能体驱动其余的。下一节展开讲。
 

@@ -98,6 +98,9 @@ reevesagents add codex:worker
   где в любого агента можно заглянуть вживую. Отвечает всегда и только на
   петлевом интерфейсе.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): для скриптов
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
   и для тех дней, когда проще напечатать команду, чем ходить по меню.
 - **tmux**: то место, где агенты живут на самом деле. Каждый из них работает
   как реальный CLI в собственной панели, поэтому закрытие TUI или Web UI никого

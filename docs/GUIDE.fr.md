@@ -102,6 +102,9 @@ sur le moment :
   navigateur, avec une vue en direct dans n'importe quel agent. Elle ne répond
   jamais ailleurs qu'en loopback.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`) : pour les
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
   scripts, ou pour les jours où vous préférez taper plutôt que cliquer.
 - **tmux** : là où les agents vivent pour de bon. Comme chacun est une vraie CLI
   dans son propre panneau, fermer la TUI ou la Web UI n'interrompt jamais

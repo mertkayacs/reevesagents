@@ -97,6 +97,9 @@ Du erreichst dieselben Durchläufe über fünf Oberflächen. Nimm die, die gerad
 - **Web UI** (`reevesagents web`): dieselben Durchläufe auf einer Browserseite, mit
   Live-Blick in jeden Agenten. Sie antwortet grundsätzlich nur auf Loopback.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): für Skripte, oder für
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
   die Tage, an denen du lieber tippst als klickst.
 - **tmux**: Hier leben die Agenten wirklich. Weil jeder eine echte CLI im eigenen Pane
   ist, unterbricht das Schließen der TUI oder Web UI niemanden.

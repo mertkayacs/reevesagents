@@ -61,6 +61,9 @@ Aynı run'lara beş ayrı yüzeyden ulaşırsınız. O an hangisi işinize geliy
 - **TUI** (`reevesagents`): çoğu kişinin gününü içinde geçirdiği terminal uygulaması. Her şey görünür bir menü olduğu için ok tuşlarından fazlasına ihtiyacınız olmaz.
 - **Web UI** (`reevesagents web`): aynı run'ların tek bir tarayıcı sayfasına toplanmış hali, üstelik istediğiniz agent'ın içine canlı bakabilirsiniz. Dışarıya hiç açılmaz, yalnızca loopback üzerinden yanıt verir.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): script'ler için, bir de gezinmektense yazmayı tercih ettiğiniz günler için.
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
 - **tmux**: agent'ların asıl yaşadığı yer. Her biri kendi pane'inde gerçek bir CLI olduğundan, TUI'yi ya da Web UI'yi kapatmanız kimsenin işini yarıda kesmez.
 - **Agent Kontrol** (`reevesagents attach <cli>`): bir agent'ın diğerlerini yönetmesini sağlayan opt-in MCP. Bir sonraki bölüm bunu adım adım anlatıyor.
 

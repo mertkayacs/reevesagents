@@ -61,6 +61,9 @@ Agli stessi run arrivi da cinque superfici. Scegli quella che si adatta al momen
 - **TUI** (`reevesagents`): l'app da terminale dove si finisce per vivere. È tutta a menu, quindi ti bastano le frecce.
 - **Web UI** (`reevesagents web`): gli stessi run su una sola pagina del browser, con una vista dal vivo dentro qualsiasi agente. Risponde solo e soltanto su loopback.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): per gli script, o per i giorni in cui preferisci digitare piuttosto che navigare.
+- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
+  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
+  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
 - **tmux**: il posto dove gli agenti vivono davvero. Siccome ognuno è una CLI reale nel suo riquadro, chiudere la TUI o la Web UI non interrompe nessuno.
 - **Agent control** (`reevesagents attach <cli>`): l'MCP opt-in che mette un agente alla guida degli altri. La sezione dopo lo percorre passo passo.
 
