@@ -296,7 +296,7 @@ interface ToolDef {
 const TOOLS: ToolDef[] = [
   {
     name: 'spawn',
-    description: 'Start a CLI agent in its own tmux window and return its agent_id (use it with send_text, send_key, read, kill) and run_id. Omit run_id to add the agent to this MCP session run, created on the first spawn so a chain of spawns stays in one run; pass run_id to add it to an existing run. Call list_providers for valid provider keys. The result leaves out the task text.',
+    description: 'Start a CLI agent in its own tmux window and return its agent_id (use it with send_text, send_key, read, kill) and run_id. Omit run_id to add the agent to this MCP session run, created on the first spawn so a chain of spawns stays in one run; pass run_id to add it to an existing run. Call list_providers for valid provider keys. The result leaves out the task text and the inbox.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -74,7 +74,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
   this does not submit a model prompt.
 - `list_tools`: list the supported tools (Perplexity CLI, Google Colab CLI, Hugging Face
   CLI, Ollama) with purpose, example command, and install and sign-in state.
-- `spawn`: start an agent, either in a new run or an existing run. The result leaves out the task text.
+- `spawn`: start an agent, either in a new run or an existing run. The result leaves out the task text and the inbox.
 - `read`: read recent output from one agent. Pass `if_changed` to skip output you have already
   seen: the first call sends `if_changed: ""` and gets `{ "output": "...", "hash": "<h>" }`; a
   later call sends that hash and gets `{ "unchanged": true, "hash": "<h>" }` while the output is
