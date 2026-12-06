@@ -813,7 +813,11 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   if (method === 'POST' && path === '/api/notifications/read') {
     try {
       const body = await readJsonBody(req)
-      const seq = typeof body.seq === 'number' ? body.seq : undefined
+      const seq = body.seq
+      if (seq !== undefined && (typeof seq !== 'number' || !Number.isInteger(seq) || seq < 0)) {
+        sendJson(res, 400, { error: 'seq must be a non-negative integer' })
+        return
+      }
       sendJson(res, 200, markNotificationsRead(seq))
     } catch (err) {
       sendJson(res, 400, { error: errMessage(err) })
