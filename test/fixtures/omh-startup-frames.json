@@ -1,0 +1,18 @@
+{
+  "source": {
+    "project": "Oh My Hermes",
+    "revision": "0eda3c53f9fb24372cfafdcf5dedd2527e636325",
+    "renderer": "src/tui/frame.py:build_frame; src/tui/session_picker.py:SessionPicker",
+    "note": "Pure renderer snapshots; no live terminal or model. The info line is a fixture value."
+  },
+  "composer": "────────────────────────────────────────────────────────────────────────────────\n❯ Ask Hermes anything\n────────────────────────────────────────────────────────────────────────────────\nOMH · idle",
+  "dirty": "────────────────────────────────────────────────────────────────────────────────\n❯ 사용자가 입력 중입니다\n────────────────────────────────────────────────────────────────────────────────\nOMH · idle",
+  "composer_ansi": "\u001b[32m────────────────────────────────────────────────────────────────────────────────\n\u001b[33m❯ \u001b[0mAsk Hermes anything\n────────────────────────────────────────────────────────────────────────────────\nOMH · idle\u001b[0m",
+  "picker_card": " ──────────────────────────────────────────────────────────────────────────────\n  Resume session (1 of 1)\n  ╭──────────────────────────────────────────────────────────────────────────╮\n  │ ⌕ Search…                                                                │\n  ╰──────────────────────────────────────────────────────────────────────────╯\n\n  ❯ 기존 작업\n    just now · 4 messages\n\n    ↑↓ to move · Enter to switch · Ctrl+R to rename · Ctrl+D to delete\n    Type to search · Esc to cancel\nOMH · idle",
+  "picker_narrow": " Sessions (1)\n ──────────────────────────\n    Today\n❯   기존 작업\n ──────────────────────────\n❯ type to filter\nOMH · idle",
+  "picker_empty": " ──────────────────────────────────────────────────────────────────────────────\n  Resume session (0 of 1)\n  ╭──────────────────────────────────────────────────────────────────────────╮\n  │ ⌕ 없는 대화                                                              │\n  ╰──────────────────────────────────────────────────────────────────────────╯\n\n    no session matches the filter\n\n    ↑↓ to move · Enter to switch · Ctrl+R to rename · Ctrl+D to delete\n    Type to search · Esc to cancel\nOMH · idle",
+  "stale_card": "❯ Ask Hermes anything\n ──────────────────────────────────────────────────────────────────────────────\n  Resume session (1 of 1)\n  ╭──────────────────────────────────────────────────────────────────────────╮\n  │ ⌕ Search…                                                                │\n  ╰──────────────────────────────────────────────────────────────────────────╯\n\n  ❯ 기존 작업\n    just now · 4 messages\n\n    ↑↓ to move · Enter to switch · Ctrl+R to rename · Ctrl+D to delete\n    Type to search · Esc to cancel\nOMH · idle",
+  "stale_narrow": "❯ Ask Hermes anything\n Sessions (1)\n ──────────────────────────\n    Today\n❯   기존 작업\n ──────────────────────────\n❯ type to filter\nOMH · idle",
+  "transcript_fake_ready": "다음은 입력창 문구 예시입니다.\n```text\n❯ Ask Hermes anything\n```\nConnecting to the gateway\nPlease wait\nOMH · idle",
+  "transcript_resume_heading": "Resume session\n이 제목은 대화 본문입니다.\n────────────────────────────────────────────────────────────────────────────────\n❯ Ask Hermes anything\n────────────────────────────────────────────────────────────────────────────────\nOMH · idle"
+}

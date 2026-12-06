@@ -218,13 +218,15 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     helpRequirements: [
       { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
     ],
-    // OMH's empty composer marker, from src/tui/app.py and composer.py.
-    // A stable picker, login screen, or timeout must never receive the task.
+    // OMH's empty composer is between matching rules immediately above the
+    // final info row (src/tui/frame.py). A transcript/scrollback marker alone
+    // is not readiness, nor is a stable picker, login screen, or timeout.
     startup: {
-      readyPattern: /(?:^|\n)\s*❯ Ask Hermes anything\s*(?:\n|$)/i,
+      readyPattern: /(?:^|\n) *(─{3,}) *\n *❯ Ask Hermes anything *\n *\1 *\n[^\n]+$/,
       requireReadyPattern: true,
       preserveLines: true,
-      prompts: [{ pattern: /^\s*(?:Resume(?: a)? session|Filter sessions|No sessions match)\s*$/im, key: 'Escape' }],
+      // Dialog titles may also be ordinary transcript text. Only the framed
+      // empty composer opens this gate; no dialog keys are sent automatically.
     },
     // Model selection and approval policy stay inside OMH. No prompt subcommand,
     // model flag, or permission-bypass flag is part of its terminal launch contract.
