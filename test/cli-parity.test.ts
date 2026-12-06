@@ -731,8 +731,38 @@ describe('cli parity', () => {
     })
 
     it('rejects starting or deleting an unknown preset', async () => {
-      await expect(runCli(['start-preset', 'ghost'])).rejects.toThrow(/process\.exit/)
+      const failure = await runCli(['start-preset', 'ghost', '--json']).then(
+        () => null,
+        (error: Error & { cliOut?: string, cliErr?: string }) => error,
+      )
+      expect(failure?.message).toMatch(/process\.exit/)
+      expect(failure?.cliOut).toBe('')
+      expect(failure?.cliErr).toContain('preset not found: ghost')
       await expect(runCli(['delete-preset', 'ghost', '--yes'])).rejects.toThrow(/preset not found/)
+    })
+
+    it('prints run and agent ids as JSON under start-preset --json', async () => {
+      wireTmux()
+      const { writeRun, writeAgent, readRun, listAgents } = await import('../src/core/runs.js')
+      writeRun(makeRun('pr2'))
+      writeAgent(makeAgent('pr2-root', 'pr2', { role: 'root', nickname: 'lead', provider: 'cc', task: '' }))
+      writeAgent(makeAgent('pr2-w', 'pr2', { role: 'worker', nickname: 'hand', provider: 'codex', task: '' }))
+
+      await runCli(['save-preset', 'pr2', 'json-team'])
+      const { out } = await runCli(['start-preset', 'json-team', '--name', 'from-preset', '--cwd', '/tmp', '--json'])
+      const parsed = JSON.parse(out) as {
+        run: { id: string, name: string }
+        agents: Array<{ id: string, nickname: string, provider: string, role: string }>
+      }
+
+      expect(parsed.run.name).toBe('from-preset')
+      expect(readRun(parsed.run.id).id).toBe(parsed.run.id)
+      const registered = listAgents(parsed.run.id).map(agent => agent.id).sort()
+      expect(parsed.agents.map(agent => agent.id).sort()).toEqual(registered)
+      expect(parsed.agents.map(agent => ({ nickname: agent.nickname, provider: agent.provider, role: agent.role }))).toEqual([
+        { nickname: 'lead', provider: 'cc', role: 'root' },
+        { nickname: 'hand', provider: 'codex', role: 'worker' },
+      ])
     })
   })
 
