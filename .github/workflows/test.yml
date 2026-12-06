@@ -10,8 +10,10 @@ on:
 permissions:
   contents: read
 
+# Superseded runs are cancelled only on fork PRs. Pushes and same-repo PRs (release-please)
+# group by commit, so a burst of merges never cancels runs and mails a "Run cancelled" notice.
 concurrency:
-  group: test-${{ github.workflow }}-${{ github.ref }}
+  group: test-${{ github.workflow }}-${{ github.ref }}-${{ github.event.pull_request.head.repo.fork && 'fork' || github.sha }}
   cancel-in-progress: true
 
 jobs:
