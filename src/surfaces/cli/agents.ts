@@ -13,7 +13,7 @@ import { resolveAgent, resolveRun, requireDestructiveConfirmation } from './help
 // `Number.parseInt` reads the leading digits of `5m` and silently drops the rest, so a
 // script that writes `--timeout 5m` would otherwise get a wrong answer with a clean exit
 // code. Anything that is not a whole number is a usage error and exits 1 before any work.
-function parseIntegerOption(raw: string | undefined, optionName: string, minimum: number): number {
+export function parseIntegerOption(raw: string | undefined, optionName: string, minimum: number): number {
   const value = raw ?? ''
   if (!/^[0-9]+$/.test(value)) {
     console.error(`${optionName} must be a whole number, got "${value}"`)
