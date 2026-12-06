@@ -232,7 +232,7 @@ Use the id in a spawn spec such as `codex:tests`. Aliases like `claude` work the
 
 <sub>agy rejects `--effort` for models that do not support it, and `--model` conflicts with `--effort` for models whose id already encodes an effort level, so set one or the other.</sub>
 
-<sub>Oh My Hermes (`omh`) opens its own interactive TUI. Configure its model and approval policy inside OMH; ReevesAgents does not translate model, auth, effort, or permission selections into unsupported OMH flags. Profile and native resume options can be supplied with the existing extra launch flags (`-p work --resume <session-id>`). OMH is not an MCP attach host here and has no verified busy detector, so guarded automation remains unavailable rather than guessing the state of its screen.</sub>
+<sub>Oh My Hermes (`omh`) opens its own interactive TUI. Configure its model and approval policy inside OMH; ReevesAgents does not translate model, auth, effort, or permission selections into unsupported OMH flags. Profile and native resume options can be supplied with the existing extra launch flags (`-p work --resume <session-id>`). Initial tasks stay queued until OMH's empty composer marker is visible. Choose a session or finish startup dialogs manually; neither a stable screen nor a timeout forces a task into a picker. OMH is not an MCP attach host here and has no verified busy detector, so guarded automation remains unavailable rather than guessing the state of its screen.</sub>
 
 <sub>The binary on your PATH matches the id, except `claude` (cc), `kiro-cli` (kiro), `qodercli` (qoder), `cursor-agent` (cursor) and `acli` (rovo). `reevesagents providers` shows which of them it finds, with their aliases and suggested models.</sub>
 

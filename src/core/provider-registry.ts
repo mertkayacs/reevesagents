@@ -80,6 +80,10 @@ export interface ProviderDef {
   //   waits and the user answers the dialog in the pane.
   startup?: {
     readyPattern?: RegExp
+    // If true, neither stable output nor elapsed time may substitute for the marker.
+    requireReadyPattern?: boolean
+    // Preserve line boundaries for structural composer/dialog markers.
+    preserveLines?: boolean
     prompts?: readonly { pattern: RegExp; key: string; autoWhen?: 'skip' }[]
   }
 }
@@ -214,6 +218,14 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     helpRequirements: [
       { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
     ],
+    // OMH's empty composer marker, from src/tui/app.py and composer.py.
+    // A stable picker, login screen, or timeout must never receive the task.
+    startup: {
+      readyPattern: /(?:^|\n)\s*❯ Ask Hermes anything\s*(?:\n|$)/i,
+      requireReadyPattern: true,
+      preserveLines: true,
+      prompts: [{ pattern: /^\s*(?:Resume(?: a)? session|Filter sessions|No sessions match)\s*$/im, key: 'Escape' }],
+    },
     // Model selection and approval policy stay inside OMH. No prompt subcommand,
     // model flag, or permission-bypass flag is part of its terminal launch contract.
     buildArgs: () => [],

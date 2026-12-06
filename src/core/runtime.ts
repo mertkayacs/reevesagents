@@ -177,14 +177,18 @@ function recentPaneOutput(output: string): string {
 
 // A visible prompt blocks readiness even when the provider's ready marker is also on screen.
 function startupPaneState(output: string, previousOutput: string, gate: StartupGate) {
-  const text = visiblePaneText(output)
+  const text = gate.preserveLines
+    ? stripAnsi(output).replace(/[^\S\n]+/g, ' ').trim()
+    : visiblePaneText(output)
   const prompts = gate.prompts ?? []
   const index = prompts.findIndex(prompt => prompt.pattern.test(text))
   if (index >= 0) {
     const prompt = prompts[index]!
     return { prompt: { index, key: prompt.key, autoWhen: prompt.autoWhen }, ready: false }
   }
-  const ready = gate.readyPattern ? gate.readyPattern.test(text) : paneLooksReady(output, previousOutput)
+  const ready = gate.readyPattern
+    ? gate.readyPattern.test(text)
+    : !gate.requireReadyPattern && paneLooksReady(output, previousOutput)
   return { prompt: undefined, ready }
 }
 
@@ -370,7 +374,9 @@ function sendDelayedStartupInput(
       return false
     }
     consecutivePromptPolls = 0
-    if (state.ready || waitedMs - (promptSeenAtMs ?? 0) >= STARTUP_READY_TIMEOUT_MS) {
+    const timedFallback = !gate.requireReadyPattern
+      && waitedMs - (promptSeenAtMs ?? 0) >= STARTUP_READY_TIMEOUT_MS
+    if (state.ready || timedFallback) {
       sendStartupTask()
       return true
     }

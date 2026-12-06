@@ -254,6 +254,78 @@ describe('startup gate for providers with a blocking dialog (agy)', () => {
   })
 })
 
+describe('OMH startup safety', () => {
+  it('does not mistake transcript discussion for a blocking resume picker', async () => {
+    const screen = 'We can resume a session later.\n❯ Ask Hermes anything'
+    const driver = new ScreenDriver(screen)
+    const { startRun } = await import('../src/core/runtime.js')
+    startRun({
+      name: 'omh ready',
+      working_dir: tmpDir,
+      root: { provider: 'omh', model: '', task: 'review the change' },
+    }, { driver, available })
+    expect(driver.pastedOn).toEqual([screen])
+  })
+
+  it('keeps the initial task queued while the native session picker is visible', async () => {
+    const driver = new ScreenDriver('Resume session\nSearch…\nNo sessions match')
+    const { startRun } = await import('../src/core/runtime.js')
+    const { readAgent } = await import('../src/core/runs.js')
+    const result = startRun({
+      name: 'omh picker',
+      working_dir: tmpDir,
+      root: { provider: 'omh', model: '', task: 'review the change', extra_args: ['-p', 'work', '--resume'] },
+    }, { driver, available })
+    expect(driver.pastedOn).toEqual([])
+    expect(driver.events).not.toContain('key:Enter')
+    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('queued')
+  })
+
+  it('sends once after the user leaves the picker for the empty OMH composer', async () => {
+    const driver = new ScreenDriver('Resume session\nSearch…')
+    driver.onCapture = d => {
+      if (d.captures >= 10) d.screen = '❯ Ask Hermes anything'
+    }
+    const { startRun } = await import('../src/core/runtime.js')
+    startRun({
+      name: 'omh selected', working_dir: tmpDir,
+      root: { provider: 'omh', model: '', task: 'review the change', extra_args: ['--resume'] },
+    }, { driver, available })
+    expect(driver.captures).toBeGreaterThanOrEqual(10)
+    expect(driver.pastedOn).toEqual(['❯ Ask Hermes anything'])
+    expect(driver.events).toEqual(['paste', 'key:Enter'])
+  })
+
+  it('does not force input into an unknown static startup screen after a timeout', async () => {
+    const driver = new ScreenDriver('Connecting to the gateway\nPlease wait')
+    const { startRun } = await import('../src/core/runtime.js')
+    const { readAgent } = await import('../src/core/runs.js')
+    const result = startRun({
+      name: 'omh connecting', working_dir: tmpDir,
+      root: { provider: 'omh', model: '', task: 'review the change' },
+    }, { driver, available })
+    expect(driver.captures).toBeGreaterThan(21)
+    expect(driver.events).toEqual([])
+    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('queued')
+    expect(readDiagnostics(1000).filter(entry => entry.event === 'startup-gate-gave-up')).toHaveLength(1)
+  })
+
+  it('gives the picker priority over an old composer marker even with skip permissions', async () => {
+    const driver = new ScreenDriver('❯ Ask Hermes anything\nResume session\nSearch…')
+    driver.onCapture = d => {
+      if (d.captures >= 30) d.screen = '❯ Ask Hermes anything'
+    }
+    const { startRun } = await import('../src/core/runtime.js')
+    startRun({
+      name: 'omh overlay', working_dir: tmpDir,
+      root: { provider: 'omh', model: '', task: 'review the change', permissions: 'skip' },
+    }, { driver, available })
+    expect(driver.captures).toBeGreaterThanOrEqual(30)
+    expect(driver.pastedOn).toEqual(['❯ Ask Hermes anything'])
+    expect(driver.events).toEqual(['paste', 'key:Enter'])
+  })
+})
+
 describe('generic startup heuristic (non-gated providers)', () => {
   it('still pastes a static pane after the stability check, with no key sent first', async () => {
     const driver = new ScreenDriver('Booting the thing\nplease wait')
