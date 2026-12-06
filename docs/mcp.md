@@ -120,7 +120,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
   next item, and one item with `item_id`.
 - `flow_plan_import`: import or re-import that document into a flow; `dry_run` parses and reports.
 - `flow_step`: run one engine step (the `flow tick` equivalent) — the only flow tool that can send.
-- `flow_control`: pause, resume, stop, queue a block, or drop one the engine never sent, with an explicit `action`.
+- `flow_control`: pause, resume, stop, queue a block, drop one the engine never sent, or release a lost round, with an explicit `action`.
 
 The provider catalog is also available as the `reevesagents://providers` MCP
 resource. The guide is available as `reevesagents://guide`.
@@ -239,7 +239,7 @@ what makes an MCP step, a cron `flow tick` and a manual tick mutually exclusive.
 
 ### `flow_control { run_id, action, file?, markdown?, spec_id?, reason?, confirm? }`
 
-One tool, five explicit actions — no implicit anything:
+One tool, six explicit actions — no implicit anything:
 
 - `pause` parks the flow. A paused flow is never ticked: no git call, no pane capture,
   no send. It also drops an unsettled dispatch claim, so a later resume cannot inherit
@@ -259,10 +259,13 @@ One tool, five explicit actions — no implicit anything:
   dev who is already done with it. A dispatched block cannot be dropped — that send is a
   fact — and the refusal names its code (`not_found`, `already_dispatched`,
   `dispatch_pending`, `flow_closed`).
+- `release_round` frees a round the engine lost on a paused flow (an active plan item with
+  no pending dispatch and no live review) and requires `reason` and `confirm: true`. It
+  answers with the `flow_status` payload plus `released` naming the freed item id.
 
 Every accepted action answers with the `flow_status` payload; a refused one answers the
 reason (`cannot resume a flow in state done (…)`, `stop closes the flow for good; pass
-confirm: true`, …). A `pause`/`stop`/`drop_spec` that arrives while a prompt is being typed waits for
+confirm: true`, …). A `pause`/`stop`/`drop_spec`/`release_round` that arrives while a prompt is being typed waits for
 that dispatch to settle and then applies; if it cannot within 15 seconds it answers
 "a dispatch is in flight — try again in a moment" and changes nothing.
 
