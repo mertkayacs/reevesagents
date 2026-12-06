@@ -109,6 +109,7 @@ export const zhHans = {
     'runStop.deleteBody': '从活动列表移除此已停止运行，并保留一条简单历史记录。',
     'runStop.deleteTitle': '删除已停止运行“{{name}}”？',
     'runStop.deletedToast': '{{name}} 已从活动运行删除。历史已保留。',
+    'runs.unreadCount': '{{count}} 条未读',
     'runStop.noRunBody': '没有选择运行，无法停止。',
     'runStop.noRunTitle': '未选择运行',
     'runStop.stopBody': '停止此运行的 tmux 会话和智能体窗口，然后移到历史。',

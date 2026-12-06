@@ -108,6 +108,7 @@ export const pt = {
     'runStop.deleteBody': 'Remove esta execução parada da lista ativa e mantém um histórico simples.',
     'runStop.deleteTitle': 'Eliminar execução parada "{{name}}"?',
     'runStop.deletedToast': '{{name}} eliminada das execuções ativas. Histórico mantido.',
+    'runs.unreadCount': '{{count}} não lidos',
     'runStop.noRunBody': 'Não é possível parar uma execução porque nenhuma foi escolhida.',
     'runStop.noRunTitle': 'Nenhuma execução escolhida',
     'runStop.stopBody': 'Para a sessão tmux e janelas de agentes desta execução e move-a para o histórico.',

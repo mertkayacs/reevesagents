@@ -2,6 +2,9 @@
 
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { render } from 'ink-testing-library'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { Router } from '../../src/surfaces/tui/router.js'
 import * as runsState from '../../src/core/runs.js'
 
@@ -151,5 +154,64 @@ describe('Runs screen', () => {
     expect(frame).toContain('Runs')
     expect(frame).toContain('Manage active runs')
     unmount()
+  })
+
+  describe('unread notification count', () => {
+    let registry: string
+    let savedRegistry: string | undefined
+
+    beforeEach(() => {
+      registry = mkdtempSync(join(tmpdir(), 'reeves-runs-screen-'))
+      savedRegistry = process.env.REEVES_REGISTRY
+      process.env.REEVES_REGISTRY = registry
+      vi.mocked(runsState.listRuns).mockReturnValue([])
+      vi.mocked(runsState.listAgents).mockReturnValue([])
+    })
+
+    afterEach(() => {
+      if (savedRegistry === undefined) delete process.env.REEVES_REGISTRY
+      else process.env.REEVES_REGISTRY = savedRegistry
+      rmSync(registry, { recursive: true, force: true })
+    })
+
+    function seedJournal(lines: string[]): void {
+      mkdirSync(registry, { recursive: true })
+      writeFileSync(join(registry, 'notifications.jsonl'), lines.join('\n') + '\n', 'utf-8')
+    }
+
+    const event = (seq: number) => JSON.stringify({
+      seq, kind: 'agent.needs_human', run_id: 'r1', agent_id: 'a1', received_at: '2026-01-01T00:00:00.000Z',
+    })
+
+    it('shows the count in the status context when events are unread', () => {
+      seedJournal([event(1), event(2), event(3)])
+
+      const { lastFrame, unmount } = render(<Router initialScreen="Runs" />)
+      const frame = lastFrame() ?? ''
+
+      expect(frame).toContain('3 unread')
+      unmount()
+    })
+
+    it('shows nothing when every event is read', () => {
+      seedJournal([event(1), event(2), event(3)])
+      writeFileSync(join(registry, 'notifications-read.json'), JSON.stringify({ read_seq: 3 }), 'utf-8')
+
+      const { lastFrame, unmount } = render(<Router initialScreen="Runs" />)
+      const frame = lastFrame() ?? ''
+
+      expect(frame).not.toContain('unread')
+      expect(frame).toContain('No runs yet')
+      unmount()
+    })
+
+    it('shows nothing and does not throw when the journal is missing', () => {
+      const { lastFrame, unmount } = render(<Router initialScreen="Runs" />)
+      const frame = lastFrame() ?? ''
+
+      expect(frame).not.toContain('unread')
+      expect(frame).toContain('No runs yet')
+      unmount()
+    })
   })
 })

@@ -108,6 +108,7 @@ export const es = {
     'runStop.deleteBody': 'Quita este run detenido de la lista activa y conserva un historial simple.',
     'runStop.deleteTitle': '¿Eliminar run detenido "{{name}}"?',
     'runStop.deletedToast': '{{name}} eliminado de runs activos. Historial conservado.',
+    'runs.unreadCount': '{{count}} sin leer',
     'runStop.noRunBody': 'No se puede detener un run porque no hay ninguno elegido.',
     'runStop.noRunTitle': 'Ningún run elegido',
     'runStop.stopBody': 'Detiene la sesión tmux y las ventanas de agentes de este run, y lo mueve al historial.',
