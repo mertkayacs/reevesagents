@@ -192,7 +192,9 @@ export function registerAgents(program: Command): void {
         }
         for (const agent of agents) {
           const note = agent.task_note.trim()
-          console.log(`${agent.id.slice(0, 8)}  ${agent.run_id.slice(0, 8)}  ${agent.role.padEnd(6)}  ${agent.task_status.padEnd(7)}  ${providerDisplayName(agent.provider).padEnd(14)}  ${(agent.model || 'default').padEnd(16)}  ${agent.nickname}${note ? `  ${note}` : ''}`)
+          const effort = agent.effort && agent.effort !== 'default' ? `  effort ${agent.effort}` : ''
+          const authMode = agent.auth_mode === 'api-key' ? '  api-key' : ''
+          console.log(`${agent.id.slice(0, 8)}  ${agent.run_id.slice(0, 8)}  ${agent.role.padEnd(6)}  ${agent.task_status.padEnd(7)}  ${providerDisplayName(agent.provider).padEnd(14)}  ${(agent.model || 'default').padEnd(16)}  ${agent.nickname}${effort}${authMode}${note ? `  ${note}` : ''}`)
         }
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err))
