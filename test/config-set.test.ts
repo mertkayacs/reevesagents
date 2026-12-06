@@ -69,12 +69,20 @@ describe('config editing', () => {
   })
 
   it('parseConfigValue coerces numeric strings and validates the key', async () => {
-    const { parseConfigValue } = await import('../src/core/config.js')
+    const { parseConfigValue, setConfigValues, loadConfig } = await import('../src/core/config.js')
     expect(parseConfigValue('max_agents', '15')).toBe(15)
+    expect(parseConfigValue('ready_delay_ms', '0')).toBe(0)
     expect(parseConfigValue('default_permissions', 'skip')).toBe('skip')
     expect(parseConfigValue('language', 'de')).toBe('de')
     expect(parseConfigValue('web_theme', 'light')).toBe('light')
-    expect(() => parseConfigValue('max_agents', 'abc')).toThrow(/must be a number/)
+    expect(() => parseConfigValue('max_agents', 'abc')).toThrow(/max agents must be a number/)
+    setConfigValues({ max_agents: 15, ready_delay_ms: 250 })
+    for (const bad of ['0x10', '1e2', '', ' ', '1.5', '-1']) {
+      expect(() => setConfigValues({ max_agents: parseConfigValue('max_agents', bad) })).toThrow(/max agents/)
+      expect(() => setConfigValues({ ready_delay_ms: parseConfigValue('ready_delay_ms', bad) })).toThrow(/ready delay/)
+    }
+    expect(loadConfig().global.max_agents).toBe(15)
+    expect(loadConfig().global.ready_delay_ms).toBe(250)
     expect(() => parseConfigValue('bogus', '1')).toThrow(/unknown config field/)
   })
 })
