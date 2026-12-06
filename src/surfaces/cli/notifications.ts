@@ -18,6 +18,13 @@ function fail(err: unknown): never {
   process.exit(1)
 }
 
+function parseLimit(raw: string): number {
+  if (!/^[1-9]\d*$/.test(raw)) {
+    throw new Error('`--limit` must be a positive integer')
+  }
+  return Number.parseInt(raw, 10)
+}
+
 function severityTag(severity: string): string {
   return severity === 'error' ? 'ERR ' : severity === 'warn' ? 'WARN' : 'info'
 }
@@ -36,11 +43,11 @@ export function registerNotifications(program: Command): void {
     .option('--json', 'output JSON')
     .action((opts: { run?: string, unread?: boolean, limit?: string, json?: boolean }) => {
       try {
-        const limit = opts.limit ? Number.parseInt(opts.limit, 10) : 20
+        const limit = opts.limit ? parseLimit(opts.limit) : 20
         const result = readNotifications({
           run: opts.run,
           unread: opts.unread === true,
-          limit: Number.isFinite(limit) && limit > 0 ? limit : 20,
+          limit,
         })
         if (opts.json) {
           console.log(JSON.stringify(result, null, 2))
@@ -56,7 +63,8 @@ export function registerNotifications(program: Command): void {
           const unread = event.seq > result.read_seq ? '*' : ' '
           console.log(`${unread} ${String(event.seq).padStart(4)}  ${event.received_at}  ${severityTag(event.severity)}  ${event.kind.padEnd(18)} ${where}${who ? ` / ${who}` : ''}  ${event.title}`)
         }
-        console.log(`\n${result.total} event${result.total === 1 ? '' : 's'} · unread ${result.unread} · latest seq ${result.latest_seq}`)
+        console.log(`
+${result.total} event${result.total === 1 ? '' : 's'} · unread ${result.unread} · latest seq ${result.latest_seq}`)
       } catch (err) {
         fail(err)
       }
