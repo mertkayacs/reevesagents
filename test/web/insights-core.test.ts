@@ -15,7 +15,13 @@ interface InsightsCore {
   pulseRemaining: (_latestTs: string | null, _nowMs: number, _pulseMs: number, _seenAtMs?: number) => number
   filterPlanItems: (_items: unknown[], _filter: string) => { id: string, status: string, spec_path?: string | null }[]
   planWaiting: (_items: unknown[]) => { needsBrief: { id: string }[], blocked: { id: string }[], total: number }
+  mergeLogRows: (_rows: Row[], _incoming: Row[]) => Row[]
+  refreshLogRows: (_rows: Row[], _page: Row[], _limit: number) => Row[]
+  logsPageState: (_loaded: number, _total: number) => { loaded: number, total: number, hasMore: boolean }
 }
+
+interface Row { seq: number, title?: string }
+const rows = (...seqs: number[]): Row[] => seqs.map(seq => ({ seq }))
 
 function loadCore(): InsightsCore {
   const sandbox: { insightsCore?: InsightsCore } = {}
@@ -91,5 +97,31 @@ describe('plan filters', () => {
     expect(waiting.needsBrief.map(item => item.id)).toEqual(['P1.3'])
     expect(waiting.blocked.map(item => item.id)).toEqual(['P1.4'])
     expect(waiting.total).toBe(2)
+  })
+})
+
+describe('Logs paging helpers', () => {
+  it('merges by seq, newest first, without duplicates, preferring the incoming copy', () => {
+    const merged = core.mergeLogRows([{ seq: 5 }, { seq: 4, title: 'old' }], [{ seq: 4, title: 'new' }, { seq: 3 }])
+    expect(merged).toEqual([{ seq: 5 }, { seq: 4, title: 'new' }, { seq: 3 }])
+    expect(core.mergeLogRows([], [])).toEqual([])
+  })
+
+  it('keeps older loaded rows below a full refresh page', () => {
+    // 4 stopped matching inside the page's range and goes; 2 and 1 sit below the page and stay.
+    expect(core.refreshLogRows(rows(5, 4, 3, 2, 1), rows(6, 5, 3), 3).map(row => row.seq)).toEqual([6, 5, 3, 2, 1])
+  })
+
+  it('replaces the list when the refresh page holds every match', () => {
+    // Rows read on another tab (or rotated out) stop matching; a short page is the whole answer.
+    expect(core.refreshLogRows(rows(5, 4, 3), rows(6), 2).map(row => row.seq)).toEqual([6])
+    expect(core.refreshLogRows(rows(5, 4, 3), [], 200)).toEqual([])
+  })
+
+  it('reports more only while fewer rows are loaded than match', () => {
+    expect(core.logsPageState(200, 450)).toEqual({ loaded: 200, total: 450, hasMore: true })
+    expect(core.logsPageState(450, 450).hasMore).toBe(false)
+    expect(core.logsPageState(0, 0).hasMore).toBe(false)
+    expect(core.logsPageState(3, Number.NaN)).toEqual({ loaded: 3, total: 0, hasMore: false })
   })
 })

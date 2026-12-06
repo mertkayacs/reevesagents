@@ -57,8 +57,10 @@ import {
   resolveRepositoryPath,
 } from '../../core/plan.js'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { shortHomePath } from '../../utils/paths.js'
 import { redactSecrets } from '../../core/redact.js'
+import { compactText } from '../../core/compact-text.js'
 import { detectHostProvider } from './host.js'
 import {
   archiveAndRemoveRun,
@@ -90,7 +92,7 @@ import {
   type ApprovalRisk,
   type ApprovalStatus,
 } from '../../core/approvals.js'
-import type { AuthMode, Effort, Permissions, Provider } from '../../core/types.js'
+import type { AuthMode, Effort, Permissions, Preset, PresetSlot, Provider } from '../../core/types.js'
 import { REEVESAGENTS_VERSION } from '../../version.js'
 
 // Read-only at module load: which host CLI launched us, if any. Used to make the
@@ -222,6 +224,14 @@ async function loadProviderCatalog() {
 function slimAgent<T extends { task?: unknown; inbox?: unknown }>(agent: T): Omit<T, 'task' | 'inbox'> {
   const { task: _task, inbox: _inbox, ...rest } = agent
   return rest
+}
+
+// Slot prompts can be long, and list_presets callers usually only need a name for
+// start_preset, so list_presets leaves them out unless the caller passes verbose.
+type SlimPresetSlot = Omit<PresetSlot, 'initial_prompt'>
+function slimPresetSlot({ initial_prompt: _initialPrompt, ...rest }: PresetSlot): SlimPresetSlot { return rest }
+function slimPreset(preset: Preset): Omit<Preset, 'root' | 'workers'> & { root: SlimPresetSlot; workers: SlimPresetSlot[] } {
+  return { ...preset, root: slimPresetSlot(preset.root), workers: preset.workers.map(slimPresetSlot) }
 }
 
 function spawnHandler(a: Record<string, unknown>): ToolResult {
@@ -373,12 +383,14 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
     inputSchema: {
       type: 'object',
       properties: {
         agent_id: { type: 'string' },
         lines: { type: 'number', description: 'How many lines, default 20.' },
+        if_changed: { type: 'string', description: 'The hash from the last read, or "" for the first. Answers { unchanged: true, hash } when the output still has that hash, otherwise { output, hash }.' },
+        compact: { type: 'boolean', description: 'Drop border-only lines and collapse repeated blank lines.' },
       },
       required: ['agent_id'],
     },
@@ -387,7 +399,13 @@ const TOOLS: ToolDef[] = [
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
       const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
-      return ok(peekAgent(String(a.agent_id), lines))
+      const text = peekAgent(String(a.agent_id), lines)
+      // compact shapes the text first, so the hash describes exactly what a caller
+      // gets back: a hash of the uncompacted text would never match the next call.
+      const output = a.compact === true ? compactText(text) : text
+      if (typeof a.if_changed !== 'string') return ok(output)
+      const hash = createHash('sha1').update(output).digest('hex').slice(0, 12)
+      return ok(hash === a.if_changed ? { unchanged: true, hash } : { output, hash })
     },
   },
   {
@@ -607,13 +625,16 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_presets',
-    description: 'List saved run presets: reusable agent-team templates, each with a root agent and workers. Launch a whole team at once by passing a preset name to start_preset.',
-    inputSchema: { type: 'object', properties: {} },
-    handler: () => ok(listPresets()),
+    description: 'List saved run presets: reusable agent-team templates, each with a root agent and workers. Launch a whole team at once by passing a preset name to start_preset. Slot initial_prompt text is left out unless verbose is true.',
+    inputSchema: { type: 'object', properties: { verbose: { type: 'boolean', description: 'Include each slot\'s initial_prompt. Default false.' } } },
+    handler: (a) => {
+      const presets = listPresets()
+      return ok(a.verbose === true ? presets : presets.map(slimPreset))
+    },
   },
   {
     name: 'save_preset',
-    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it. Note: a captured agent\'s auth_mode and effort are not stored (they default).',
+    description: 'Save a live run\'s agent line-up as a reusable preset under a name, so the same team can be relaunched later with start_preset. Pass a run_id from list. Re-saving the same name updates it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -673,11 +694,15 @@ const TOOLS: ToolDef[] = [
     description: 'Attach the reevesagents MCP to one host CLI by its key (from list_hosts), or to every installed host when key is omitted. After attaching, that CLI can drive agents through these same tools.',
     inputSchema: {
       type: 'object',
-      properties: { key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' } },
+      properties: {
+        key: { type: 'string', description: 'Host key from list_hosts, e.g. cc or codex. Omit to attach all installed hosts.' },
+        tools: { type: 'string', enum: ['core', 'full'], description: 'Tool set the attached server advertises. Defaults to full. To switch an attached host, detach it first.' },
+      },
     },
     handler: (a) => {
       const key = asString(a.key).trim()
-      return ok(key ? [attach(key)] : attachAll())
+      const tools = resolveToolSet(asString(a.tools))
+      return ok(key ? [attach(key, false, tools)] : attachAll(false, tools))
     },
   },
   {
@@ -713,6 +738,7 @@ const TOOLS: ToolDef[] = [
         repo: { type: 'string', description: 'Project directory the flow watches; defaults to the run working directory.' },
         max_rounds: { type: 'number', description: 'Fix rounds the flow may spend before it escalates (default 6).' },
         review_timeout_sec: { type: 'number', description: 'Seconds a requested review may stay unanswered before it escalates (default 900).' },
+        review_prompt_template: { type: 'string', description: 'Review instructions for this flow, rendered in front of the fixed review prompt; must contain {{HEAD}} and {{COMMITS}}. Status answers summarise it, never echo it.' },
         dev_timeout_sec: { type: 'number', description: 'Seconds an idle dev may hold a plan item before a retry (default 900).' },
         dev_stall_max_attempts: { type: 'number', description: 'Re-nudges before an idle plan item escalates (default 2).' },
         replace: { type: 'boolean', description: 'Start over on a run whose flow is closed (escalated or done). An active flow is never replaced.' },
@@ -727,6 +753,8 @@ const TOOLS: ToolDef[] = [
         repo: asString(a.repo) || undefined,
         max_rounds: asPositiveNumber(a.max_rounds),
         review_timeout_sec: asPositiveNumber(a.review_timeout_sec),
+        // Passed as given, so an empty or non-string value is refused by the same validator as on the CLI.
+        review_prompt_template: a.review_prompt_template == null ? undefined : asString(a.review_prompt_template),
         dev_timeout_sec: asPositiveNumber(a.dev_timeout_sec),
         dev_stall_max_attempts: asPositiveNumber(a.dev_stall_max_attempts),
         replace: a.replace === true,

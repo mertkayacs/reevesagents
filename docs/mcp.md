@@ -34,7 +34,14 @@ advertise just those:
 
 ```sh
 reevesagents mcp --tools core
+reevesagents attach cc --tools core
 ```
+
+The first starts the server directly. The second saves the choice in the host's
+registered launch command; leave out `cc` to apply it to every installed host.
+To switch a host that is already attached, add `--force`
+(`reevesagents attach cc --tools full --force`). The `attach_host` tool and the
+Web UI's Agent control dialog expose the same `full` / `core` choice.
 
 Set `REEVES_MCP_TOOLS=core` instead when the host launches the server itself and
 you cannot pass arguments. The core set is `list_providers`, `spawn`, `read`,
@@ -89,8 +96,8 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `list_approvals`: list approval requests.
 - `get_config`: read global ReevesAgents settings.
 - `set_config`: update global ReevesAgents settings.
-- `list_presets`: list saved run presets.
-- `save_preset`: save a live run as a preset.
+- `list_presets`: list saved run presets. Slot `initial_prompt` text is left out unless `verbose` is true.
+- `save_preset`: save a live run as a preset (including each agent's auth mode and effort).
 - `start_preset`: launch a saved preset.
 - `delete_preset`: delete a saved preset.
 - `list_hosts`: list host CLIs that can load the MCP.
@@ -119,7 +126,7 @@ A flow attaches the dev -> review -> fix pipeline to one run: the dev commits, a
 reviewer answers with a verdict, the engine sends the findings back or queues the
 next block.
 
-### `flow_start { run_id, dev, review, repo?, max_rounds?, review_timeout_sec?, replace? }`
+### `flow_start { run_id, dev, review, repo?, max_rounds?, review_timeout_sec?, review_prompt_template?, replace? }`
 
 Attaches a pipeline to a run that already exists. This is the only way to create a
 flow: `flow_status` and `flow_add_spec` both need a flow file, and neither of them
@@ -134,6 +141,13 @@ creates one.
   one does not review the work that is already there.
 - One flow per run: an active flow is refused, and `replace: true` restarts only a
   closed one (`escalated` or `done`).
+- `review_prompt_template`: repository-specific review instructions, the same
+  contract as `flow start --review-prompt-template`. It must contain `{{HEAD}}` (the
+  commit under review) and `{{COMMITS}}` (`<head>^..<head>`); a template without both
+  is refused before any file is written. It is rendered once in front of the fixed
+  review prompt, so the verdict, evidence and notes-file instructions always follow.
+  Status answers carry only `review_prompt_template: { length, has_head, has_commits }`
+  (or `null`), never the text.
 - Writes one file and sends nothing. Nothing in this server ticks a flow.
 
 ### `flow_status { run_id }`

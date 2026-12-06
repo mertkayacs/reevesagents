@@ -203,6 +203,13 @@
       </div>
 
       <div id="mcp-host-list" class="mcp-host-list" aria-label="MCP host CLIs"></div>
+      <div class="field">
+        <label for="mcp-tools" id="mcp-tools-label">Tool set</label>
+        <select id="mcp-tools" class="select">
+          <option value="full" selected>Full (all tools)</option>
+          <option value="core">Core (8 tools)</option>
+        </select>
+      </div>
       <div id="mcp-empty" class="mcp-empty" hidden>No MCP-capable CLI was found on this machine.</div>
       <div id="mcp-error" class="dialog-error" hidden></div>
       <div id="mcp-notice" class="dialog-notice" hidden></div>
@@ -302,6 +309,10 @@
         </div>
         <div id="logs-announcer" class="visually-hidden" aria-live="polite"></div>
         <div id="logs-list" class="logs-list" role="list" aria-label="notifications"></div>
+        <div class="logs-paging">
+          <span id="logs-count" class="logs-count" role="status" hidden></span>
+          <button type="button" id="logs-older" class="btn" hidden>Load older</button>
+        </div>
         <div id="logs-empty" class="logs-empty" hidden>
           <div class="empty-title">No notifications yet</div>
           <div class="empty-body">Runs, approvals and flow events appear here as they happen.</div>

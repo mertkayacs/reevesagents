@@ -75,7 +75,7 @@ Temel özellik bu ve siz açana kadar kapalı durur.
 
 Somut bir örnek: Claude Code'a bağlanın ve yeniden başlatın. Artık tek bir Claude Code oturumunun içinden bir issue'ya Codex agent'ı, bir başkasına ikinci bir Claude Code agent'ı çıkarabilir, sonra ikisini birden izleyip yönlendirebilirsiniz.
 
-- Bunu bugün barındırabilen CLI'ler: claude, codex, kimi, qwen, opencode, hermes, agy. OpenCode elle bağlanır, çünkü kendi ekleme adımı etkileşimlidir.
+- Bunu bugün barındırabilen CLI'ler: claude, codex, kimi, qwen, opencode, hermes, agy. OpenCode da aynı şekilde, `reevesagents attach opencode` veya yalın `reevesagents attach` ile bağlanır.
 - Worker'lar bu araçları varsayılan olarak almaz, dolayısıyla bir worker kendi başına yeni agent açamaz. Bir worker'ın kendi alt agent'larını yönetmesini istiyorsanız MCP'yi o worker'ın CLI'sine de bağlayın.
 - Sonradan bağlantıyı kesmek için: `reevesagents detach cc`.
 

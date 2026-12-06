@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createFlowState } from '../src/core/flow.js'
 import type { FlowDecision, FlowObservations } from '../src/core/flow.js'
-import { readFlow, saveFlow } from '../src/core/flow-store.js'
+import { flowExists, readFlow, saveFlow } from '../src/core/flow-store.js'
 import { listFlowIncidents, reconcileFlowIncidents } from '../src/core/flow-incidents.js'
 import { writeAgent, writeRun } from '../src/core/runs.js'
 import { shortHomePath } from '../src/utils/paths.js'
@@ -319,6 +319,34 @@ describe('flow_start', () => {
     const foreign = await call('flow_start', { run_id: 'run-start-2', dev: 'dev', review: `${RUN}-rev` })
     expect(foreign.isError).toBe(true)
     expect(payload(foreign).error).toContain(`no review agent ${RUN}-rev in run run-start-2`)
+  })
+
+  it('takes the same review prompt template contract as the CLI and answers only its summary', async () => {
+    seedRun()
+    const template = 'Private: check {{HEAD}} for the billing rules; read {{COMMITS}}.'
+
+    const started = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review', review_prompt_template: template })
+    expect(started.isError).toBeUndefined()
+    expect(payload(started).review_prompt_template).toEqual({ length: 64, has_head: true, has_commits: true })
+    expect(JSON.stringify(started)).not.toContain('billing rules')
+    expect(readFlow(RUN, { root: registry }).review_prompt_template).toBe(template)
+
+    const status = await call('flow_status', { run_id: RUN })
+    expect(payload(status).review_prompt_template).toEqual({ length: 64, has_head: true, has_commits: true })
+    expect(JSON.stringify(status)).not.toContain('billing rules')
+  })
+
+  it('refuses a template without both tokens before any flow file is written', async () => {
+    seedRun()
+    const missing = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review', review_prompt_template: 'check {{HEAD}}' })
+    expect(missing.isError).toBe(true)
+    expect(payload(missing).error).toContain('the review prompt template must contain {{COMMITS}}')
+    const empty = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review', review_prompt_template: '' })
+    expect(payload(empty).error).toContain('the review prompt template is empty')
+    expect(flowExists(RUN, { root: registry })).toBe(false)
+
+    const plain = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review' })
+    expect(payload(plain).review_prompt_template).toBeNull()
   })
 
   it('rejects empty arguments through the handler, not through the unknown-tool path', async () => {

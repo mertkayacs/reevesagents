@@ -48,7 +48,7 @@ reevesagents spawn cc:lead cc:review codex:api codex:tests kimi:docs \
 
 ## 提供方 id 和别名
 
-运行 `reevesagents providers`（加 `--json` 得到机器可读列表）。spawn spec 里的提供方可以用任意别名。
+运行 `reevesagents providers`（它会打印每个提供方的别名；加 `--json` 得到机器可读列表）。spawn spec 里的提供方可以用任意别名。
 
 | id         | 提供方                | 常见别名                                           |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -85,6 +85,7 @@ reevesagents spawn cc:lead cc:review codex:api codex:tests kimi:docs \
 reevesagents runs                      # 列出活跃运行（脚本可加 --json）
 reevesagents agents <run-id>           # 列出一个运行中的智能体
 reevesagents peek <agent-id> -n 40     # 某个智能体的最近输出
+reevesagents wait <agent-id> --timeout 300  # 阻塞直到空闲，然后打印尾部
 reevesagents send <agent-id> "do X"    # 在智能体提示符处粘贴文本
 reevesagents key <agent-id> enter      # 提交（send 本身不提交）
 reevesagents interrupt <agent-id>      # 向该智能体发送 ctrl-c

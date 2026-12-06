@@ -60,6 +60,11 @@ async function runCli(args: string[]): Promise<RunArgs> {
   try {
     await program.parseAsync(args, { from: 'user' })
     return { out: out.join('\n'), err: err.join('\n') }
+  } catch (error) {
+    // Keep what the command printed before it exited: option-parsing rejections are
+    // asserted on the error text as well as the exit code.
+    if (error instanceof Error) Object.assign(error, { cliOut: out.join('\n'), cliErr: err.join('\n') })
+    throw error
   } finally {
     logSpy.mockRestore()
     errSpy.mockRestore()
@@ -178,6 +183,16 @@ function wireTmuxWithMissing(missingBins: string[]): void {
 
 describe('cli parity', () => {
   describe('spawn options', () => {
+    it('describes the provider checks in spawn help', async () => {
+      const program = await loadCli()
+      const spawn = program.commands.find(command => command.name() === 'spawn')!
+      let help = ''
+      spawn.configureOutput({ writeOut: text => { help += text } })
+      spawn.outputHelp()
+      expect(help).toContain('installed and CLI-compatible')
+      expect(help).not.toMatch(/installed and logged in/i)
+    })
+
     it('spawns into an existing run with --run and applies --skip permissions', async () => {
       wireTmux()
       const { writeRun, writeAgent, listAgents } = await import('../src/core/runs.js')
@@ -402,11 +417,27 @@ describe('cli parity', () => {
     it('lists providers with availability as JSON', async () => {
       execFileSync.mockImplementation(() => { throw new Error('which: not found') })
       const { out } = await runCli(['providers', '--json'])
-      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string }>
+      const providers = JSON.parse(out) as Array<{ id: string; name: string; available: boolean; color: string; aliases: string[] }>
       const cc = providers.find(p => p.id === 'cc')!
       expect(cc.name).toBe('Claude Code')
       expect(cc.available).toBe(false)
       expect(cc.color).toMatch(/^#/)
+      for (const p of providers) {
+        expect(p.aliases.length).toBeGreaterThan(0)
+        expect(p.aliases).toContain(p.id)
+      }
+      expect(cc.aliases).toContain('claude')
+    })
+
+    it('lists aliases that differ from the id in text output', async () => {
+      execFileSync.mockImplementation(() => { throw new Error('which: not found') })
+      const { out } = await runCli(['providers'])
+      const ccLine = out.match(/^\S+\s+cc\s.*$/m)![0]
+      expect(ccLine).toMatch(/\(aliases: .*\bclaude\b/)
+      expect(ccLine).not.toContain('aliases: cc')
+      // hermes only has its own id as an alias, so no alias suffix is printed.
+      const hermesLine = out.match(/^\S+\s+hermes\s.*$/m)![0]
+      expect(hermesLine).not.toContain('aliases:')
     })
   })
 
@@ -569,6 +600,28 @@ describe('cli parity', () => {
       expect(out).toMatch(/ok\s+cc/)
     })
 
+    it.each([
+      { args: ['attach', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'core'], tail: ['mcp', '--tools', 'core'] },
+      { args: ['attach', 'cc', '--force', '--tools', 'full'], tail: ['mcp'] },
+    ])('$args registers the requested tool set', async ({ args, tail }) => {
+      execFileSync.mockImplementation((file: string, argv: string[]) => {
+        if ((file === 'which' || file === 'where') && argv[0] === 'claude') return Buffer.from('/usr/bin/claude\n')
+        if (file === 'claude') return ''
+        throw new Error(`absent: ${file}`)
+      })
+
+      await runCli(args)
+      const added = execFileSync.mock.calls.find(c => c[0] === 'claude' && c[1]?.[1] === 'add')?.[1] as string[]
+      expect(added.slice(-tail.length)).toEqual(tail)
+    })
+
+    it('attach rejects an unknown tool set', async () => {
+      await expect(runCli(['attach', 'cc', '--tools', 'bogus'])).rejects.toThrow()
+      expect(execFileSync.mock.calls.some(c => c[1]?.[1] === 'add')).toBe(false)
+    })
+
     it('detach removes one host', async () => {
       execFileSync.mockImplementation((file: string, args: string[]) => {
         if ((file === 'which' || file === 'where') && args[0] === 'claude') return Buffer.from('/usr/bin/claude\n')
@@ -628,6 +681,7 @@ describe('cli parity', () => {
       expect(cc.models.length).toBeGreaterThan(0)
 
       const { out: text } = await runCli(['providers', '--models'])
+      expect(text).toContain('(aliases:')
       expect(text.split('\n').some(line => line.startsWith('      '))).toBe(true)
     })
   })
@@ -707,5 +761,58 @@ describe('cli parity', () => {
         delete process.env.REEVES_HOME
       }
     })
+  })
+})
+
+// `wait --timeout` / `wait --lines` / `peek -n` must accept only complete base-10 integers.
+// `Number.parseInt` used to read the leading digits of `5m` and silently drop the rest, so a
+// script that wrote `--timeout 5m` waited five seconds and exited with a clean-looking code.
+describe('wait and peek option parsing', () => {
+  interface RejectedWithCli { cliErr: string }
+  const captures = (): number => execFileSync.mock.calls.filter(call =>
+    (call as [string, string[]])[0] === 'tmux' && (call as [string, string[]])[1]?.[0] === 'capture-pane').length
+
+  async function expectParseError(args: string[], message: string): Promise<void> {
+    const before = captures()
+    let caught: Error | null = null
+    try {
+      await runCli(args)
+    } catch (error) {
+      caught = error as Error
+    }
+    expect(caught, `expected ${args.join(' ')} to reject`).not.toBeNull()
+    expect(caught!.message).toContain('process.exit(1)')
+    expect((caught as unknown as RejectedWithCli).cliErr).toContain(message)
+    expect(captures()).toBe(before)   // rejected before any pane work started
+  }
+
+  it('accepts whole numbers and keeps the defaults when the options are omitted', async () => {
+    wireTmux()
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    writeRun(makeRun('rr'))
+    writeAgent(makeAgent('rr-root', 'rr', { role: 'root', id: 'rr-root' }))
+
+    const { out: peeked } = await runCli(['peek', 'rr-root', '-n', '5'])
+    expect(peeked).toContain('ready')
+
+    // A valid timeout parses through: the unknown agent exits with the documented `gone`
+    // code, not with the option-parsing code.
+    await expect(runCli(['wait', 'ghost', '--timeout', '30'])).rejects.toThrow(/process\.exit\(3\)/)
+  })
+
+  it('rejects partial numbers, fractions, negatives and junk for wait --timeout', async () => {
+    await expectParseError(['wait', 'ghost', '--timeout', '5m'], '--timeout must be a whole number, got "5m"')
+    await expectParseError(['wait', 'ghost', '--timeout', '300s'], '--timeout must be a whole number, got "300s"')
+    await expectParseError(['wait', 'ghost', '--timeout', '1.5'], '--timeout must be a whole number, got "1.5"')
+    await expectParseError(['wait', 'ghost', '--timeout', '-1'], '--timeout must be a whole number, got "-1"')
+    await expectParseError(['wait', 'ghost', '--timeout', 'nope'], '--timeout must be a whole number, got "nope"')
+  })
+
+  it('rejects partial numbers, zero and junk for --lines and peek -n', async () => {
+    await expectParseError(['wait', 'ghost', '--lines', '5m'], '--lines must be a whole number, got "5m"')
+    await expectParseError(['wait', 'ghost', '--lines', '0'], '--lines must be at least 1, got "0"')
+    await expectParseError(['peek', 'ghost', '-n', '1.5'], '--lines must be a whole number, got "1.5"')
+    await expectParseError(['peek', 'ghost', '-n', '-1'], '--lines must be a whole number, got "-1"')
+    await expectParseError(['peek', 'ghost', '-n', 'nope'], '--lines must be a whole number, got "nope"')
   })
 })

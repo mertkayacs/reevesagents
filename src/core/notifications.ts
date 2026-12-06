@@ -302,6 +302,8 @@ export interface ReadOptions {
   limit?: number
   run?: string
   since?: number
+  /** Exclusive upper cursor: only events with `seq < before`, for walking backward page by page. */
+  before?: number
   unread?: boolean
   root?: string
 }
@@ -311,6 +313,9 @@ export interface ReadResult {
   read_seq: number
   latest_seq: number
   total: number
+  // Unread events in the whole filtered result, before the page limit is applied. `events` holds a page, so
+  // counting its unread rows understates the journal whenever a limit is in play.
+  unread: number
 }
 
 export function readNotifications(options: ReadOptions = {}): ReadResult {
@@ -324,9 +329,14 @@ export function readNotifications(options: ReadOptions = {}): ReadResult {
     return true
   })
   const limit = options.limit && options.limit > 0 ? Math.min(options.limit, NOTIFICATION_LIMITS.max_events) : 200
+  // `before` pages the result, it does not filter it: `total` stays the count of every matching event, so a client
+  // walking backward can show `N of M` and knows when it has reached the oldest one.
+  const page = options.before === undefined ? filtered : filtered.filter(event => event.seq < options.before!)
   // Newest first: the dialog opens on what just happened.
-  const events_ = filtered.slice(-limit).reverse()
-  return { events: events_, read_seq: readSeq, latest_seq: latest, total: filtered.length }
+  const events_ = page.slice(-limit).reverse()
+  // Counted on `filtered`, before the slice: a page of events must not shrink the journal's unread total.
+  const unread = filtered.filter(event => event.seq > readSeq).length
+  return { events: events_, read_seq: readSeq, latest_seq: latest, total: filtered.length, unread }
 }
 
 // Every well-formed line, oldest first. A partial tail is skipped by construction: a line without a numeric

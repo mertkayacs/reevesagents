@@ -259,7 +259,8 @@ Example: a Claude Code lead with two Codex and one Kimi worker
     --name "feature x" --prompt "Build feature X. Lead coordinates; each worker takes a slice."
 
 Run "reevesagents doctor" first: it reports tmux, Node, and which provider
-CLIs are installed and logged in, so a spawn does not fail on a missing CLI.`)
+CLIs are installed and CLI-compatible. Use "reevesagents peek <agent-id>"
+to see whether a provider is waiting for sign-in.`)
 }
 
 export function registerAdd(program: Command): void {

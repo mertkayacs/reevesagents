@@ -508,6 +508,32 @@ describe('agent control (mcp hosts)', () => {
     expect(res.status).toBe(400)
     expect(JSON.parse(res.body).error).toMatch(/host key is required/i)
   })
+
+  it('validates and forwards the tools option on attach and attach-all', async () => {
+    installFakeRuntimeBins()
+    const handle = await start()
+
+    for (const bad of ['bogus', 123, null]) {
+      const a = await post(handle.port, '/api/mcp-hosts/attach', { key: 'cc', tools: bad })
+      expect(a.status).toBe(400)
+      expect(JSON.parse(a.body).error).toMatch(/tools must be/i)
+
+      const all = await post(handle.port, '/api/mcp-hosts/attach-all', { tools: bad })
+      expect(all.status).toBe(400)
+      expect(JSON.parse(all.body).error).toMatch(/tools must be/i)
+    }
+
+    const coreRes = await post(handle.port, '/api/mcp-hosts/attach', { key: 'cc', tools: 'core' })
+    expect(coreRes.status).toBe(200)
+    expect((JSON.parse(coreRes.body) as { result: { ok: boolean } }).result.ok).toBe(true)
+
+    const fullRes = await post(handle.port, '/api/mcp-hosts/attach', { key: 'cc', tools: 'full' })
+    expect(fullRes.status).toBe(200)
+    expect((JSON.parse(fullRes.body) as { result: { ok: boolean } }).result.ok).toBe(true)
+
+    const allCore = await post(handle.port, '/api/mcp-hosts/attach-all', { tools: 'core' })
+    expect(allCore.status).toBe(200)
+  })
 })
 
 describe('approvals', () => {

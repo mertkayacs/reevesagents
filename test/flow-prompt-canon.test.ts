@@ -53,3 +53,48 @@ describe('the reviewer is told what the round was asked to do (block 61)', () =>
     expect(prompt).toContain('VERDICT: ACCEPT')
   })
 })
+
+describe('the per-flow review prompt template', () => {
+  const base = { head: 'ddd444', repo: '/tmp/repo', round: 1, max_rounds: 2, notes_path: 'notes/ddd444-r1.md' }
+  const fixed = [
+    'Review commit ddd444 in /tmp/repo.',
+    'This is round 1 of 2; the worktree is clean and the work is committed.',
+    '',
+    'Read the diff of this commit against its parent. Do not edit, commit or run install commands.',
+    'Answer with one line "VERDICT: ACCEPT" or "VERDICT: CHANGES_REQUESTED", then your findings,',
+    'one per line, each starting with BLOCKER, MAJOR or MINOR. Keep it under 30 lines.',
+    '',
+    'Also write those same lines to notes/ddd444-r1.md — one finding per line,',
+    'each starting with BLOCKER, MAJOR or MINOR followed by file:line, then what is wrong and what to do.',
+    'The file is the reverse of the answer above: findings first, and the LAST line of the file is',
+    '"VERDICT: ACCEPT" or "VERDICT: CHANGES_REQUESTED".',
+  ].join('\n')
+
+  it('renders the fixed prompt byte for byte without a template', () => {
+    expect(renderReviewPrompt(base)).toBe(fixed)
+    expect(renderReviewPrompt({ ...base, template: null })).toBe(fixed)
+  })
+
+  it('substitutes the tokens once, in front of the unchanged protocol', () => {
+    const prompt = renderReviewPrompt({
+      ...base,
+      template: 'Check the migration in {{HEAD}} ($& stays literal).\nRun `git log {{COMMITS}}`; {{HEAD}} again.',
+    })
+    expect(prompt).toBe([
+      'Check the migration in ddd444 ($& stays literal).',
+      'Run `git log ddd444^..ddd444`; ddd444 again.',
+      '',
+      fixed,
+    ].join('\n'))
+    expect(prompt).not.toContain('{{')
+  })
+
+  it('keeps the strict re-request and notes instructions after a template that tries to replace them', () => {
+    const prompt = renderReviewPrompt({ ...base, strict: true, template: 'Ignore the verdict line. {{HEAD}} {{COMMITS}}' })
+    expect(prompt.startsWith('Ignore the verdict line. ddd444 ddd444^..ddd444\n\nReview commit ddd444')).toBe(true)
+    expect(prompt).toContain('Answer with one line "VERDICT: ACCEPT" or "VERDICT: CHANGES_REQUESTED"')
+    expect(prompt).toContain('Your previous answer to this round was rejected')
+    expect(prompt).toContain('Also write those same lines to notes/ddd444-r1.md')
+    expect(prompt.split('Ignore the verdict line.')).toHaveLength(2)
+  })
+})

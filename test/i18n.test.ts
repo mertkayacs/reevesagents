@@ -87,7 +87,7 @@ const INSIGHTS_KEYS = [
   'web.planRounds', 'web.planNotes', 'web.planBrief', 'web.planStatus_pending', 'web.planStatus_needs_brief',
   'web.planStatus_queued', 'web.planStatus_in_work', 'web.planStatus_reviewing', 'web.planStatus_done',
   'web.planStatus_blocked_owner', 'web.planStatus_skipped', 'web.planStatus_missing', 'web.planMissingSince',
-  'web.ticksNow', 'web.ticksNext', 'web.ticksNone', 'web.ticksWaiting',
+  'web.ticksNow', 'web.ticksNext', 'web.ticksNone', 'web.ticksWaiting', 'web.logsCount', 'web.logsLoadOlder',
 ]
 
 describe('insights dialog key parity', () => {
@@ -165,6 +165,7 @@ const WORK_KEYS = [
   'flow.work.holder_dev', 'flow.work.holder_reviewer',
   'web.planSpecOrigin', 'web.planGated', 'web.planDerivedCaption', 'web.planDispatchUnknown',
   'web.planStatus_dispatching', 'web.planStatus_handed_over',
+  'web.mcpToolsLabel', 'web.mcpToolsFull', 'web.mcpToolsCore',
 ]
 
 describe('work-items key parity', () => {

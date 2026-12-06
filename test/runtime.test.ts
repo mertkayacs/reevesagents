@@ -152,6 +152,40 @@ describe('agent-run runtime', () => {
     expect(driver.calls.filter(call => call.args[0] === 'new-window')).toHaveLength(2)
   })
 
+  it('persists the requested auth_mode and effort on the agent record', async () => {
+    const driver = new FakeDriver()
+    const { startRun, spawnWorker } = await import('../src/core/runtime.js')
+    const { listAgents } = await import('../src/core/runs.js')
+
+    const result = startRun({
+      name: 'knobs',
+      working_dir: '/tmp',
+      root: { provider: 'cc', model: '', task: 'lead', nickname: 'lead', auth_mode: 'api-key', effort: 'high' },
+      workers: [{ provider: 'codex', model: '', task: 'help', nickname: 'hand' }],
+    }, { driver, available })
+
+    expect(listAgents(result.run.id).map(agent => [agent.auth_mode, agent.effort])).toEqual([
+      ['api-key', 'high'],
+      ['default', 'default'],
+    ])
+    const launchCommands = driver.calls
+      .filter(call => call.args[0] === 'new-window')
+      .map(call => call.args.at(-1) ?? '')
+    expect(launchCommands[0]).toContain('--bare')
+    expect(launchCommands[0]).toContain("'--effort' 'high'")
+
+    const worker = spawnWorker({
+      run_id: result.run.id,
+      provider: 'cc',
+      model: '',
+      task: 'max effort',
+      nickname: 'maxer',
+      effort: 'max',
+    }, { driver, available })
+    expect(worker.effort).toBe('max')
+    expect(worker.auth_mode).toBe('default')
+  })
+
   it('opens, peeks, sends input, interrupts, closes agents, and stops runs by stable ids', async () => {
     const driver = new FakeDriver()
     const {

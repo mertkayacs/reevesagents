@@ -85,8 +85,8 @@ controlo de agentes está associado.
 
 ## Ids de fornecedores e aliases
 
-Execute `reevesagents providers` (acrescente `--json` para uma lista legível por
-máquina). Qualquer alias serve como fornecedor numa spec de spawn.
+Execute `reevesagents providers` (imprime os aliases de cada fornecedor; acrescente `--json`
+para uma lista legível por máquina). Qualquer alias serve como fornecedor numa spec de spawn.
 
 | id         | fornecedor         | aliases comuns                                 |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -123,6 +123,7 @@ máquina). Qualquer alias serve como fornecedor numa spec de spawn.
 reevesagents runs                      # listar execuções ativas (acrescente --json para scripts)
 reevesagents agents <run-id>           # listar os agentes de uma execução
 reevesagents peek <agent-id> -n 40     # saída recente de um agente
+reevesagents wait <agent-id> --timeout 300  # bloqueia até ficar inativo e imprime o final
 reevesagents send <agent-id> "do X"    # colar texto no prompt do agente
 reevesagents key <agent-id> enter      # submeter (send não submete por si próprio)
 reevesagents interrupt <agent-id>      # enviar ctrl-c ao agente

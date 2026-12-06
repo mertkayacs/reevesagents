@@ -48,7 +48,7 @@ Bir çalışma alanını teker teker büyütmek için `reevesagents add <spec...
 
 ## Sağlayıcı id'leri ve takma adları
 
-`reevesagents providers` çalıştır (makine listesi için `--json` ekle). Spawn spec'inde sağlayıcı olarak herhangi bir takma ad geçer.
+`reevesagents providers` çalıştır (her sağlayıcının takma adlarını yazdırır; makine listesi için `--json` ekle). Spawn spec'inde sağlayıcı olarak herhangi bir takma ad geçer.
 
 | id         | sağlayıcı          | yaygın takma adlar                             |
 | ---------- | ------------------ | ---------------------------------------------- |
@@ -85,6 +85,7 @@ Bir çalışma alanını teker teker büyütmek için `reevesagents add <spec...
 reevesagents runs                      # canlı run'ları listele (script'ler için --json ekle)
 reevesagents agents <run-id>           # bir run'daki agent'ları listele
 reevesagents peek <agent-id> -n 40     # bir agent'ın son çıktısı
+reevesagents wait <agent-id> --timeout 300  # boşta olana kadar bekletir, sonra çıktının sonunu yazdırır
 reevesagents send <agent-id> "do X"    # agent'ın prompt'una metin yapıştır
 reevesagents key <agent-id> enter      # gönder (send kendi başına göndermez)
 reevesagents interrupt <agent-id>      # agent'a ctrl-c gönder

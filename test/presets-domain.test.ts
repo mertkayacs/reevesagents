@@ -32,7 +32,9 @@ const available = Object.fromEntries(PROVIDERS.map(p => [p, true])) as Record<Pr
 
 class FakeDriver implements RuntimeDriver {
   nextWindow = 1
+  calls: Array<{ args: string[] }> = []
   tmux(args: string[]): string {
+    this.calls.push({ args })
     if (args[0] === 'display-message') return '@0 %0'
     if (args[0] === 'new-window') { const id = this.nextWindow++; return `@${id} %${id}` }
     if (args[0] === 'capture-pane') return 'ready'
@@ -134,6 +136,46 @@ describe('savePresetFromRun', () => {
     writeAgent(makeAgent('r3-h', 'r3', { role: 'root', headless: true }))
     expect(() => savePresetFromRun('r3', '   ')).toThrow(/name is required/)
     expect(() => savePresetFromRun('r3', 'only-headless')).toThrow(/no agents/)
+  })
+})
+
+describe('auth_mode and effort in presets', () => {
+  it('captures non-default auth_mode and effort and restarts with them', async () => {
+    const { writeRun, writeAgent, listAgents } = await import('../src/core/runs.js')
+    const { savePresetFromRun, loadPreset } = await import('../src/core/store.js')
+    const { startRunFromPreset } = await import('../src/core/runtime.js')
+    writeRun(makeRun('k1'))
+    writeAgent(makeAgent('k1-root', 'k1', { role: 'root', nickname: 'lead', provider: 'cc', task: 'plan', auth_mode: 'api-key', effort: 'high', started_at: '2026-01-01T00:00:01.000Z' }))
+    writeAgent(makeAgent('k1-w', 'k1', { role: 'worker', nickname: 'hand', provider: 'codex', task: 'build', effort: 'low', started_at: '2026-01-01T00:00:02.000Z' }))
+
+    const tree = savePresetFromRun('k1', 'knobs')
+    expect([tree.root.auth_mode, tree.root.effort]).toEqual(['api-key', 'high'])
+    expect([tree.workers[0]!.auth_mode, tree.workers[0]!.effort]).toEqual(['default', 'low'])
+    const loaded = loadPreset('knobs')!
+    expect([loaded.root.auth_mode, loaded.root.effort]).toEqual(['api-key', 'high'])
+    expect([loaded.workers[0]!.auth_mode, loaded.workers[0]!.effort]).toEqual(['default', 'low'])
+
+    const driver = new FakeDriver()
+    const result = startRunFromPreset('knobs', { working_dir: '/tmp' }, { driver, available })
+    expect(listAgents(result.run.id).map(agent => [agent.auth_mode, agent.effort])).toEqual([
+      ['api-key', 'high'],
+      ['default', 'low'],
+    ])
+    const launchCommands = driver.calls
+      .filter(call => call.args[0] === 'new-window')
+      .map(call => call.args.at(-1) ?? '')
+    expect(launchCommands[0]).toContain('--bare')
+    expect(launchCommands[0]).toContain("'--effort' 'high'")
+    expect(launchCommands[1]).toContain('model_reasoning_effort=low')
+  })
+
+  it('captures a legacy agent without auth_mode/effort as default', async () => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    const { savePresetFromRun } = await import('../src/core/store.js')
+    writeRun(makeRun('k2'))
+    writeAgent(makeAgent('k2-root', 'k2', { role: 'root', nickname: 'legacy' }))
+    const tree = savePresetFromRun('k2', 'legacy-knobs')
+    expect([tree.root.auth_mode, tree.root.effort]).toEqual(['default', 'default'])
   })
 })
 

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, rename
 import { join, dirname } from 'node:path'
 import type { AgentRecord, Preset, PresetSlot } from './types.js'
 import { listAgents, nowIso, readRun, stateRoot } from './runs.js'
-import { isProvider } from './providers.js'
+import { isProvider, normalizeAuthMode, normalizeEffort } from './providers.js'
 
 function stateDir(): string {
   return stateRoot()
@@ -30,10 +30,6 @@ function atomicWrite(path: string, data: unknown): void {
   }
 }
 
-function isEffort(value: unknown): value is PresetSlot['effort'] {
-  return value === 'default' || value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' || value === 'max'
-}
-
 function normalizeSlot(raw: Record<string, unknown>, fallbackDir = ''): PresetSlot {
   // Read new field name first; fall back to legacy task_template for old presets.
   const promptRaw = typeof raw.initial_prompt === 'string'
@@ -45,8 +41,8 @@ function normalizeSlot(raw: Record<string, unknown>, fallbackDir = ''): PresetSl
     nickname_template: typeof raw.nickname_template === 'string' ? raw.nickname_template : 'agent',
     provider: isProvider(raw.provider) ? raw.provider : 'cc',
     model: typeof raw.model === 'string' ? raw.model : '',
-    auth_mode: raw.auth_mode === 'api-key' ? 'api-key' : 'default',
-    effort: isEffort(raw.effort) ? raw.effort : 'default',
+    auth_mode: normalizeAuthMode(raw.auth_mode),
+    effort: normalizeEffort(raw.effort),
     initial_prompt: promptRaw,
     working_dir: typeof raw.working_dir === 'string' ? raw.working_dir : fallbackDir,
     permissions: raw.permissions === 'skip' ? 'skip' : 'ask',
@@ -113,14 +109,14 @@ function sanitizePresetName(raw: string): string {
 }
 
 function agentToSlot(agent: AgentRecord): PresetSlot {
-  // AgentRecord does not persist auth_mode/effort, so a run -> preset capture
-  // defaults those two; every other launch field carries over verbatim.
+  // Every launch field except extra_args carries over verbatim. Records written
+  // before auth_mode/effort were stored read as 'default'.
   return {
     nickname_template: agent.nickname,
     provider: agent.provider,
     model: agent.model,
-    auth_mode: 'default',
-    effort: 'default',
+    auth_mode: normalizeAuthMode(agent.auth_mode),
+    effort: normalizeEffort(agent.effort),
     initial_prompt: agent.task,
     working_dir: agent.working_dir,
     permissions: agent.permissions,

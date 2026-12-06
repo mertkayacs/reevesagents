@@ -331,6 +331,12 @@ describe('mcp parity tools', () => {
       }
     })
 
+    it('does not disclaim auth_mode and effort in the save_preset description', async () => {
+      const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      const savePreset = MCP_TOOLS.find(tool => tool.name === 'save_preset')!
+      expect(savePreset.description).not.toMatch(/not stored/)
+    })
+
     it('advertises the read-only list_tools catalogue tool', async () => {
       const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
       const names = MCP_TOOLS.map(tool => tool.name)
@@ -416,6 +422,15 @@ describe('mcp parity tools', () => {
   })
 
   describe('presets', () => {
+    it('keeps auth_mode and effort when a run with them is saved as a preset', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('pk'))
+      writeAgent(makeAgent('pk-root', 'pk', { role: 'root', nickname: 'lead', provider: 'cc', task: '', auth_mode: 'api-key', effort: 'high' }))
+      const saved = payload(await call('save_preset', { run_id: 'pk', name: 'knob-team' }))
+      expect(saved.root.auth_mode).toBe('api-key')
+      expect(saved.root.effort).toBe('high')
+    })
+
     it('saves a run as a preset, lists, starts, and deletes it', async () => {
       const { writeRun, writeAgent } = await import('../src/core/runs.js')
       writeRun(makeRun('pr'))
@@ -425,6 +440,8 @@ describe('mcp parity tools', () => {
       const saved = payload(await call('save_preset', { run_id: 'pr', name: 'my-team' }))
       expect(saved.name).toBe('my-team')
       expect(saved.workers).toHaveLength(1)
+      expect(saved.root.auth_mode).toBe('default')
+      expect(saved.root.effort).toBe('default')
 
       expect(payload(await call('list_presets', {})).map((p: any) => p.name)).toContain('my-team')
 
@@ -436,6 +453,43 @@ describe('mcp parity tools', () => {
 
       const missing = await call('start_preset', { name: 'my-team' })
       expect(missing.isError).toBe(true)
+    })
+
+    it('list_presets omits slot initial_prompt by default and returns full records with verbose', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      const { listPresets } = await import('../src/core/store.js')
+      writeRun(makeRun('pp'))
+      writeAgent(makeAgent('pp-root', 'pp', { role: 'root', nickname: 'lead', provider: 'cc', task: 'ROOT PROMPT long text' }))
+      writeAgent(makeAgent('pp-w', 'pp', { role: 'worker', nickname: 'hand', provider: 'codex', task: 'WORKER PROMPT long text' }))
+      payload(await call('save_preset', { run_id: 'pp', name: 'prompt-team' }))
+
+      try {
+        const find = (list: any[]) => list.find((p: any) => p.name === 'prompt-team')
+
+        const slim = find(payload(await call('list_presets', {})))
+        expect(slim).toBeDefined()
+        expect(slim.root).not.toHaveProperty('initial_prompt')
+        expect(slim.workers).toHaveLength(1)
+        expect(slim.workers[0]).not.toHaveProperty('initial_prompt')
+        expect(JSON.stringify(slim)).not.toContain('PROMPT long text')
+        expect(slim.root.nickname_template).toBe('lead')
+        expect(slim.workers[0].provider).toBe('codex')
+
+        const full = find(payload(await call('list_presets', { verbose: true })))
+        expect(full.root.initial_prompt).toBe('ROOT PROMPT long text')
+        expect(full.workers[0].initial_prompt).toBe('WORKER PROMPT long text')
+        const stripped = JSON.parse(JSON.stringify(full))
+        delete stripped.root.initial_prompt
+        delete stripped.workers[0].initial_prompt
+        expect(slim).toEqual(stripped)
+
+        // Core storage keeps the prompt; only the MCP listing trims it.
+        const core = JSON.parse(JSON.stringify(listPresets())).find((p: any) => p.name === 'prompt-team')
+        expect(core.root.initial_prompt).toBe('ROOT PROMPT long text')
+        expect(core).toEqual(full)
+      } finally {
+        await call('delete_preset', { name: 'prompt-team' })
+      }
     })
   })
 
@@ -450,6 +504,19 @@ describe('mcp parity tools', () => {
       expect(attached[0].key).toBe('cc')
 
       expect(payload(await call('detach_host', { key: 'cc' })).key).toBe('cc')
+    })
+
+    it('forwards the attach_host tool set to the registered command', async () => {
+      const added = () => execFileSync.mock.calls.filter(c => c[0] === 'claude' && c[1]?.[1] === 'add').at(-1)![1] as string[]
+
+      await call('attach_host', { key: 'cc', tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
+
+      await call('attach_host', { key: 'cc', tools: 'full' })
+      expect(added()).not.toContain('--tools')
+
+      await call('attach_host', { tools: 'core' })
+      expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
     })
   })
 })

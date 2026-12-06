@@ -6,7 +6,7 @@ import type { AgentRecord, RunRecord } from '../src/core/types.js'
 import type { FlowDecision, FlowObservations, FlowState } from '../src/core/flow.js'
 import { createFlowState } from '../src/core/flow.js'
 import type { BlockSpec } from '../src/core/spec.js'
-import { readFlow, saveFlow } from '../src/core/flow-store.js'
+import { flowExists, readFlow, saveFlow } from '../src/core/flow-store.js'
 import { createPlan, savePlan } from '../src/core/plan.js'
 import { publishNotes } from '../src/core/flow-notes.js'
 import { writeAgent, writeRun } from '../src/core/runs.js'
@@ -181,6 +181,34 @@ describe('flow start', () => {
 
     expect(payload).toMatchObject({ run_id: 'run-c1', state: 'idle', head: 'bbb222', pending: null })
     expect(payload.path).toContain('flows/run-c1.json')
+  })
+
+  it('stores a review prompt template and prints only its summary', async () => {
+    seedRun()
+    const template = 'Private: check {{HEAD}} for the billing rules; read {{COMMITS}}.'
+
+    const { out } = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--review-prompt-template', template, '--json'])
+
+    expect(JSON.parse(out).review_prompt_template).toEqual({ length: 64, has_head: true, has_commits: true })
+    expect(out).not.toContain('billing rules')
+    expect(readFlow('run-c1').review_prompt_template).toBe(template)
+    const status = await runCli(['flow', 'status', '--run', 'run-c1', '--json'])
+    expect(JSON.parse(status.out).review_prompt_template).toEqual({ length: 64, has_head: true, has_commits: true })
+    expect(status.out).not.toContain('billing rules')
+  })
+
+  it('starts without a template as before, and refuses a template missing a token without writing a flow', async () => {
+    seedRun()
+    const failure = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--review-prompt-template', 'check {{HEAD}}']).then(
+      () => null,
+      (error: Error & { cli_err?: string }) => error,
+    )
+    expect(failure?.cli_err).toContain('the review prompt template must contain {{COMMITS}}')
+    expect(flowExists('run-c1')).toBe(false)
+
+    const { out } = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--json'])
+    expect(JSON.parse(out).review_prompt_template).toBeNull()
+    expect(readFlow('run-c1').review_prompt_template).toBeNull()
   })
 
   it('queues block specs given at start', async () => {

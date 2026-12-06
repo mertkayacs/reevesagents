@@ -53,6 +53,7 @@ import {
   attachAll as attachAllMcpHosts,
   verifyServerLaunch,
 } from '../mcp/installer.js'
+import type { ToolSet } from '../mcp/server.js'
 
 const HOST = '127.0.0.1'
 const DEFAULT_PORT = 8080
@@ -440,10 +441,18 @@ function mcpHostsPayload(): unknown {
   return { hosts: mcpHostStatus() }
 }
 
+function parseMcpToolSet(value: unknown): ToolSet {
+  if (value === undefined) return 'full'
+  if (value === 'core' || value === 'full') return value
+  throw new Error('tools must be "core" or "full"')
+}
+
 function attachMcpHostAction(body: Record<string, unknown>): unknown {
   const key = typeof body.key === 'string' ? body.key : ''
   if (!key) throw new Error('host key is required')
-  const result = attachMcpHost(key)
+  const tools = parseMcpToolSet(body.tools)
+  const force = body.force === true || body.tools !== undefined
+  const result = attachMcpHost(key, force, tools)
   return { result, hosts: mcpHostStatus() }
 }
 
@@ -457,8 +466,10 @@ function detachMcpHostAction(body: Record<string, unknown>): unknown {
 // Mirror the CLI: after writing the config, actually launch the server once so the
 // response tells the client whether an attached host can start it, not just that the
 // entry was written. The verify field is additive; the client still reads results.
-async function attachAllMcpHostsAction(): Promise<unknown> {
-  const results = attachAllMcpHosts()
+async function attachAllMcpHostsAction(body: Record<string, unknown> = {}): Promise<unknown> {
+  const tools = parseMcpToolSet(body.tools)
+  const force = body.force === true || body.tools !== undefined
+  const results = attachAllMcpHosts(force, tools)
   const verify = await verifyServerLaunch()
   return { results, hosts: mcpHostStatus(), verify }
 }
@@ -742,11 +753,18 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
     }
     const limit = Number.parseInt(query.get('limit') ?? '', 10)
     const since = Number.parseInt(query.get('since') ?? '', 10)
+    // The cursor is strict: a malformed one would silently restart paging at the newest page and duplicate rows.
+    const rawBefore = query.get('before')
+    if (rawBefore !== undefined && !/^[1-9]\d*$/.test(rawBefore)) {
+      sendJson(res, 400, { error: 'before must be a positive integer' })
+      return
+    }
     try {
       sendJson(res, 200, readNotifications({
         limit: Number.isFinite(limit) ? limit : undefined,
         run: query.get('run') ?? undefined,
         since: Number.isFinite(since) ? since : undefined,
+        before: rawBefore === undefined ? undefined : Number(rawBefore),
         unread: query.get('unread') === '1' || query.get('unread') === 'true',
       }))
     } catch (err) {
@@ -849,7 +867,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   }
   if (method === 'POST' && path === '/api/mcp-hosts/attach-all') {
     try {
-      sendJson(res, 200, await attachAllMcpHostsAction())
+      const body = await readJsonBody(req)
+      sendJson(res, 200, await attachAllMcpHostsAction(body))
     } catch (err) {
       sendJson(res, 400, { error: errMessage(err) })
     }
