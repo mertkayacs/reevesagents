@@ -28,6 +28,7 @@ import { requireDestructiveConfirmation } from './helpers.js'
 import {
   ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident,
 } from '../../core/flow-incidents.js'
+import type { FlowIncident } from '../../core/flow-incidents.js'
 
 // Two budgets, two counters, never mixed: the flow's spent rounds go against its own fuse (`max_total_rounds`), and the item the
 // round belongs to reports its own rounds against the per-item budget. Printing one against the other is what put `round 7/6` in
@@ -181,6 +182,21 @@ function formatIncidentAge(ageMs: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
+// The same payload shape the MCP `flow_incidents` list action returns: one object per open incident,
+// each carrying its age in milliseconds. A script asking for `--json` must see the same data as an
+// MCP client, so a host CLI and an MCP tool cannot disagree about what is open.
+function incidentListJson(runId: string) {
+  const now = Date.now()
+  return {
+    run_id: runId,
+    incidents: listFlowIncidents(runId, { open_only: true }).map(row => ({ ...row, age_ms: flowIncidentAgeMs(row, now) })),
+  }
+}
+
+function incidentJson(row: FlowIncident) {
+  return { ...row, age_ms: flowIncidentAgeMs(row) }
+}
+
 function printIncidents(runId: string): void {
   const rows = listFlowIncidents(runId, { open_only: true })
   if (rows.length === 0) {
@@ -196,22 +212,39 @@ function printIncidents(runId: string): void {
 
 function registerFlowIncidentCommands(flow: Command): void {
   const incidents = flow.command('incidents').description('list and route durable flow incidents')
-  incidents.command('list').requiredOption('--run <id>', 'flow run id or unique prefix').action((options: { run: string }) => {
-    printIncidents(resolveFlowRunId(options.run))
+  incidents.command('list').requiredOption('--run <id>', 'flow run id or unique prefix').option('--json', 'output JSON').action((options: { run: string, json?: boolean }) => {
+    const runId = resolveFlowRunId(options.run)
+    if (options.json) {
+      console.log(JSON.stringify(incidentListJson(runId), null, 2))
+      return
+    }
+    printIncidents(runId)
   })
-  incidents.command('claim').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').action((options: { run: string, incident: string }) => {
+  incidents.command('claim').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').option('--json', 'output JSON').action((options: { run: string, incident: string, json?: boolean }) => {
     const runId = resolveFlowRunId(options.run)
     const row = claimFlowIncident(runId, options.incident)
+    if (options.json) {
+      console.log(JSON.stringify(incidentJson(row), null, 2))
+      return
+    }
     console.log(`claimed ${row.id} for orchestrator`)
   })
-  incidents.command('ack').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').action((options: { run: string, incident: string }) => {
+  incidents.command('ack').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').option('--json', 'output JSON').action((options: { run: string, incident: string, json?: boolean }) => {
     const runId = resolveFlowRunId(options.run)
     const row = ackFlowIncident(runId, options.incident)
+    if (options.json) {
+      console.log(JSON.stringify(incidentJson(row), null, 2))
+      return
+    }
     console.log(`acknowledged ${row.id}; it remains open until resolved`)
   })
-  incidents.command('resolve').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').requiredOption('--note <text>', 'why the incident is resolved').action((options: { run: string, incident: string, note: string }) => {
+  incidents.command('resolve').requiredOption('--run <id>', 'flow run id or unique prefix').requiredOption('--incident <id>', 'incident id or unique prefix').requiredOption('--note <text>', 'why the incident is resolved').option('--json', 'output JSON').action((options: { run: string, incident: string, note: string, json?: boolean }) => {
     const runId = resolveFlowRunId(options.run)
     const row = resolveFlowIncident(runId, options.incident, options.note)
+    if (options.json) {
+      console.log(JSON.stringify(incidentJson(row), null, 2))
+      return
+    }
     console.log(`resolved ${row.id}: ${row.note ?? ''}`)
   })
 }
