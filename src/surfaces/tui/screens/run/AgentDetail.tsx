@@ -150,6 +150,9 @@ export function AgentDetail() {
 
   // Inline one-line summary. Skips empty fields. Truncates at terminal width.
   const summaryParts: string[] = []
+  // Lead with non-default launch settings so a long note or path cannot truncate them.
+  if (agent.effort && agent.effort !== 'default') summaryParts.push(`effort ${agent.effort}`)
+  if (agent.auth_mode === 'api-key') summaryParts.push('api-key')
   if (agent.task_note) summaryParts.push(`note ${agent.task_note}`)
   summaryParts.push(`workdir ${agent.working_dir}`)
   const summaryLine = summaryParts.join(' · ')
