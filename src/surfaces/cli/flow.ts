@@ -24,6 +24,7 @@ import { planExists, readPlan } from '../../core/plan.js'
 import { redactSecrets } from '../../core/redact.js'
 import { shortHomePath } from '../../utils/paths.js'
 import { finalizePlanCommands, registerPlanCommands } from './plan.js'
+import { parseIntegerOption } from './agents.js'
 import { requireDestructiveConfirmation } from './helpers.js'
 import {
   ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident,
@@ -302,11 +303,11 @@ export function registerFlow(program: Command): void {
     .requiredOption('--review <agent>', 'review agent id or nickname inside that run')
     .option('--repo <dir>', 'project directory (defaults to the run working directory)')
     .option('--spec <file...>', 'block spec files to queue on the new flow')
-    .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => Number(value))
-    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => Number(value))
+    .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => parseIntegerOption(value, '--max-rounds', 1))
+    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => parseIntegerOption(value, '--review-timeout', 1))
     .option('--review-prompt-template <text>', 'review instructions for this flow; must contain {{HEAD}} and {{COMMITS}}')
-    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => Number(value))
-    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => Number(value))
+    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => parseIntegerOption(value, '--dev-timeout', 1))
+    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => parseIntegerOption(value, '--dev-stall-attempts', 1))
     .option('--replace', 'start over on a run whose flow is escalated or done')
     .option('--json', 'output JSON')
     .action((opts: {

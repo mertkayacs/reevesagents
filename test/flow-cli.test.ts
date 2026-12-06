@@ -336,6 +336,41 @@ describe('flow start', () => {
     expect(failure?.cli_err).not.toContain(tmpDir)
     expect(failure?.cli_err).toContain('run-c1.json')
   })
+
+  it('accepts positive integer limits, keeps engine defaults when omitted, and rejects invalid numeric options without writing a flow', async () => {
+    seedRun()
+    for (const flag of ['--max-rounds', '--review-timeout', '--dev-timeout', '--dev-stall-attempts']) {
+      for (const bad of ['abc', '15m', '2.5', '0', '-1']) {
+        const failure = await runCli([
+          'flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', flag, bad,
+        ]).then(() => null, (error: Error & { cli_err?: string }) => error)
+        expect(failure?.message).toMatch(/process\.exit\(1\)/)
+        expect(failure?.cli_err).toContain(flag)
+        expect(flowExists('run-c1')).toBe(false)
+      }
+    }
+
+    await runCli([
+      'flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review',
+      '--max-rounds', '4', '--review-timeout', '120', '--dev-timeout', '180', '--dev-stall-attempts', '5',
+    ])
+    const explicit = readFlow('run-c1')
+    expect(explicit.max_rounds).toBe(4)
+    expect(explicit.review_timeout_sec).toBe(120)
+    expect(explicit.dev_timeout_sec).toBe(180)
+    expect(explicit.dev_stall_max_attempts).toBe(5)
+
+    // Omitting the options keeps engine defaults cleanly
+    writeRun(makeRun('run-c2'))
+    writeAgent(makeAgent('run-c2-dev', 'run-c2'))
+    writeAgent(makeAgent('run-c2-rev', 'run-c2'))
+    await runCli(['flow', 'start', '--run', 'run-c2', '--dev', 'run-c2-dev', '--review', 'run-c2-rev'])
+    const defaults = readFlow('run-c2')
+    expect(defaults.max_rounds).toBeGreaterThan(0)
+    expect(defaults.review_timeout_sec).toBeGreaterThan(0)
+    expect(defaults.dev_timeout_sec).toBeGreaterThan(0)
+    expect(defaults.dev_stall_max_attempts).toBe(2)
+  })
 })
 
 describe('flow status', () => {
