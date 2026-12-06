@@ -158,9 +158,8 @@ sie.
   tmux, der State-Ordner und jede Provider-CLI werden geprüft.
 - **tmux fehlt:** Installiere es (`brew install tmux` oder `apt install tmux`) und lass
   es dir von doctor bestätigen.
-- **Ein Provider wird nicht erkannt:** Fast immer ist er schlicht nicht installiert oder
-  nicht angemeldet. ReevesAgents kann nur starten, was auf deinem `PATH` liegt und
-  eingeloggt ist.
+- **Ein Provider wird nicht erkannt:** Prüfe, ob seine CLI installiert ist und ob die ausführbare Datei in deinem `PATH` liegt. Führe dann `reevesagents doctor` erneut aus.
+- **Ein erkannter Provider kommt nach dem Start nicht weiter:** Prüfe mit `reevesagents peek <agent-id>`, ob der Provider auf dem Anmeldebildschirm wartet. Melde dich gegebenenfalls über die CLI des Providers an.
 - **Die Web UI meldet fehlende Pakete:** Die optionalen Module `ws` und
   `@lydell/node-pty` wurden bei der Installation übersprungen. Eine gewöhnliche
   Neuinstallation bringt sie zurück.

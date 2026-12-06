@@ -99,7 +99,8 @@ Un esempio concreto: collega Claude Code, riavvialo, e da dentro una sola sessio
 
 - Parti da `reevesagents doctor`, perché il più delle volte il problema te lo dice per nome: passa in rassegna Node, tmux, la cartella dello stato e ogni CLI di provider.
 - **tmux manca:** installalo (`brew install tmux` o `apt install tmux`) e lascia che sia doctor a confermare.
-- **Un provider non viene rilevato:** quasi sempre non è installato, oppure manca il login. ReevesAgents può avviare solo ciò che sta nel tuo `PATH` con l'accesso già fatto.
+- **Un provider non viene rilevato:** verifica che la sua CLI sia installata e che il suo eseguibile sia nel tuo `PATH`. Poi esegui di nuovo `reevesagents doctor`.
+- **Un provider rilevato si blocca all'avvio:** esegui `reevesagents peek <agent-id>` per vedere se è fermo alla schermata di accesso. In tal caso, accedi tramite la CLI del provider.
 - **La Web UI segnala pacchetti mancanti:** i moduli opzionali `ws` e `@lydell/node-pty` sono stati saltati all'installazione. Di solito basta reinstallare per riaverli.
 - **Porta già in uso:** non si è rotto niente; `reevesagents web` prende la prima porta libera e stampa l'URL. Passa `--port <n>` se vuoi decidere tu quale.
 - Più dettagli in [Risoluzione dei problemi](https://reevesagents.mertkayacs.com/it/docs/#troubleshooting).
