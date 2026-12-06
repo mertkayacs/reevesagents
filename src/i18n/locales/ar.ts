@@ -109,6 +109,7 @@ export const ar = {
     'runStop.deleteBody': 'يزيل هذه التشغيلة المتوقفة من القائمة النشطة ويحفظ سجلاً بسيطاً.',
     'runStop.deleteTitle': 'حذف التشغيلة المتوقفة "{{name}}"؟',
     'runStop.deletedToast': 'تم حذف {{name}} من التشغيلات النشطة. تم حفظ السجل.',
+    'runs.unreadCount': '{{count}} غير مقروءة',
     'runStop.noRunBody': 'لا يمكن إيقاف التشغيلة لأنه لم يتم اختيار أي تشغيلة.',
     'runStop.noRunTitle': 'لم يتم اختيار تشغيلة',
     'runStop.stopBody': 'يوقف جلسة tmux ونوافذ وكلاء هذه التشغيلة، ثم ينقلها إلى السجل.',

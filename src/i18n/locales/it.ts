@@ -106,6 +106,7 @@ export const it = {
     'runStop.deleteBody': 'Rimuove questo run fermo dagli attivi e mantiene una cronologia semplice.',
     'runStop.deleteTitle': 'Eliminare run fermo "{{name}}"?',
     'runStop.deletedToast': '{{name}} eliminato dai run attivi. Cronologia mantenuta.',
+    'runs.unreadCount': '{{count}} non letti',
     'runStop.noRunBody': 'Impossibile fermare un run perché nessun run è selezionato.',
     'runStop.noRunTitle': 'Nessun run scelto',
     'runStop.stopBody': 'Ferma la sessione tmux e le finestre agenti di questo run e lo sposta in cronologia.',

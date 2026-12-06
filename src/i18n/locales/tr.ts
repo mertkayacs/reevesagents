@@ -106,6 +106,7 @@ export const tr = {
     'runStop.deleteBody': 'Bu durmuş run\'ı aktif listeden kaldırır ve basit geçmiş kaydını korur.',
     'runStop.deleteTitle': 'Durdurulmuş run "{{name}}" silinsin mi?',
     'runStop.deletedToast': '{{name}} aktif run\'lardan silindi. Geçmiş korundu.',
+    'runs.unreadCount': '{{count}} okunmamış',
     'runStop.noRunBody': 'Run seçilmediği için durdurulamaz.',
     'runStop.noRunTitle': 'Run seçilmedi',
     'runStop.stopBody': 'Bu run\'ın tmux oturumunu ve agent pencerelerini durdurur, sonra geçmişe taşır.',

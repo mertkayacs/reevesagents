@@ -108,6 +108,7 @@ export const en = {
   'runStop.deleteBody': 'Removes this stopped run from the active list and keeps a simple shared history record.',
   'runStop.deleteTitle': 'Delete stopped run "{{name}}"?',
   'runStop.deletedToast': 'Deleted {{name}} from active runs. History kept.',
+    'runs.unreadCount': '{{count}} unread',
   'runStop.noRunBody': 'Cannot stop a run because no run is selected.',
   'runStop.noRunTitle': 'No run selected',
   'runStop.stopBody': 'Stops this run tmux session and agent windows, then moves it to history.',
