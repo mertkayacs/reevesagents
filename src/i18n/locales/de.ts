@@ -104,6 +104,7 @@ export const de = {
     'runStop.deleteBody': 'Entfernt diesen gestoppten Run aus der aktiven Liste und behält einen einfachen Verlaufseintrag.',
     'runStop.deleteTitle': 'Gestoppten Run "{{name}}" löschen?',
     'runStop.deletedToast': '{{name}} aus aktiven Runs gelöscht. Verlauf bleibt erhalten.',
+    'runs.unreadCount': '{{count}} ungelesen',
     'runStop.noRunBody': 'Es kann kein Run gestoppt werden, weil keiner gewählt ist.',
     'runStop.noRunTitle': 'Kein Run gewählt',
     'runStop.stopBody': 'Stoppt die tmux-Session und Agentenfenster dieses Runs und verschiebt ihn in den Verlauf.',

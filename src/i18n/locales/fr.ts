@@ -105,6 +105,7 @@ export const fr = {
     'runStop.deleteBody': 'Retire ce run arrêté des actifs et conserve un historique simple.',
     'runStop.deleteTitle': 'Supprimer le run arrêté "{{name}}" ?',
     'runStop.deletedToast': '{{name}} supprimé des runs actifs. Historique conservé.',
+    'runs.unreadCount': '{{count}} non lus',
     'runStop.noRunBody': 'Impossible d’arrêter un run car aucun run n’est choisi.',
     'runStop.noRunTitle': 'Aucun run choisi',
     'runStop.stopBody': 'Arrête la session tmux et les fenêtres agents de ce run, puis le déplace vers l’historique.',

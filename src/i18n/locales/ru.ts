@@ -108,6 +108,7 @@ export const ru = {
     'runStop.deleteBody': 'Удаляет этот остановленный run из активного списка и сохраняет простую запись истории.',
     'runStop.deleteTitle': 'Удалить остановленный run "{{name}}"?',
     'runStop.deletedToast': '{{name}} удалён из активных run. История сохранена.',
+    'runs.unreadCount': '{{count}} непрочитано',
     'runStop.noRunBody': 'Невозможно остановить, так как run не выбран.',
     'runStop.noRunTitle': 'Run не выбран',
     'runStop.stopBody': 'Останавливает tmux-сессию run и окна агентов, затем перемещает его в историю.',

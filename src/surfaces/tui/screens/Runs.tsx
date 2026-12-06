@@ -21,6 +21,7 @@ import { sweepAttentionThrottled } from '../../../core/attention.js'
 import type { FlowBadge } from '../../../core/flow-view.js'
 import { listFlowBadges, sameFlowBadges } from '../../../core/flow-view.js'
 import { flowAttentionText, flowBadgeText } from '../../../core/flow-label.js'
+import { notificationSummary } from '../../../core/notifications.js'
 import { useLayoutColumns } from '../components/LayoutContext.js'
 import type { RunRecord } from '../../../core/types.js'
 
@@ -86,6 +87,15 @@ export function Runs() {
   const [flowBadges, setFlowBadges] = useState<Map<string, FlowBadge>>(
     () => listFlowBadges(listRuns().map(run => run.id), Date.now()),
   )
+  // The journal is read once on mount and on the existing refresh tick, never on every render: the
+  // unread badge is dashboard state, and the journal is a file, not a subscription.
+  const [unread, setUnread] = useState<number>(() => {
+    try {
+      return notificationSummary().unread
+    } catch {
+      return 0
+    }
+  })
 
   function refresh(): void {
     // Reap zombie agents (dead window or past max_lifetime_ms) before archiving
@@ -96,6 +106,11 @@ export function Runs() {
     // browser panel was never opened (the Web UI is started on demand). Throttled too.
     sweepAttentionThrottled()
     autoCleanupRuns()
+    try {
+      setUnread(notificationSummary().unread)
+    } catch {
+      // A missing or damaged journal is not an error on the board: show nothing.
+    }
     const next = listRuns()
     setRuns(prev => {
       if (prev.length !== next.length) return next
@@ -210,6 +225,7 @@ export function Runs() {
     if (key.escape || key.backspace) { resetStack('Welcome', ['Welcome']); return }
   })
 
+  const unreadLabel = unread > 0 ? t('runs.unreadCount', { count: unread }) : ''
   let statusContext = ''
   if (selectedRun) {
     const agents = listAgents(selectedRun.id)
@@ -217,6 +233,9 @@ export function Runs() {
   } else if (selected?.type === 'action' && selected.action) {
     statusContext = ACTION_COPY[selected.action]?.hint ?? selected.action
   }
+  // Only when something is waiting: an "unread 0" counter is noise in the status line, and with no
+  // run or action selected the count is the only context there is.
+  if (unreadLabel) statusContext = statusContext ? `${statusContext} · ${unreadLabel}` : unreadLabel
 
 
   return (
