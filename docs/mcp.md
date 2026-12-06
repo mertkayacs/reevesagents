@@ -75,7 +75,13 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `list_tools`: list the supported tools (Perplexity CLI, Google Colab CLI, Hugging Face
   CLI, Ollama) with purpose, example command, and install and sign-in state.
 - `spawn`: start an agent, either in a new run or an existing run. The result leaves out the task text and the inbox.
-- `read`: read recent output from one agent.
+- `read`: read recent output from one agent. Pass `if_changed` to skip output you have already
+  seen: the first call sends `if_changed: ""` and gets `{ "output": "...", "hash": "<h>" }`; a
+  later call sends that hash and gets `{ "unchanged": true, "hash": "<h>" }` while the output is
+  the same, or the new `output` and `hash` when it is not. The hash is the first 12 hex
+  characters of a sha1 of the text the answer carries. Without `if_changed` the answer is the
+  plain text. Pass `compact: true` to drop border-only lines and collapse repeated blank lines
+  before the answer and its hash are built, so a caller can use both together.
 - `send_text`: paste text into an agent. It does not submit.
 - `send_key`: send one key. Use `enter` after `send_text` to submit.
 - `interrupt`: send Ctrl-C.
