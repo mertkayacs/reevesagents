@@ -49,7 +49,7 @@ import { resolveFlowRunId, flowQueueSummary, flowStatusPayload } from '../../cor
 import { flowPath, readFlow, saveFlow } from '../../core/flow-store.js'
 import { queueSpecFile } from '../../core/flow-queue.js'
 import { startFlow } from '../../core/flow-start.js'
-import { addFlowSpecs, dropFlowSpec, pauseFlow, resumeFlow, stopFlow } from '../../core/flow-control.js'
+import { addFlowSpecs, dropFlowSpec, pauseFlow, releaseRound, resumeFlow, stopFlow } from '../../core/flow-control.js'
 import { stepFlow } from '../../core/flow-runner.js'
 import { ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident } from '../../core/flow-incidents.js'
 import {
@@ -961,17 +961,17 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'flow_control',
-    description: 'Drive a flow with one explicit action: `pause` parks it (a paused flow is never ticked and sends nothing), `resume` returns it to the state it was paused from or grants an escalated flow a fresh round budget, `stop` closes it for good and requires `confirm: true`, `add_spec` queues one block file (`file` for a structured JSON spec, `markdown` for an explicit unstructured ingest), `drop_spec` removes a queued block the engine never sent (`spec_id`, optional `reason`) and also requires `confirm: true`. Every action answers with the same payload `flow_status` returns; a refused action answers with the reason and its code (`not_found`, `already_dispatched`, `dispatch_pending`, `flow_closed`), never with a fake success.',
+    description: 'Drive a flow with one explicit action: `pause`, `resume`, `stop` (`confirm: true`), `add_spec` (`file` or `markdown`), `drop_spec` (`spec_id`, optional `reason`, `confirm: true`), or `release_round` (`reason` + `confirm: true` to free a lost round). Every action answers with `flow_status` (`release_round` adds `released`) or a refusal error with its code.',
     inputSchema: {
       type: 'object',
       properties: {
         run_id: { type: 'string', description: 'Run id, or a unique prefix of it.' },
-        action: { type: 'string', enum: ['pause', 'resume', 'stop', 'add_spec', 'drop_spec'], description: 'What to do with the flow.' },
+        action: { type: 'string', enum: ['pause', 'resume', 'stop', 'add_spec', 'drop_spec', 'release_round'], description: 'What to do with the flow.' },
         file: { type: 'string', description: 'add_spec: JSON block spec path (requirements and checks are mandatory).' },
         markdown: { type: 'string', description: 'add_spec: file to ingest as an unstructured markdown block. An explicit downgrade.' },
         spec_id: { type: 'string', description: 'drop_spec: the queued block id to remove, as `flow_status` lists it in `queue`.' },
-        reason: { type: 'string', description: 'drop_spec: why it is being dropped; journalled as `spec_dropped <id>: <reason>`.' },
-        confirm: { type: 'boolean', description: 'stop and drop_spec: must be true, because neither can be undone.' },
+        reason: { type: 'string', description: 'drop_spec / release_round: why the block is dropped or the lost round is released.' },
+        confirm: { type: 'boolean', description: 'stop, drop_spec and release_round: must be true, because the action cannot be undone.' },
       },
       required: ['run_id', 'action'],
     },
@@ -1019,7 +1019,17 @@ const TOOLS: ToolDef[] = [
         const dropped = dropFlowSpec({ run_id: runId, id: specId, reason: asString(a.reason) || undefined })
         return ok(flowStatusPayload(dropped.state, dropped.path))
       }
-      throw new Error(`unknown action ${JSON.stringify(action)}; expected pause, resume, stop, add_spec or drop_spec`)
+      if (action === 'release_round') {
+        if (a.confirm !== true) throw new Error('release_round frees a held round; pass confirm: true')
+        const reason = asString(a.reason).trim()
+        if (!reason) throw new Error('release_round needs a `reason` explaining why the round was lost')
+        const released = releaseRound(runId, { reason })
+        return ok({
+          ...flowStatusPayload(released.state, released.path),
+          released: released.item,
+        })
+      }
+      throw new Error(`unknown action ${JSON.stringify(action)}; expected pause, resume, stop, add_spec, drop_spec or release_round`)
     },
   },
 ]

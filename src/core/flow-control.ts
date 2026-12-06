@@ -162,7 +162,7 @@ export function releaseRound(runId: string, options: FlowControlOptions & { reas
   // A release is an operator's claim that the engine lost a round, and the journal is the only place that claim survives. Without a reason
   // the entry says what happened but not why, and nobody can tell it from a bug later (block 58).
   const reason = options.reason?.trim()
-  if (!reason) throw new FlowStateError('a release needs a reason: pass --reason "<why the round was lost>"')
+  if (!reason) throw new FlowStateError('a release needs a reason explaining why the round was lost')
   // Read and decide before taking any lock: the plan mutation below takes the runs lock itself, and two nested acquisitions would time out.
   const before = readFlow(runId, { root: options.root })
   const item = before.active_plan_item ?? before.claim.spec_id
