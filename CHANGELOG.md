@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.7.0](https://github.com/mertkayacs/reevesagents/compare/v2.6.0...v2.7.0) (2026-12-05)
+
+
+### Features
+
+* **mcp:** keep saved prompts out of list_presets by default ([#276](https://github.com/mertkayacs/reevesagents/issues/276)) ([#292](https://github.com/mertkayacs/reevesagents/issues/292)) ([2638411](https://github.com/mertkayacs/reevesagents/commit/2638411880725578da960dbfb52efaaf7da5ae49))
+* **web:** allow choosing full or core MCP tool set in dialog ([#314](https://github.com/mertkayacs/reevesagents/issues/314)) ([46e27ac](https://github.com/mertkayacs/reevesagents/commit/46e27ac984e559e0be1df9de8f8e7c45e59af8e9))
+* **web:** show non-default effort and api-key auth on agent cards ([#313](https://github.com/mertkayacs/reevesagents/issues/313)) ([1ffeeb8](https://github.com/mertkayacs/reevesagents/commit/1ffeeb8a1c546407195fe5c05f67799ad9d777ff))
+
+
+### Bug Fixes
+
+* **cli:** reject partial numbers in wait --timeout/--lines and peek -n ([#308](https://github.com/mertkayacs/reevesagents/issues/308)) ([9c16ea0](https://github.com/mertkayacs/reevesagents/commit/9c16ea0c3c5047158816e4283d5ca78d23abbd98)), closes [#301](https://github.com/mertkayacs/reevesagents/issues/301)
+
 ## [2.6.0](https://github.com/mertkayacs/reevesagents/compare/v2.5.0...v2.6.0) (2026-12-05)
 
 
