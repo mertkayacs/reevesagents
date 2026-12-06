@@ -93,6 +93,7 @@ import {
   type ApprovalStatus,
 } from '../../core/approvals.js'
 import type { AuthMode, Effort, Permissions, Preset, PresetSlot, Provider } from '../../core/types.js'
+import { notificationSummary, readNotifications } from '../../core/notifications.js'
 import { REEVESAGENTS_VERSION } from '../../version.js'
 
 // Read-only at module load: which host CLI launched us, if any. Used to make the
@@ -507,6 +508,38 @@ const TOOLS: ToolDef[] = [
       },
     },
     handler: (a) => ok(listRunApprovals(typeof a.run_id === 'string' ? a.run_id : undefined, parseApprovalStatus(a.status))),
+  },
+  {
+    name: 'list_notifications',
+    description: 'List recent notification events (newest first), optionally filtered by run, seq watermark, or unread status. Read-only: returns events, counts, and the unread summary.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        run: { type: 'string' },
+        since: { type: 'number' },
+        unread: { type: 'boolean' },
+        limit: { type: 'number' },
+      },
+    },
+    handler: (a) => {
+      if (a.run !== undefined && typeof a.run !== 'string') throw new Error('run must be a string')
+      if (a.since !== undefined && (typeof a.since !== 'number' || !Number.isInteger(a.since) || a.since < 0)) {
+        throw new Error('since must be a non-negative integer')
+      }
+      if (a.unread !== undefined && typeof a.unread !== 'boolean') {
+        throw new Error('unread must be a boolean')
+      }
+      if (a.limit !== undefined && (typeof a.limit !== 'number' || !Number.isInteger(a.limit) || a.limit <= 0)) {
+        throw new Error('limit must be a positive integer')
+      }
+      const result = readNotifications({
+        run: a.run || undefined,
+        since: a.since,
+        unread: a.unread === true,
+        limit: a.limit ?? 20,
+      })
+      return ok({ ...result, summary: notificationSummary() })
+    },
   },
   {
     name: 'list_history',

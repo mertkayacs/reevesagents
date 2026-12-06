@@ -519,4 +519,47 @@ describe('mcp parity tools', () => {
       expect(added().slice(-3)).toEqual(['mcp', '--tools', 'core'])
     })
   })
+
+  describe('list_notifications', () => {
+    it('returns recent events with summary, supports filters, rejects invalid args, and stays out of core', async () => {
+      const { appendNotification, markNotificationsRead } = await import('../src/core/notifications.js')
+      const { advertisedTools } = await import('../src/surfaces/mcp/server.js')
+
+      expect(advertisedTools('core').map(t => t.name)).not.toContain('list_notifications')
+      expect(advertisedTools('full').map(t => t.name)).toContain('list_notifications')
+
+      appendNotification({ kind: 'run.created', severity: 'info', run_id: 'r1', agent_id: 'a1', title: 'Run 1 started' })
+      appendNotification({ kind: 'agent.needs_human', severity: 'warn', run_id: 'r2', agent_id: 'a2', title: 'Approval needed' })
+      markNotificationsRead(1)
+      appendNotification({ kind: 'run.stopped', severity: 'info', run_id: 'r1', agent_id: 'a1', title: 'Run 1 ended' })
+
+      const all = payload(await call('list_notifications', {}))
+      expect(all.total).toBe(3)
+      expect(all.unread).toBe(2)
+      expect(all.events.map((e: any) => e.seq)).toEqual([3, 2, 1])
+      expect(all.summary.unread).toBe(2)
+      expect(all.summary.latest_seq).toBe(3)
+
+      const byRun = payload(await call('list_notifications', { run: 'r1' }))
+      expect(byRun.total).toBe(2)
+      expect(byRun.events.map((e: any) => e.seq)).toEqual([3, 1])
+
+      const since = payload(await call('list_notifications', { since: 1 }))
+      expect(since.total).toBe(2)
+      expect(since.events.map((e: any) => e.seq)).toEqual([3, 2])
+
+      const unreadOnly = payload(await call('list_notifications', { unread: true }))
+      expect(unreadOnly.total).toBe(2)
+      expect(unreadOnly.events.map((e: any) => e.seq)).toEqual([3, 2])
+
+      const limited = payload(await call('list_notifications', { limit: 1 }))
+      expect(limited.total).toBe(3)
+      expect(limited.events.map((e: any) => e.seq)).toEqual([3])
+
+      for (const bad of [{ limit: 0 }, { limit: -1 }, { limit: '2' }, { since: -1 }, { unread: 'true' }, { run: 42 }]) {
+        const res = await call('list_notifications', bad)
+        expect(res.isError).toBe(true)
+      }
+    })
+  })
 })
