@@ -2,7 +2,22 @@
 
 import type { Command } from 'commander'
 
+function parsePort(raw: string): number {
+  if (!/^[1-9]\d*$/.test(raw)) {
+    throw new Error('`--port` must be a positive integer (1-65535)')
+  }
+  const port = Number.parseInt(raw, 10)
+  if (port > 65535) {
+    throw new Error('`--port` must be a positive integer (1-65535)')
+  }
+  return port
+}
+
 async function runWeb(opts: { port?: string; open?: boolean }): Promise<void> {
+  let port: number | undefined
+  if (opts.port !== undefined) {
+    port = parsePort(opts.port)
+  }
   const { checkWebExtras, webExtrasMessage } = await import('../webui/extras.js')
   const extras = await checkWebExtras()
   if (!extras.ok) {
@@ -10,12 +25,11 @@ async function runWeb(opts: { port?: string; open?: boolean }): Promise<void> {
     process.exit(1)
   }
   const { startWebServer } = await import('../webui/server.js')
-  const parsed = opts.port ? Number.parseInt(opts.port, 10) : undefined
   const handle = await startWebServer({
-    port: parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined,
+    port,
     open: opts.open !== false,
   })
-  console.log(`reevesagents web running at ${handle.url}`)
+  console.log('reevesagents web running at ' + handle.url)
   console.log('press Ctrl+C to stop. agents keep running.')
   const shutdown = (): void => { handle.close().finally(() => process.exit(0)) }
   process.on('SIGINT', shutdown)
