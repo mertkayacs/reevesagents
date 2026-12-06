@@ -96,9 +96,6 @@ al momento:
 - **Web UI** (`reevesagents web`): los mismos runs en una página del navegador,
   con una vista en vivo de cualquier agente. Nunca responde fuera del loopback.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): para scripts,
-- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
-  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
-  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
   o para los días en que prefieres teclear a navegar.
 - **tmux**: donde viven los agentes en realidad. Como cada uno es una CLI real
   en su propio panel, cerrar la TUI o la Web UI no interrumpe a nadie.
@@ -137,6 +134,10 @@ agente Claude Code en otra, y luego observar y dirigir ambos.
 
 - Ve qué está en ejecución: `reevesagents runs` (añade `--json` para scripts).
 - Observa un agente sin salir de tu shell: `reevesagents peek <agent> -n 40`.
+- Espera a que termine un agente en vez de consultar su estado repetidamente: `reevesagents wait <agent> --timeout 300`
+  espera hasta que el panel queda inactivo y entonces muestra las últimas líneas una sola vez.
+  Códigos de salida: 0 inactivo, 1 tiempo de espera agotado, 2 el proveedor no tiene una señal
+  fiable de actividad, 3 el agente o su panel ya no está disponible.
 - Salta al panel tmux de un agente: `reevesagents open <agent>`.
 - Detén todo un run: `reevesagents stop <run> --yes`.
 - Detén un agente individual: `reevesagents kill <agent> --yes`.

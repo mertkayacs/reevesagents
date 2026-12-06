@@ -97,9 +97,6 @@ Du erreichst dieselben Durchläufe über fünf Oberflächen. Nimm die, die gerad
 - **Web UI** (`reevesagents web`): dieselben Durchläufe auf einer Browserseite, mit
   Live-Blick in jeden Agenten. Sie antwortet grundsätzlich nur auf Loopback.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): für Skripte, oder für
-- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
-  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
-  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
   die Tage, an denen du lieber tippst als klickst.
 - **tmux**: Hier leben die Agenten wirklich. Weil jeder eine echte CLI im eigenen Pane
   ist, unterbricht das Schließen der TUI oder Web UI niemanden.
@@ -138,6 +135,10 @@ sie.
 
 - Sieh nach, was läuft: `reevesagents runs` (mit `--json` für Skripte).
 - Beobachte einen Agenten, ohne deine Shell zu verlassen: `reevesagents peek <agent> -n 40`.
+- Warte, bis ein Agent fertig ist, statt seinen Status laufend abzufragen: `reevesagents wait <agent> --timeout 300`
+  wartet, bis der Pane inaktiv ist, und gibt dann die letzten Zeilen einmal aus. Exit-Codes:
+  0 inaktiv, 1 Zeitlimit erreicht, 2 der Anbieter meldet keinen verlässlich erkennbaren Beschäftigtstatus,
+  3 der Agent oder sein Pane ist nicht mehr da.
 - Spring in den tmux-Pane eines Agenten: `reevesagents open <agent>`.
 - Stoppe einen ganzen Durchlauf: `reevesagents stop <run> --yes`.
 - Stoppe einen einzelnen Agenten: `reevesagents kill <agent> --yes`.

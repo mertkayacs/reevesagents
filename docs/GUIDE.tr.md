@@ -61,9 +61,6 @@ Aynı run'lara beş ayrı yüzeyden ulaşırsınız. O an hangisi işinize geliy
 - **TUI** (`reevesagents`): çoğu kişinin gününü içinde geçirdiği terminal uygulaması. Her şey görünür bir menü olduğu için ok tuşlarından fazlasına ihtiyacınız olmaz.
 - **Web UI** (`reevesagents web`): aynı run'ların tek bir tarayıcı sayfasına toplanmış hali, üstelik istediğiniz agent'ın içine canlı bakabilirsiniz. Dışarıya hiç açılmaz, yalnızca loopback üzerinden yanıt verir.
 - **CLI** (`reevesagents spawn`, `runs`, `peek`, `open`, `stop`): script'ler için, bir de gezinmektense yazmayı tercih ettiğiniz günler için.
-- Wait for an agent to finish instead of polling it: eevesagents wait <agent> --timeout 300
-  blocks until the pane is idle, then prints the last lines once. Exit codes: 0 idle, 1 timeout,
-  2 the provider has no verified busy signal, 3 the agent or its pane is gone.
 - **tmux**: agent'ların asıl yaşadığı yer. Her biri kendi pane'inde gerçek bir CLI olduğundan, TUI'yi ya da Web UI'yi kapatmanız kimsenin işini yarıda kesmez.
 - **Agent Kontrol** (`reevesagents attach <cli>`): bir agent'ın diğerlerini yönetmesini sağlayan opt-in MCP. Bir sonraki bölüm bunu adım adım anlatıyor.
 
@@ -86,6 +83,10 @@ Somut bir örnek: Claude Code'a bağlanın ve yeniden başlatın. Artık tek bir
 
 - Neyin çalıştığını görün: `reevesagents runs` (script'ler için `--json` ekleyin).
 - Kabuktan çıkmadan bir agent'ı izleyin: `reevesagents peek <agent> -n 40`.
+- Durumunu tekrar tekrar sorgulamak yerine agent'ın bitirmesini bekleyin: `reevesagents wait <agent> --timeout 300`
+  pane boşta kalana kadar bekler, ardından son satırları bir kez yazdırır. Çıkış kodları:
+  0 boşta, 1 zaman aşımı, 2 sağlayıcıdan doğrulanmış bir meşguliyet sinyali yok,
+  3 agent veya pane artık yok.
 - Bir agent'ın tmux pane'ine atlayın: `reevesagents open <agent>`.
 - Bir run'ı bütünüyle durdurun: `reevesagents stop <run> --yes`.
 - Tek bir agent'ı durdurun: `reevesagents kill <agent> --yes`.
