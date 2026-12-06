@@ -8,25 +8,7 @@ import {
 } from '../../core/runtime.js'
 import { listAgents, deleteAgent } from '../../core/runs.js'
 import { providerDisplayName } from '../../utils/display.js'
-import { resolveAgent, resolveRun, requireDestructiveConfirmation } from './helpers.js'
-
-// Option values that name a count or a duration must be complete base-10 integers:
-// `Number.parseInt` reads the leading digits of `5m` and silently drops the rest, so a
-// script that writes `--timeout 5m` would otherwise get a wrong answer with a clean exit
-// code. Anything that is not a whole number is a usage error and exits 1 before any work.
-function parseIntegerOption(raw: string | undefined, optionName: string, minimum: number): number {
-  const value = raw ?? ''
-  if (!/^[0-9]+$/.test(value)) {
-    console.error(`${optionName} must be a whole number, got "${value}"`)
-    process.exit(1)
-  }
-  const parsed = Number(value)
-  if (parsed < minimum) {
-    console.error(`${optionName} must be at least ${minimum}, got "${value}"`)
-    process.exit(1)
-  }
-  return parsed
-}
+import { parseIntegerOption, resolveAgent, resolveRun, requireDestructiveConfirmation } from './helpers.js'
 
 export function registerPeek(program: Command): void {
   program

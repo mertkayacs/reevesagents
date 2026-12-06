@@ -8,6 +8,7 @@ import type { Command } from 'commander'
 import {
   NotificationError, markNotificationsRead, notificationSummary, readNotifications,
 } from '../../core/notifications.js'
+import { parseIntegerOption } from './helpers.js'
 
 function fail(err: unknown): never {
   if (err instanceof NotificationError) {
@@ -36,11 +37,11 @@ export function registerNotifications(program: Command): void {
     .option('--json', 'output JSON')
     .action((opts: { run?: string, unread?: boolean, limit?: string, json?: boolean }) => {
       try {
-        const limit = opts.limit ? Number.parseInt(opts.limit, 10) : 20
+        const limit = opts.limit === undefined ? 20 : parseIntegerOption(opts.limit, '--limit', 1)
         const result = readNotifications({
           run: opts.run,
           unread: opts.unread === true,
-          limit: Number.isFinite(limit) && limit > 0 ? limit : 20,
+          limit,
         })
         if (opts.json) {
           console.log(JSON.stringify(result, null, 2))

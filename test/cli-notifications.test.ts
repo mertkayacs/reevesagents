@@ -38,10 +38,13 @@ async function runCli(args: string[]): Promise<string> {
   const { program } = await import('../src/surfaces/cli/index.js')
   program.exitOverride()
   const out: string[] = []
+  const err: string[] = []
   const logSpy = vi.spyOn(console, 'log').mockImplementation((...parts) => { out.push(parts.join(' ')) })
-  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
   const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
-    throw new Error(`process.exit(${code ?? 0})`)
+    const error = new Error(`process.exit(${code ?? 0})`) as Error & { cliErr: string }
+    error.cliErr = err.join('\n')
+    throw error
   }) as never)
   try {
     await program.parseAsync(args, { from: 'user' })
@@ -75,4 +78,49 @@ describe('notifications list footer', () => {
     expect(payload.total).toBe(3)
     expect(payload.unread).toBe(3)
   })
+})
+
+describe('notifications list --limit validation', () => {
+  it('accepts a valid positive integer and defaults to 20 when omitted', async () => {
+    for (let i = 1; i <= 25; i++) {
+      appendNotification({ kind: 'run.created', title: `event-${i}`, run_id: 'run-1', run_name: 'demo' })
+    }
+    const two = await runCli(['notifications', 'list', '--limit', '2', '--json'])
+    const twoPayload = JSON.parse(two) as { events: unknown[], total: number }
+    expect(twoPayload.events).toHaveLength(2)
+    expect(twoPayload.total).toBe(25)
+
+    const defaulted = await runCli(['notifications', 'list', '--json'])
+    const defaultPayload = JSON.parse(defaulted) as { events: unknown[], total: number }
+    expect(defaultPayload.events).toHaveLength(20)
+    expect(defaultPayload.total).toBe(25)
+  })
+
+  for (const bad of ['5x', '1.5', '0', '-1', 'nope']) {
+    it(`rejects invalid --limit "${bad}" before reading the journal`, async () => {
+      let readCalls = 0
+      vi.resetModules()
+      const notifications = await import('../src/core/notifications.js')
+      vi.spyOn(notifications, 'readNotifications').mockImplementation((...args) => {
+        readCalls++
+        return notifications.readNotifications(...args)
+      })
+      const { program } = await import('../src/surfaces/cli/index.js')
+      program.exitOverride()
+      const err: string[] = []
+      const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+        throw new Error(`process.exit(${code ?? 0})`)
+      }) as never)
+      try {
+        await expect(program.parseAsync(['notifications', 'list', '--limit', bad], { from: 'user' }))
+          .rejects.toThrow('process.exit(1)')
+        expect(err.join('\n')).toContain('--limit')
+        expect(readCalls).toBe(0)
+      } finally {
+        errSpy.mockRestore()
+        exitSpy.mockRestore()
+      }
+    })
+  }
 })

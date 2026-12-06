@@ -32,3 +32,20 @@ export function requireDestructiveConfirmation(opts: { yes?: boolean }, command:
   if (destructiveAllowed(opts)) return
   throw new Error(`refusing to ${command} without --yes or ALLOW_DESTRUCTIVE=1`)
 }
+
+// Option values that name a count or a duration must be complete base-10 integers:
+// `Number.parseInt` reads leading digits (`5m`, `5x`) and silently drops the rest.
+// Anything that is not a whole number >= minimum is a usage error and exits 1 before any work.
+export function parseIntegerOption(raw: string | undefined, optionName: string, minimum: number): number {
+  const value = raw ?? ''
+  if (!/^[0-9]+$/.test(value)) {
+    console.error(`${optionName} must be a whole number, got "${value}"`)
+    process.exit(1)
+  }
+  const parsed = Number(value)
+  if (parsed < minimum) {
+    console.error(`${optionName} must be at least ${minimum}, got "${value}"`)
+    process.exit(1)
+  }
+  return parsed
+}
