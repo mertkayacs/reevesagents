@@ -143,7 +143,7 @@ function printSpawnHints(run: RunRecord, skip: boolean): void {
   console.log(`  reevesagents runs                     list every run, or  reevesagents open ${run.id.slice(0, 8)}  to open this run in tmux`)
 }
 
-function printSpawnJson(run: RunRecord, agents: AgentRecord[]): void {
+export function printSpawnJson(run: RunRecord, agents: AgentRecord[]): void {
   console.log(JSON.stringify({
     run: { id: run.id, name: run.name },
     agents: agents.map(agent => ({ id: agent.id, nickname: agent.nickname, provider: agent.provider, role: agent.role })),
