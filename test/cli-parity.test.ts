@@ -555,6 +555,45 @@ describe('cli parity', () => {
       expect(out).toMatch(/denied/)
       expect(readRunApproval('ap3', approval.id).status).toBe('denied')
     })
+
+    it('approve --json and deny --json print the resolved approval record and report errors on stderr only', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      const { createRunApproval } = await import('../src/core/approvals.js')
+      writeRun(makeRun('ap4'))
+      writeAgent(makeAgent('ap4-a', 'ap4'))
+      const first = createRunApproval({ agent_id: 'ap4-a', action: 'deploy', summary: 'ship it', risk: 'high' })
+      const second = createRunApproval({ agent_id: 'ap4-a', action: 'rollback', summary: 'revert it', risk: 'medium' })
+
+      const approved = await runCli(['approve', first.id, 'shipped cleanly', '--json'])
+      expect(JSON.parse(approved.out)).toMatchObject({
+        id: first.id,
+        run_id: 'ap4',
+        agent_id: 'ap4-a',
+        action: 'deploy',
+        risk: 'high',
+        status: 'approved',
+        decision_note: 'shipped cleanly',
+      })
+
+      const denied = await runCli(['deny', second.id, 'hold on', '--json'])
+      expect(JSON.parse(denied.out)).toMatchObject({
+        id: second.id,
+        run_id: 'ap4',
+        agent_id: 'ap4-a',
+        action: 'rollback',
+        risk: 'medium',
+        status: 'denied',
+        decision_note: 'hold on',
+      })
+
+      const failure = await runCli(['approve', 'missing-id', '--json']).then(
+        () => null,
+        (error: Error & { cliOut?: string, cliErr?: string }) => error,
+      )
+      expect(failure?.message).toMatch(/process\.exit\(1\)/)
+      expect(failure?.cliOut).toBe('')
+      expect(failure?.cliErr).toBeTruthy()
+    })
   })
 
   describe('mcp hosts', () => {
