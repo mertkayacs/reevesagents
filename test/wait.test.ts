@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AgentRecord, RunRecord } from '../src/core/types.js'
 import type { RuntimeDriver } from '../src/core/runtime.js'
-import { resetPaneObservations, waitForAgentIdle } from '../src/core/runtime.js'
+import { resetPaneObservations, waitForAgentIdle, waitForRunIdle } from '../src/core/runtime.js'
 import { WAIT_EXIT_CODE } from '../src/surfaces/cli/agents.js'
 
 let tmpDir: string
@@ -181,5 +181,111 @@ describe('waitForAgentIdle', () => {
 
   it('maps every state to the documented exit code', () => {
     expect(WAIT_EXIT_CODE).toEqual({ idle: 0, timeout: 1, no_detector: 2, gone: 3 })
+  })
+})
+
+// A driver that scripts each pane independently: the capture queue is keyed by the `-t` target so
+// one agent can stay busy while another goes idle, exactly what the single shared queue above
+// cannot express. The alt-screen re-capture must not consume a frame, or a busy->idle script with
+// an empty primary frame would skip its idle frame on the fallback read.
+class ScriptedRunDriver implements RuntimeDriver {
+  capturesByPane = new Map<string, string[]>()
+  panes = new Set(['%1', '%2', '%3'])
+
+  tmux(args: string[]): string {
+    if (args[0] === 'list-windows') return '@0\n@1\n@2'
+    if (args[0] === 'list-panes') return [...this.panes].join('\n')
+    if (args[0] === 'capture-pane') {
+      const target = args[args.indexOf('-t') + 1] ?? ''
+      const queue = this.capturesByPane.get(target) ?? []
+      if (queue.length === 0) return ''
+      const frame = queue.length > 1 && !args.includes('-a') ? queue.shift()! : queue[0]!
+      return frame
+    }
+    if (args[0] === 'display-message') return ''
+    return ''
+  }
+
+  // Instant in tests: the poll loop runs to its verdict without waiting in real time.
+  delay(fn: () => void, _ms: number): void {
+    fn()
+  }
+}
+
+async function seedRun(agents: Partial<AgentRecord>[]) {
+  const { writeRun, writeAgent } = await import('../src/core/runs.js')
+  writeRun(makeRun())
+  for (const overrides of agents) writeAgent(makeAgent(overrides))
+}
+
+describe('waitForRunIdle', () => {
+  it('returns once every agent is idle and reads each tail', async () => {
+    await seedRun([
+      { id: 'agent-1', tmux_pane_id: '%1' },
+      { id: 'agent-2', tmux_pane_id: '%2' },
+      { id: 'agent-3', tmux_pane_id: '%3' },
+    ])
+    const driver = new ScriptedRunDriver()
+    driver.capturesByPane.set('%1', [CODEX_BUSY, CODEX_IDLE])
+    driver.capturesByPane.set('%2', [CODEX_IDLE])
+    driver.capturesByPane.set('%3', [CODEX_BUSY, CODEX_IDLE])
+
+    const result = waitForRunIdle('run-1', { driver, timeoutSeconds: 60, lines: 5 })
+
+    expect(result.state).toBe('idle')
+    expect(result.entries).toHaveLength(3)
+    for (const entry of result.entries) {
+      expect(entry.state).toBe('idle')
+      expect(entry.output).toContain('› Ask Codex to do anything')
+    }
+  })
+
+  it('shares one deadline across agents and picks the worst state', async () => {
+    await seedRun([
+      { id: 'agent-1', tmux_pane_id: '%1' },
+      { id: 'agent-2', tmux_pane_id: '%2', provider: 'cc' },
+      { id: 'agent-3', tmux_pane_id: '%3' },
+    ])
+    const driver = new ScriptedRunDriver()
+    driver.capturesByPane.set('%1', [CODEX_IDLE])
+    driver.capturesByPane.set('%3', [CODEX_BUSY])
+
+    const result = waitForRunIdle('run-1', { driver, timeoutSeconds: 0, lines: 5 })
+
+    // The provider without a verified busy signal (exit 2) is worse than the deadline (exit 1).
+    expect(result.state).toBe('no_detector')
+    const byId = new Map(result.entries.map(entry => [entry.agent_id, entry]))
+    expect(byId.get('agent-1')!.state).toBe('idle')
+    expect(byId.get('agent-2')!.state).toBe('no_detector')
+    expect(byId.get('agent-3')!.state).toBe('timeout')
+    expect(byId.get('agent-3')!.output).toContain('esc to interrupt')
+  })
+
+  it('reports a pane that left its session as gone, and gone beats every other state', async () => {
+    await seedRun([
+      { id: 'agent-1', tmux_pane_id: '%1' },
+      { id: 'agent-2', tmux_pane_id: '%2' },
+    ])
+    const driver = new ScriptedRunDriver()
+    driver.capturesByPane.set('%1', [CODEX_IDLE])
+    driver.capturesByPane.set('%2', [CODEX_BUSY])
+    // The pane is no longer in the session: nothing on that pane will ever read idle.
+    driver.panes = new Set(['%1'])
+
+    const result = waitForRunIdle('run-1', { driver, timeoutSeconds: 60, lines: 5 })
+
+    expect(result.state).toBe('gone')
+    const byId = new Map(result.entries.map(entry => [entry.agent_id, entry]))
+    expect(byId.get('agent-2')!.state).toBe('gone')
+    expect(byId.get('agent-2')!.reason).toContain('no longer exists')
+  })
+
+  it('reports a run with no agents as idle', async () => {
+    await seedRun([])
+
+    const result = waitForRunIdle('run-1', { driver: new ScriptedRunDriver(), timeoutSeconds: 60 })
+
+    expect(result.entries).toHaveLength(0)
+    expect(result.state).toBe('idle')
   })
 })

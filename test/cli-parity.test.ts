@@ -816,3 +816,35 @@ describe('wait and peek option parsing', () => {
     await expectParseError(['peek', 'ghost', '-n', 'nope'], '--lines must be a whole number, got "nope"')
   })
 })
+
+describe('wait --run target validation', () => {
+  interface RejectedWithCli { cliErr: string }
+  const captures = (): number => execFileSync.mock.calls.filter(call =>
+    (call as [string, string[]])[0] === 'tmux' && (call as [string, string[]])[1]?.[0] === 'capture-pane').length
+
+  async function expectUsageError(args: string[], message: string): Promise<void> {
+    const before = captures()
+    let caught: Error | null = null
+    try {
+      await runCli(args)
+    } catch (error) {
+      caught = error as Error
+    }
+    expect(caught, `expected ${args.join(' ')} to reject`).not.toBeNull()
+    expect(caught!.message).toContain('process.exit(1)')
+    expect((caught as unknown as RejectedWithCli).cliErr).toContain(message)
+    expect(captures()).toBe(before)   // rejected before any pane work started
+  }
+
+  it('refuses both an agent id and --run', async () => {
+    await expectUsageError(['wait', 'agent-1', '--run', 'rr'], 'either an agent id or --run')
+  })
+
+  it('refuses neither an agent id nor --run', async () => {
+    await expectUsageError(['wait'], 'pass an agent id or --run')
+  })
+
+  it('fails on an unknown run before any wait starts', async () => {
+    await expectUsageError(['wait', '--run', 'ghost'], 'run not found: ghost')
+  })
+})
