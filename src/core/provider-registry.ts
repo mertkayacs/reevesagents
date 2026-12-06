@@ -70,6 +70,8 @@ export interface ProviderDef {
   buildArgs: (_opts: BuildArgsOptions) => string[]
   // Args for the --help inspection, after the binary. Defaults to ['--help'].
   helpArgs?: readonly string[]
+  // Absent preserves automatic initial task delivery. Explicit send/key APIs are unaffected.
+  initialTaskDelivery?: 'manual'
   // Startup gate for TUIs that show a blocking dialog before the input box (e.g. a
   // folder-trust prompt). Absent means the generic "pane looks ready" heuristic.
   // readyPattern: the idle input box; the task is sent only once it matches and no
@@ -80,10 +82,6 @@ export interface ProviderDef {
   //   waits and the user answers the dialog in the pane.
   startup?: {
     readyPattern?: RegExp
-    // If true, neither stable output nor elapsed time may substitute for the marker.
-    requireReadyPattern?: boolean
-    // Preserve line boundaries for structural composer/dialog markers.
-    preserveLines?: boolean
     prompts?: readonly { pattern: RegExp; key: string; autoWhen?: 'skip' }[]
   }
 }
@@ -218,16 +216,8 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
     helpRequirements: [
       { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
     ],
-    // OMH's empty composer is between matching rules immediately above the
-    // final info row (src/tui/frame.py). A transcript/scrollback marker alone
-    // is not readiness, nor is a stable picker, login screen, or timeout.
-    startup: {
-      readyPattern: /(?:^|\n) *(─{3,}) *\n *❯ Ask Hermes anything *\n *\1 *\n[^\n]+$/,
-      requireReadyPattern: true,
-      preserveLines: true,
-      // Dialog titles may also be ordinary transcript text. Only the framed
-      // empty composer opens this gate; no dialog keys are sent automatically.
-    },
+    // Screen text cannot distinguish an empty placeholder from an identical user draft.
+    initialTaskDelivery: 'manual',
     // Model selection and approval policy stay inside OMH. No prompt subcommand,
     // model flag, or permission-bypass flag is part of its terminal launch contract.
     buildArgs: () => [],

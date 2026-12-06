@@ -124,6 +124,7 @@ const STARTUP_GATE_TIMEOUT_MS = 5 * 60_000
 const STARTUP_GATE_SLOW_POLL_MS = 10_000
 // Past this the gate stops and logs it. The task stays queued and is not pasted.
 const STARTUP_GATE_HARD_CAP_MS = 60 * 60_000
+const MANUAL_INITIAL_TASK_NOTE = 'Initial task is not sent automatically; open the pane and deliver it manually.'
 const lastPasteAtByPane = new Map<string, number>()
 
 function sleepSync(ms: number): void {
@@ -177,18 +178,14 @@ function recentPaneOutput(output: string): string {
 
 // A visible prompt blocks readiness even when the provider's ready marker is also on screen.
 function startupPaneState(output: string, previousOutput: string, gate: StartupGate) {
-  const text = gate.preserveLines
-    ? stripAnsi(output).replace(/[^\S\n]+/g, ' ').trim()
-    : visiblePaneText(output)
+  const text = visiblePaneText(output)
   const prompts = gate.prompts ?? []
   const index = prompts.findIndex(prompt => prompt.pattern.test(text))
   if (index >= 0) {
     const prompt = prompts[index]!
     return { prompt: { index, key: prompt.key, autoWhen: prompt.autoWhen }, ready: false }
   }
-  const ready = gate.readyPattern
-    ? gate.readyPattern.test(text)
-    : !gate.requireReadyPattern && paneLooksReady(output, previousOutput)
+  const ready = gate.readyPattern ? gate.readyPattern.test(text) : paneLooksReady(output, previousOutput)
   return { prompt: undefined, ready }
 }
 
@@ -329,6 +326,11 @@ function sendDelayedStartupInput(
   readyDelayMs: number,
 ): void {
   const task = config.task.trim()
+  if (!task) return
+  if (PROVIDER_REGISTRY[config.provider].initialTaskDelivery === 'manual') {
+    logDiagnostic('startup-input-manual', { agent_id: agent.id, provider: agent.provider })
+    return
+  }
 
   function sendStartupTask(): void {
     pasteTextToPane(driver, agent.tmux_pane_id, task)
@@ -374,9 +376,7 @@ function sendDelayedStartupInput(
       return false
     }
     consecutivePromptPolls = 0
-    const timedFallback = !gate.requireReadyPattern
-      && waitedMs - (promptSeenAtMs ?? 0) >= STARTUP_READY_TIMEOUT_MS
-    if (state.ready || timedFallback) {
+    if (state.ready || waitedMs - (promptSeenAtMs ?? 0) >= STARTUP_READY_TIMEOUT_MS) {
       sendStartupTask()
       return true
     }
@@ -414,7 +414,6 @@ function sendDelayedStartupInput(
     }
   }
 
-  if (!task) return
   driver.delay(() => waitForReadyThenSend(), readyDelayMs)
 }
 
@@ -438,7 +437,9 @@ function newAgentRecord(
     working_dir: workingDir,
     task: config.task.trim(),
     task_status: 'queued',
-    task_note: '',
+    task_note: config.task.trim() && PROVIDER_REGISTRY[config.provider].initialTaskDelivery === 'manual'
+      ? MANUAL_INITIAL_TASK_NOTE
+      : '',
     tmux_session: tmuxSession,
     tmux_window_id: ids.windowId,
     tmux_pane_id: ids.paneId,
@@ -1307,7 +1308,11 @@ export function sendText(agentId: string, text: string, options: RuntimeOptions 
   if (!paneInSession(driver, agent.tmux_session, agent.tmux_pane_id)) throw new Error(STALE_WINDOW_ERROR)
   pasteTextToPane(driver, agent.tmux_pane_id, text)
   lastPasteAtByPane.set(agent.tmux_pane_id, Date.now())
-  if (!agent.ended_at && agent.task_status === 'queued') updateAgent(agent.run_id, agent.id, { task_status: 'working' })
+  if (!agent.ended_at && agent.task_status === 'queued') {
+    const clearManualNote = PROVIDER_REGISTRY[agent.provider].initialTaskDelivery === 'manual'
+      && agent.task_note === MANUAL_INITIAL_TASK_NOTE
+    updateAgent(agent.run_id, agent.id, { task_status: 'working', ...(clearManualNote ? { task_note: '' } : {}) })
+  }
 }
 
 function tmuxKey(key: AllowedKey): string {
@@ -1338,7 +1343,11 @@ export function sendKey(agentId: string, key: AllowedKey, options: RuntimeOption
     }
   }
   driver.tmux(['send-keys', '-t', agent.tmux_pane_id, tmuxKey(key)])
-  if (!agent.ended_at && agent.task_status === 'queued') updateAgent(agent.run_id, agent.id, { task_status: 'working' })
+  if (!agent.ended_at && agent.task_status === 'queued') {
+    const clearManualNote = PROVIDER_REGISTRY[agent.provider].initialTaskDelivery === 'manual'
+      && agent.task_note === MANUAL_INITIAL_TASK_NOTE
+    updateAgent(agent.run_id, agent.id, { task_status: 'working', ...(clearManualNote ? { task_note: '' } : {}) })
+  }
 }
 
 export function interrupt(agentId: string, options: RuntimeOptions = {}): void {

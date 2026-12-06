@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { URL } from 'node:url'
 import type { Provider, Permissions } from '../src/core/types.js'
 import { PROVIDERS } from '../src/core/providers.js'
 import type { RuntimeDriver } from '../src/core/runtime.js'
@@ -37,15 +36,6 @@ const TRUST_DIALOG = [
 ].join('\n')
 const IDLE_INPUT = '│ > Type your message │\n? for shortcuts'
 const BUSY = 'Working on it\nesc to cancel'
-
-// Pure OMH renderer snapshots, not marker-only approximations of its screen.
-const OMH_FRAMES: {
-  composer: string
-  stale_card: string
-  stale_narrow: string
-  transcript_fake_ready: string
-  transcript_resume_heading: string
-} = JSON.parse(readFileSync(new URL('./fixtures/omh-startup-frames.json', import.meta.url), 'utf8'))
 
 // A fake tmux server whose pane shows `screen`. Keys sent to the pane may change it (onKey), and
 // every paste records the screen that was visible at that moment.
@@ -261,116 +251,6 @@ describe('startup gate for providers with a blocking dialog (agy)', () => {
     expect(driver.pastedOn).toEqual([BUSY])
     // Polls at 0..20s, one per second: the 20s poll sends the task anyway.
     expect(driver.captures).toBe(21)
-  })
-})
-
-describe('OMH startup safety', () => {
-  it.each([
-    ['Resume session', OMH_FRAMES.transcript_resume_heading],
-    ['Resume a session', `Resume a session\n${OMH_FRAMES.composer}`],
-    ['Filter sessions', `Filter sessions\n${OMH_FRAMES.composer}`],
-    ['No sessions match', `No sessions match\n${OMH_FRAMES.composer}`],
-  ])('does not mistake the transcript heading %s for a modal', async (_heading, screen) => {
-    const driver = new ScreenDriver(screen)
-    const { startRun } = await import('../src/core/runtime.js')
-    const { readAgent } = await import('../src/core/runs.js')
-    const result = startRun({
-      name: 'omh transcript heading', working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change' },
-    }, { driver, available })
-    expect(driver.events).toEqual(['paste', 'key:Enter'])
-    expect(driver.pastedOn).toEqual([screen])
-    expect(driver.captures).toBe(1)
-    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('working')
-  })
-
-  it.each([
-    ['card picker with a stale marker', OMH_FRAMES.stale_card],
-    ['narrow picker with a stale marker', OMH_FRAMES.stale_narrow],
-    ['marker quoted in a transcript code block', OMH_FRAMES.transcript_fake_ready],
-    ['old composer above a modal', `${OMH_FRAMES.composer}\nConnecting to the gateway\nPlease wait`],
-    ['unframed marker only', '❯ Ask Hermes anything'],
-  ])('keeps the task queued on %s', async (_label, screen) => {
-    const driver = new ScreenDriver(screen)
-    const { startRun } = await import('../src/core/runtime.js')
-    const { readAgent } = await import('../src/core/runs.js')
-    const result = startRun({
-      name: 'omh structural readiness', working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change', permissions: 'skip' },
-    }, { driver, available })
-    expect(driver.events).toEqual([])
-    expect(driver.captures).toBe(631)
-    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('queued')
-  })
-
-  it('does not mistake transcript discussion for a blocking resume picker', async () => {
-    const screen = `We can resume a session later.\n${OMH_FRAMES.composer}`
-    const driver = new ScreenDriver(screen)
-    const { startRun } = await import('../src/core/runtime.js')
-    startRun({
-      name: 'omh ready',
-      working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change' },
-    }, { driver, available })
-    expect(driver.pastedOn).toEqual([screen])
-  })
-
-  it('keeps the initial task queued while the native session picker is visible', async () => {
-    const driver = new ScreenDriver('Resume session\nSearch…\nNo sessions match')
-    const { startRun } = await import('../src/core/runtime.js')
-    const { readAgent } = await import('../src/core/runs.js')
-    const result = startRun({
-      name: 'omh picker',
-      working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change', extra_args: ['-p', 'work', '--resume'] },
-    }, { driver, available })
-    expect(driver.pastedOn).toEqual([])
-    expect(driver.events).not.toContain('key:Enter')
-    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('queued')
-  })
-
-  it('sends once after the user leaves the picker for the empty OMH composer', async () => {
-    const driver = new ScreenDriver('Resume session\nSearch…')
-    driver.onCapture = d => {
-      if (d.captures >= 10) d.screen = OMH_FRAMES.composer
-    }
-    const { startRun } = await import('../src/core/runtime.js')
-    startRun({
-      name: 'omh selected', working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change', extra_args: ['--resume'] },
-    }, { driver, available })
-    expect(driver.captures).toBeGreaterThanOrEqual(10)
-    expect(driver.pastedOn).toEqual([OMH_FRAMES.composer])
-    expect(driver.events).toEqual(['paste', 'key:Enter'])
-  })
-
-  it('does not force input into an unknown static startup screen after a timeout', async () => {
-    const driver = new ScreenDriver('Connecting to the gateway\nPlease wait')
-    const { startRun } = await import('../src/core/runtime.js')
-    const { readAgent } = await import('../src/core/runs.js')
-    const result = startRun({
-      name: 'omh connecting', working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change' },
-    }, { driver, available })
-    expect(driver.captures).toBeGreaterThan(21)
-    expect(driver.events).toEqual([])
-    expect(readAgent(result.run.id, result.agents[0]!.id).task_status).toBe('queued')
-    expect(readDiagnostics(1000).filter(entry => entry.event === 'startup-gate-gave-up')).toHaveLength(1)
-  })
-
-  it('gives the picker priority over an old composer marker even with skip permissions', async () => {
-    const driver = new ScreenDriver('❯ Ask Hermes anything\nResume session\nSearch…')
-    driver.onCapture = d => {
-      if (d.captures >= 30) d.screen = OMH_FRAMES.composer
-    }
-    const { startRun } = await import('../src/core/runtime.js')
-    startRun({
-      name: 'omh overlay', working_dir: tmpDir,
-      root: { provider: 'omh', model: '', task: 'review the change', permissions: 'skip' },
-    }, { driver, available })
-    expect(driver.captures).toBeGreaterThanOrEqual(30)
-    expect(driver.pastedOn).toEqual([OMH_FRAMES.composer])
-    expect(driver.events).toEqual(['paste', 'key:Enter'])
   })
 })
 
