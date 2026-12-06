@@ -660,15 +660,15 @@ describe('cli parity', () => {
       const { writeRun, writeAgent } = await import('../src/core/runs.js')
       writeRun(makeRun('ag'))
       writeAgent(makeAgent('ag-root', 'ag', { role: 'root', nickname: 'lead' }))
-      writeAgent(makeAgent('ag-w', 'ag', { role: 'worker', nickname: 'hand' }))
+      writeAgent(makeAgent('ag-w', 'ag', { role: 'worker', nickname: 'hand', effort: 'high', auth_mode: 'api-key' }))
 
       const { out } = await runCli(['agents', '--json'])
       const ids = (JSON.parse(out) as Array<{ id: string }>).map(a => a.id)
       expect(ids).toEqual(expect.arrayContaining(['ag-root', 'ag-w']))
 
       const { out: text } = await runCli(['agents', 'ag'])
-      expect(text).toMatch(/lead/)
-      expect(text).toMatch(/hand/)
+      expect(text.split('\n')).toContain('ag-root  ag  root    working  Claude Code     default           lead')
+      expect(text.split('\n')).toContain('ag-w  ag  worker  working  Claude Code     default           hand  effort high  api-key')
     })
   })
 
