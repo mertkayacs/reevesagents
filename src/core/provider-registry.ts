@@ -203,6 +203,21 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
       return args
     },
   },
+  omh: {
+    id: 'omh',
+    bin: 'omh',
+    displayName: 'Oh My Hermes',
+    color: '#d087b8',
+    aliases: ['omh', 'oh-my-hermes', 'oh my hermes'],
+    models: [],
+    modelSource: 'The active OMH/Hermes profile; select models inside OMH.',
+    helpRequirements: [
+      { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
+    ],
+    // Model selection and approval policy stay inside OMH. No prompt subcommand,
+    // model flag, or permission-bypass flag is part of its terminal launch contract.
+    buildArgs: () => [],
+  },
   kimi: {
     id: 'kimi',
     bin: 'kimi',

@@ -24,6 +24,7 @@ const CONFIG_PATHS = {
   codex: '~/.codex/config.toml',
   opencode: '~/.config/opencode/opencode.json',
   hermes: '~/.hermes/config.yaml',
+  omh: '~/.hermes (active OMH/Hermes profile)',
   kimi: '~/.kimi-code/config.toml',
   deepseek: 'DEEPSEEK_MODEL / .env',
   pi: '~/.pi',
