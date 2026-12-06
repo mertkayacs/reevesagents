@@ -365,6 +365,40 @@ describe('flow status', () => {
     expect(listFlowIncidents('run-c1', { root: tmpDir, open_only: true })).toHaveLength(0)
   })
 
+  it('prints flow incidents --json in the MCP shape for list, claim, ACK and resolve', async () => {
+    const { state } = seedFlow()
+    const now = Date.parse('2026-11-04T12:00:00.000Z')
+    const observations: FlowObservations = {
+      now, head: state.claim.head, tree_clean: false, dev_pane: 'idle', review_pane: 'idle', verdict: null, verdict_count: 0,
+    }
+    const agedState = { ...state, stalled_since: now - 11_000, dev_timeout_sec: 10 }
+    saveFlow(agedState, { root: tmpDir })
+    const decision = { kind: 'none', reason: 'tree_dirty', next_state: 'idle', next_rounds: 0,
+      next_claim: state.claim, next_review_started_at: null } as FlowDecision
+    reconcileFlowIncidents(agedState, observations, decision, { root: tmpDir, now, at: new Date(now).toISOString() })
+    const incident = listFlowIncidents('run-c1', { root: tmpDir })[0]!
+
+    // list --json: the same payload the MCP `flow_incidents` list action returns, age included.
+    const listed = JSON.parse((await runCli(['flow', 'incidents', 'list', '--run', 'run-c1', '--json'])).out)
+    expect(listed).toMatchObject({
+      run_id: 'run-c1',
+      incidents: [{ id: incident.id, owner: 'orchestrator', status: 'open', age_ms: expect.any(Number) }],
+    })
+
+    const claimed = JSON.parse((await runCli(['flow', 'incidents', 'claim', '--run', 'run-c1', '--incident', incident.id, '--json'])).out)
+    expect(claimed).toMatchObject({ id: incident.id, owner: 'orchestrator', status: 'open', age_ms: expect.any(Number) })
+
+    const acked = JSON.parse((await runCli(['flow', 'incidents', 'ack', '--run', 'run-c1', '--incident', incident.id, '--json'])).out)
+    expect(acked).toMatchObject({ id: incident.id, status: 'acked', age_ms: expect.any(Number) })
+
+    const resolved = JSON.parse((await runCli(['flow', 'incidents', 'resolve', '--run', 'run-c1', '--incident', incident.id, '--note', 'observed and cleared', '--json'])).out)
+    expect(resolved).toMatchObject({ id: incident.id, status: 'resolved', note: 'observed and cleared', age_ms: expect.any(Number) })
+
+    // Text output without --json stays what it was.
+    expect(listFlowIncidents('run-c1', { root: tmpDir, open_only: true })).toHaveLength(0)
+    expect((await runCli(['flow', 'incidents', 'list', '--run', 'run-c1'])).out).toContain('no open incidents')
+  })
+
   it('reports a damaged flow file without an absolute registry path', async () => {
     // The surface prints whatever the store raises, so the store is where the path has to be
     // rendered safely — this is the end-to-end half of that rule.
