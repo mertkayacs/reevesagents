@@ -24,18 +24,32 @@ export function registerApprovals(program: Command): void {
     })
 }
 
+function resolveApprovalCommand(
+  id: string,
+  decision: 'approved' | 'denied',
+  note: string | undefined,
+  opts: { json?: boolean },
+): void {
+  try {
+    const resolved = resolveRunApproval(id, decision, note ?? '')
+    if (opts.json) {
+      console.log(JSON.stringify(resolved, null, 2))
+      return
+    }
+    console.log(`${resolved.status} ${resolved.id.slice(0, 8)}  ${resolved.action}`)
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err))
+    process.exit(1)
+  }
+}
+
 export function registerApprove(program: Command): void {
   program
     .command('approve <approval-id> [note]')
     .description('approve a pending approval')
-    .action((id, note: string | undefined) => {
-      try {
-        const resolved = resolveRunApproval(id, 'approved', note ?? '')
-        console.log(`${resolved.status} ${resolved.id.slice(0, 8)}  ${resolved.action}`)
-      } catch (err) {
-        console.error(err instanceof Error ? err.message : String(err))
-        process.exit(1)
-      }
+    .option('--json', 'output JSON')
+    .action((id: string, note: string | undefined, opts: { json?: boolean }) => {
+      resolveApprovalCommand(id, 'approved', note, opts)
     })
 }
 
@@ -43,13 +57,8 @@ export function registerDeny(program: Command): void {
   program
     .command('deny <approval-id> [note]')
     .description('deny a pending approval')
-    .action((id, note: string | undefined) => {
-      try {
-        const resolved = resolveRunApproval(id, 'denied', note ?? '')
-        console.log(`${resolved.status} ${resolved.id.slice(0, 8)}  ${resolved.action}`)
-      } catch (err) {
-        console.error(err instanceof Error ? err.message : String(err))
-        process.exit(1)
-      }
+    .option('--json', 'output JSON')
+    .action((id: string, note: string | undefined, opts: { json?: boolean }) => {
+      resolveApprovalCommand(id, 'denied', note, opts)
     })
 }
