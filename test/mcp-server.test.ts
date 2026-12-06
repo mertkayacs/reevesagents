@@ -99,6 +99,15 @@ function makeAgent(id: string, runId: string, overrides: Partial<AgentRecord> = 
 }
 
 describe('handleAgentMcpTool', () => {
+  it('advertises manual OMH task delivery and profile-owned permissions', async () => {
+    const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+    const spawn = MCP_TOOLS.find(tool => tool.name === 'spawn')!
+    const task = spawn.inputSchema.properties.task as { description?: string }
+    const permissions = spawn.inputSchema.properties.permissions as { description?: string }
+    expect(task.description).toMatch(/OMH.*manual|manual.*OMH/i)
+    expect(permissions.description).toMatch(/OMH.*profile/i)
+  })
+
   describe('validation and errors', () => {
     it('rejects spawn with an unsupported provider', async () => {
       const result = await call('spawn', { provider: 'nope' })
