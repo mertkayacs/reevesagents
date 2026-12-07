@@ -54,6 +54,11 @@ async function runCli(args: string[]): Promise<{ out: string, err: string }> {
   program.exitOverride()
   const out: string[] = []
   const err: string[] = []
+  // Commander writes parse errors directly, not through console.error.
+  const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+    err.push(String(chunk).trimEnd())
+    return true
+  })
   const logSpy = vi.spyOn(console, 'log').mockImplementation((...parts) => { out.push(parts.join(' ')) })
   const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
   const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
@@ -71,6 +76,7 @@ async function runCli(args: string[]): Promise<{ out: string, err: string }> {
   } finally {
     logSpy.mockRestore()
     errSpy.mockRestore()
+    stderrSpy.mockRestore()
     exitSpy.mockRestore()
     process.exitCode = 0
   }
@@ -958,38 +964,42 @@ describe('flow notes', () => {
   })
 })
 describe('flow start input validation', () => {
-  const cases = [
-    ['--max-rounds', 'abc'],
-    ['--max-rounds', '15m'],
-    ['--max-rounds', '2.5'],
-    ['--max-rounds', '0'],
-    ['--max-rounds', '-1'],
-    ['--review-timeout', 'abc'],
-    ['--review-timeout', '15m'],
-    ['--review-timeout', '2.5'],
-    ['--dev-timeout', 'abc'],
-    ['--dev-timeout', '15m'],
-    ['--dev-timeout', '0'],
-    ['--dev-stall-attempts', 'abc'],
-    ['--dev-stall-attempts', '1.5'],
+  const flags = [
+    ['--max-rounds', 'max_rounds', 2],
+    ['--review-timeout', 'review_timeout_sec', 30],
+    ['--dev-timeout', 'dev_timeout_sec', 45],
+    ['--dev-stall-attempts', 'dev_stall_max_attempts', 3],
   ] as const
-  for (const [flag, value] of cases) {
-    it('rejects ' + flag + ' ' + value, async () => {
+  const start = ['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review']
+
+  for (const [flag, field, example] of flags) {
+    it.each(['abc', '15m', '2.5', '0', '-1', '0x10', '1e3', '9007199254740993'])(
+      'rejects ' + flag + ' %s before creating a flow', async (value) => {
+        seedRun()
+        const failure = await runCli([...start, flag, value]).catch((error: Error & { cli_err?: string }) => error)
+        expect(failure).toMatchObject({ cli_err: expect.stringContaining(flag) })
+        expect(failure).toMatchObject({ cli_err: expect.stringContaining('must be a positive integer') })
+        expect(flowExists('run-c1')).toBe(false)
+      },
+    )
+    it('rejects a missing value for ' + flag, async () => {
       seedRun()
-      const failure = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', flag, value]).then(
-        () => null,
-        (e: Error & { cli_err?: string }) => e,
-      )
-      expect(failure).not.toBeNull()
-      const message = ((failure && failure.cli_err) || '') + ((failure && failure.message) || '')
-      expect(message).toContain(flag)
+      const failure = await runCli([...start, flag]).catch((error: Error & { cli_err?: string }) => error)
+      expect(failure).toMatchObject({ cli_err: expect.stringContaining(flag) })
       expect(flowExists('run-c1')).toBe(false)
     })
+    it('accepts a positive decimal value for ' + flag, async () => {
+      seedRun()
+      await runCli([...start, flag, String(example)])
+      expect(readFlow('run-c1')[field]).toBe(example)
+    })
   }
-  it('accepts --max-rounds 2', async () => {
+
+  it('keeps engine defaults when the flags are omitted', async () => {
     seedRun()
-    const started = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--max-rounds', '2'])
-    expect(readFlow('run-c1').max_rounds).toBe(2)
-    expect(started.out).toContain('flow      run-c1')
+    await runCli(start)
+    expect(readFlow('run-c1')).toMatchObject({
+      max_rounds: 6, review_timeout_sec: 900, dev_timeout_sec: 900, dev_stall_max_attempts: 2,
+    })
   })
 })

@@ -31,7 +31,7 @@ import {
 
 function parsePositiveInt(option: string, value: string): number {
   const n = Number(value)
-  if (!Number.isInteger(n) || n < 1) {
+  if (/[^0-9]/.test(value) || !Number.isSafeInteger(n) || n < 1) {
     throw new InvalidArgumentError(option + ' must be a positive integer, got ' + JSON.stringify(value) + '.')
   }
   return n
