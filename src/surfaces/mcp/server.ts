@@ -613,7 +613,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'reap',
-    description: 'Sweep for zombie agents and orphan tmux sessions: ends any agent whose tmux window has died or that is older than max_lifetime_ms when that is set above 0 (see get_config), and kills orphan reeves-*/reevesweb_* sessions no live record owns, but only those tagged by this registry (untagged sessions and those of other registries are never touched). Returns each reaped agent with the reason (window-gone or lifetime-exceeded) and its age, plus the killed orphan session names. When this state dir owns no runs at all but the tmux server still carries sessions tagged for it, the orphan sweep is skipped (orphan_sweep_skipped = "foreign-registry") instead of treating its live fleet as orphans. This runs on its own in the background; call it to force an immediate sweep, e.g. after a crash or before relying on list.',
+    description: 'Force a sweep for zombie agents and orphan tmux sessions: ends agents whose tmux window died or that outlived max_lifetime_ms, and kills orphan sessions tagged for this registry. Returns each reaped agent with its reason and age. It also runs in the background.',
     inputSchema: { type: 'object', properties: {} },
     handler: () => {
       const orphans = sweepOrphanSessions({ ignoreGrace: true })
@@ -632,7 +632,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'set_config',
-    description: 'Change one or more global settings and save them. Pass only the fields to change. Counts must be positive integers (ready_delay_ms and max_lifetime_ms may be 0); default_permissions is ask or skip; language is a supported code such as en or tr. Example: raise the per-run agent cap with { "max_agents": 20 }, or auto-kill agents running longer than an hour with { "max_lifetime_ms": 3600000 }. Returns the saved settings.',
+    description: 'Change global settings and save them. Pass only the fields to change, e.g. { "max_agents": 20 }. Counts are positive integers (ready_delay_ms and max_lifetime_ms may be 0); default_permissions is ask or skip; language is a code such as en. Returns the saved settings.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -761,7 +761,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'flow_start',
-    description: 'Attach a dev -> review -> fix flow to an existing run: the dev agent commits, the review agent reviews it, and the engine moves the loop. Both agents must already belong to that run; `repo` defaults to the run working directory. Writes one flow file and sends nothing — a flow only moves when someone ticks it, which this server never does on its own. Refuses a second flow on the same run, and refuses to replace an active one.',
+    description: 'Attach a dev -> review -> fix flow to an existing run; both agents must already be in it, and `repo` defaults to the run directory. It writes one flow file and sends nothing, since a flow only moves when ticked. Refuses a second flow on the same run.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -963,7 +963,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'flow_step',
-    description: 'Run ONE engine step on a flow: observe, decide, claim, send and settle — the `flow tick` equivalent. It sends at most one guarded prompt, and only into a pane that is positively idle; an unsettled claim from another process makes it hold instead of pasting. Answers `changed: false` with the reason when it decided to do nothing, which makes polling it cheap. Nothing here starts a timer or a loop: one call is one step, and the flow engine owns every rule (rounds, timeout, escalation, pane guard).',
+    description: 'Run ONE engine step on a flow (the `flow tick` equivalent). It sends at most one guarded prompt, only into a pane that is idle, and holds if another process has an unsettled claim. Answers `changed: false` with a reason when nothing happened, so polling is cheap.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -994,7 +994,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'flow_control',
-    description: 'Drive a flow with one explicit action: `pause`, `resume`, `stop` (`confirm: true`), `add_spec` (`file` or `markdown`), `drop_spec` (`spec_id`, optional `reason`, `confirm: true`), or `release_round` (`reason` + `confirm: true` to free a lost round). Every action answers with `flow_status` (`release_round` adds `released`) or a refusal error with its code.',
+    description: 'Drive a flow with one `action`: `pause`, `resume`, `stop` (`confirm: true`), `add_spec` (`file` or `markdown`), `drop_spec` (`spec_id`, `confirm: true`), or `release_round` (`reason`, `confirm: true`). Answers with `flow_status`, or a refusal with its reason and code.',
     inputSchema: {
       type: 'object',
       properties: {

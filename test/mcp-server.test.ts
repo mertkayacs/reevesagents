@@ -378,4 +378,26 @@ describe('handleAgentMcpTool', () => {
       expect(payload(await handleAgentMcpTool('no_such_tool', {}, 'full')).error).toContain('Unknown tool')
     })
   })
+
+  describe('tool description size', () => {
+    // 20471 characters over 40 tools, measured on this tree with the five longest descriptions
+    // shortened (#265 and #261 in). It is up from 19888 because #312 added list_notifications and
+    // #292 lengthened list_presets. The budget is that measured size, so any growth fails the test
+    // and the number has to be raised on purpose.
+    const BUDGET = 20471
+
+    // Every attached host pays for these on every session. Raise the budget on purpose, not by accident.
+    it('keeps the serialized tool list within its budget', async () => {
+      const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      expect(JSON.stringify(MCP_TOOLS).length).toBeLessThanOrEqual(BUDGET)
+    })
+
+    it('keeps the five shortened descriptions at 300 characters or less', async () => {
+      const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      for (const name of ['reap', 'set_config', 'flow_start', 'flow_step', 'flow_control']) {
+        const tool = MCP_TOOLS.find(t => t.name === name)!
+        expect(tool.description.length, name).toBeLessThanOrEqual(300)
+      }
+    })
+  })
 })
