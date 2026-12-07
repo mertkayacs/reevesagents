@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.8.0](https://github.com/mertkayacs/reevesagents/compare/v2.7.0...v2.8.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** add --compact to peek ([#322](https://github.com/mertkayacs/reevesagents/issues/322)) ([#333](https://github.com/mertkayacs/reevesagents/issues/333)) ([57a6e0c](https://github.com/mertkayacs/reevesagents/commit/57a6e0ced33f6735fed0ba083042997e78b446f9))
+* **cli:** add --json to approve and deny ([#343](https://github.com/mertkayacs/reevesagents/issues/343)) ([#354](https://github.com/mertkayacs/reevesagents/issues/354)) ([5de5858](https://github.com/mertkayacs/reevesagents/commit/5de5858375b1fce2305e16823bf0debb775374de))
+* **cli:** add --json to start-preset ([#342](https://github.com/mertkayacs/reevesagents/issues/342)) ([#353](https://github.com/mertkayacs/reevesagents/issues/353)) ([64e1dd5](https://github.com/mertkayacs/reevesagents/commit/64e1dd572d32994a3923e3521083370a4e5205c5))
+* **cli:** add --json to the flow incidents commands ([#325](https://github.com/mertkayacs/reevesagents/issues/325)) ([#327](https://github.com/mertkayacs/reevesagents/issues/327)) ([120796a](https://github.com/mertkayacs/reevesagents/commit/120796aff74f099e46ad1ff89c8f4b365501e0d5))
+* **mcp:** add read-only list_notifications tool ([#312](https://github.com/mertkayacs/reevesagents/issues/312)) ([c69a7f9](https://github.com/mertkayacs/reevesagents/commit/c69a7f9d58e1f45601e3ae47ee5c35264222caa7))
+* **mcp:** add release_round action to flow_control ([#345](https://github.com/mertkayacs/reevesagents/issues/345)) ([#355](https://github.com/mertkayacs/reevesagents/issues/355)) ([b265a39](https://github.com/mertkayacs/reevesagents/commit/b265a3960c65370abcaf5a0810eaa53600b8a943))
+* **mcp:** shorten five long tool descriptions and add a size budget test ([#263](https://github.com/mertkayacs/reevesagents/issues/263)) ([ba1f2a1](https://github.com/mertkayacs/reevesagents/commit/ba1f2a19a67280309004fb7c877474938602b69b))
+* **tui:** show non-default effort and auth mode in agent detail ([#321](https://github.com/mertkayacs/reevesagents/issues/321)) ([#334](https://github.com/mertkayacs/reevesagents/issues/334)) ([2a1a026](https://github.com/mertkayacs/reevesagents/commit/2a1a026750cb901319921427d7321e756eaae9a4))
+* **tui:** show the unread notification count on the Runs screen ([#324](https://github.com/mertkayacs/reevesagents/issues/324)) ([#328](https://github.com/mertkayacs/reevesagents/issues/328)) ([5065e1c](https://github.com/mertkayacs/reevesagents/commit/5065e1c6fb3e9c78fcd2d65390dcd23604627c4f))
+
+
+### Bug Fixes
+
+* **cli:** reject invalid notifications list --limit values ([#326](https://github.com/mertkayacs/reevesagents/issues/326)) ([48f9070](https://github.com/mertkayacs/reevesagents/commit/48f907043fcd33a4111865768ff4f37f7447450d))
+* **cli:** reject invalid notifications read --seq values ([#274](https://github.com/mertkayacs/reevesagents/issues/274)) ([#285](https://github.com/mertkayacs/reevesagents/issues/285)) ([07873a7](https://github.com/mertkayacs/reevesagents/commit/07873a7a285d1b835368b6d4f85f000087d41910))
+* **cli:** show agent effort and auth mode ([#339](https://github.com/mertkayacs/reevesagents/issues/339)) ([5622579](https://github.com/mertkayacs/reevesagents/commit/5622579b864cb087aab6dee6c5b3beccaeef7357))
+* **config:** reject hex, exponent and empty values for integer fields ([#346](https://github.com/mertkayacs/reevesagents/issues/346)) ([#349](https://github.com/mertkayacs/reevesagents/issues/349)) ([96481a8](https://github.com/mertkayacs/reevesagents/commit/96481a8cdabcbe2ec4d05fe3bee13c2c026e3f6a))
+* **web:** reject invalid `--port` values  Closes [#319](https://github.com/mertkayacs/reevesagents/issues/319)  Validates that `--port` is a complete positive integer 1-65535. Rejects values like `80a`, `nope`, `1.5`, `0`, `70000` with a clear error before the web extras check and before any server starts. ([#329](https://github.com/mertkayacs/reevesagents/issues/329)) ([7e23274](https://github.com/mertkayacs/reevesagents/commit/7e23274046eb48f34553a440e67ba6289871c32c))
+
 ## [2.7.0](https://github.com/mertkayacs/reevesagents/compare/v2.6.0...v2.7.0) (2026-12-05)
 
 
