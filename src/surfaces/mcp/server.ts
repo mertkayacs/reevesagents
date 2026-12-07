@@ -399,7 +399,13 @@ const TOOLS: ToolDef[] = [
       // peekAgent swallows a missing-agent error and returns '', so validate
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
-      const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
+      let lines = 20
+      if (a.lines !== undefined) {
+        if (typeof a.lines !== 'number' || !Number.isInteger(a.lines) || a.lines < 1) {
+          return fail('lines must be a positive integer')
+        }
+        lines = a.lines
+      }
       const text = peekAgent(String(a.agent_id), lines)
       // compact shapes the text first, so the hash describes exactly what a caller
       // gets back: a hash of the uncompacted text would never match the next call.
