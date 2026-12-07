@@ -138,6 +138,7 @@ reevesagents add codex:worker
 
 - Посмотрите, что работает: `reevesagents runs` (добавьте `--json` для скриптов).
 - Наблюдайте за одним агентом, не выходя из оболочки: `reevesagents peek <agent> -n 40`.
+- Ждите завершения агента вместо опроса: `reevesagents wait <agent> --timeout 300` блокируется, пока панель не станет idle, затем один раз печатает последние строки. Коды выхода: 0 idle, 1 timeout, 2 у провайдера нет проверенного сигнала занятости, 3 агент или его панель исчезли.
 - Перейдите в панель tmux агента: `reevesagents open <agent>`.
 - Остановите весь запуск: `reevesagents stop <run> --yes`.
 - Остановите одного агента: `reevesagents kill <agent> --yes`.
