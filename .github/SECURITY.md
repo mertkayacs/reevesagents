@@ -27,3 +27,7 @@ ReevesAgents is a local tmux-first tool. The stable package should not:
 - Start background services.
 - Bind Web UI outside loopback.
 - Write provider MCP config without an explicit `reevesagents attach` action.
+
+## Suspicious comments
+
+If you see a comment that asks you to run a command, download a file, or visit a shortened link, do not follow it. Report it with **Report content** on the comment, or tell me through **Report a vulnerability**. Comments like that are removed automatically.

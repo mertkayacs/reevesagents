@@ -1,0 +1,30 @@
+# Run the shared comment guard on comments and bodies, and rescan on schedule.
+name: Comment guard
+
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+  pull_request_target:
+    types: [opened, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  discussion:
+    types: [created, edited]
+  discussion_comment:
+    types: [created, edited]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  comment-guard:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      discussions: write
+    uses: mertkayacs/.github/.github/workflows/comment-guard.yml@v1
