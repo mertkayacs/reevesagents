@@ -83,6 +83,9 @@ reevesagents add codex:worker
 
 - اعرف ما يعمل الآن: `reevesagents runs` (أضف `--json` للبرامج النصية).
 - راقب وكيلًا واحدًا دون مغادرة صدفتك: `reevesagents peek <agent> -n 40`.
+- انتظر انتهاء الوكيل بدل الاستعلام المتكرر: `reevesagents wait <agent> --timeout 300`
+  يتوقف حتى تصبح اللوحة خاملة، ثم يطبع آخر الأسطر مرة واحدة. رموز الخروج: 0 خاملة، 1 انتهاء المهلة،
+  2 لا يملك المزوّد إشارة انشغال موثقة، 3 الوكيل أو لوحته لم يعد موجودًا.
 - اقفز إلى لوحة tmux الخاصة بوكيل: `reevesagents open <agent>`.
 - أوقف تشغيلة كاملة: `reevesagents stop <run> --yes`.
 - أوقف وكيلًا واحدًا: `reevesagents kill <agent> --yes`.

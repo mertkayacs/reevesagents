@@ -135,6 +135,9 @@ sie.
 
 - Sieh nach, was läuft: `reevesagents runs` (mit `--json` für Skripte).
 - Beobachte einen Agenten, ohne deine Shell zu verlassen: `reevesagents peek <agent> -n 40`.
+- Warte, bis ein Agent fertig ist, statt ihn abzufragen: `reevesagents wait <agent> --timeout 300`
+  blockiert, bis das Pane idle ist, und gibt dann die letzten Zeilen einmal aus. Exit-Codes: 0 idle, 1 Timeout,
+  2 der Provider hat kein verifiziertes Busy-Signal, 3 der Agent oder sein Pane ist weg.
 - Spring in den tmux-Pane eines Agenten: `reevesagents open <agent>`.
 - Stoppe einen ganzen Durchlauf: `reevesagents stop <run> --yes`.
 - Stoppe einen einzelnen Agenten: `reevesagents kill <agent> --yes`.

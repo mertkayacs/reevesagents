@@ -135,6 +135,9 @@ um segundo agente Claude Code noutra, e depois observar e orientar ambos.
 
 - Veja o que está a correr: `reevesagents runs` (acrescente `--json` para scripts).
 - Observe um agente sem sair da sua shell: `reevesagents peek <agent> -n 40`.
+- Espere um agente terminar em vez de fazer polling: `reevesagents wait <agent> --timeout 300`
+  bloqueia até o painel ficar ocioso e depois imprime as últimas linhas uma vez. Códigos de saída: 0 ocioso, 1 timeout,
+  2 o provedor não tem um sinal de ocupação verificado, 3 o agente ou o painel dele sumiu.
 - Entre no painel tmux de um agente: `reevesagents open <agent>`.
 - Pare uma execução inteira: `reevesagents stop <run> --yes`.
 - Pare um único agente: `reevesagents kill <agent> --yes`.
