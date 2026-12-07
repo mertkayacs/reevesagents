@@ -148,6 +148,18 @@ function asPositiveNumber(value: unknown): number | undefined {
   return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
 }
 
+// The four flow_start budgets must be complete positive integers: `asPositiveNumber`
+// silently mapped a typo like 0 or -1 to the engine default and let a fraction be
+// floored later, so the flow ran with limits nobody asked for (issue #374).
+function asPositiveIntField(value: unknown, field: string): number | undefined {
+  if (value === undefined) return undefined
+  const parsed = typeof value === 'string' ? Number(value) : value
+  if (typeof parsed !== 'number' || !Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${field} must be a positive integer, got ${JSON.stringify(value ?? null)}`)
+  }
+  return parsed
+}
+
 function parseProvider(value: unknown): Provider {
   if (isProvider(value)) return value
   throw new Error(`Unsupported provider: ${String(value)}`)
@@ -784,12 +796,12 @@ const TOOLS: ToolDef[] = [
         dev: asString(a.dev),
         review: asString(a.review),
         repo: asString(a.repo) || undefined,
-        max_rounds: asPositiveNumber(a.max_rounds),
-        review_timeout_sec: asPositiveNumber(a.review_timeout_sec),
+        max_rounds: asPositiveIntField(a.max_rounds, 'max_rounds'),
+        review_timeout_sec: asPositiveIntField(a.review_timeout_sec, 'review_timeout_sec'),
         // Passed as given, so an empty or non-string value is refused by the same validator as on the CLI.
         review_prompt_template: a.review_prompt_template == null ? undefined : asString(a.review_prompt_template),
-        dev_timeout_sec: asPositiveNumber(a.dev_timeout_sec),
-        dev_stall_max_attempts: asPositiveNumber(a.dev_stall_max_attempts),
+        dev_timeout_sec: asPositiveIntField(a.dev_timeout_sec, 'dev_timeout_sec'),
+        dev_stall_max_attempts: asPositiveIntField(a.dev_stall_max_attempts, 'dev_stall_max_attempts'),
         replace: a.replace === true,
       })
       return ok(flowStatusPayload(started.state, started.path))
