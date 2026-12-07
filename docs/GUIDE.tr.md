@@ -14,9 +14,9 @@ Bu rehber sizi temiz bir kurulumdan alıp bir agent'ın diğerlerini sizin yerin
 
 ## Başlamadan önce
 
-- macOS, Linux veya WSL (yerel Windows hedef değildir; WSL kullanın).
+- macOS, Linux veya Windows 10 1809+ (yerel Windows, gömülü winmux (ConPTY) çalışma zamanıyla çalışır; WSL de olur).
 - Node.js 22.12 veya daha yenisi.
-- tmux 3.0 veya daha yenisi.
+- tmux 3.0 veya daha yenisi (yerel Windows'ta gerekmez; winmux reevesagents ile birlikte gelir).
 - Kurulu ve giriş yapılmış en az bir sağlayıcı CLI'si: Claude Code, Codex, OpenCode, Hermes, Kimi, DeepSeek, Pi, Qwen, Aider, Gemini CLI, Antigravity CLI, Cline CLI, Crush, Goose, Kilo Code, Letta Code, Mistral Vibe, Grok Build, Kiro CLI, Factory Droid, Qoder CLI, Warp, Junie CLI, GitHub Copilot CLI, Cursor CLI veya Rovo Dev CLI.
 
 ## Araçlar
