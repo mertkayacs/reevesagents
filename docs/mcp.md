@@ -116,12 +116,18 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `resolve_approval`: approve or deny a request.
 - `check_approval`: read one approval request.
 - `list_approvals`: list approval requests.
-- `get_config`: read global ReevesAgents settings.
-- `set_config`: update global ReevesAgents settings. Pass only the fields to change: counts
-  are positive integers (`ready_delay_ms` and `max_lifetime_ms` may be 0),
-  `default_permissions` is `ask` or `skip`, `language` is a supported code such as `en` or
-  `tr`. For example `{ "max_agents": 20 }` raises the per-run agent cap, and
-  `{ "max_lifetime_ms": 3600000 }` auto-kills agents running longer than an hour.
+- `get_config`: read global ReevesAgents settings: every field `set_config` accepts.
+- `set_config`: update global ReevesAgents settings. Pass only the fields to change:
+  `peek_interval_ms`, `peek_lines`, `max_depth`, `max_agents`, `ready_delay_ms`,
+  `max_lifetime_ms`, `default_permissions` (`ask` or `skip`), `language` (a supported code
+  such as `en` or `tr`), `web_theme` (`dark` or `light`), the flow settings
+  `review_min_seconds` (default 30), `review_evidence_retries` (default 1) and
+  `dispatch_confirm_seconds` (default 90), and the Web UI's `agent_pulse_ms` (default 5000, how
+  long a new event pulses an agent card). Counts are positive integers; `ready_delay_ms` may be
+  0 (no wait), and `max_lifetime_ms`, `review_min_seconds` and `agent_pulse_ms` may be 0 to turn
+  lifetime reaping, the review time check and the pulse off. For example `{ "max_agents": 20 }`
+  raises the per-run agent cap, and `{ "max_lifetime_ms": 3600000 }` auto-kills agents running
+  longer than an hour.
 - `list_presets`: list saved run presets. Slot `initial_prompt` text is left out unless `verbose` is true.
 - `save_preset`: save a live run as a preset (including each agent's auth mode and effort).
 - `start_preset`: launch a saved preset. The result leaves out each agent's task text and inbox.

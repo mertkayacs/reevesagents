@@ -643,13 +643,13 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_config',
-    description: 'Read the global reevesagents settings: peek_interval_ms, peek_lines, max_depth, max_agents (the per-run agent cap), ready_delay_ms, max_lifetime_ms (auto-reap agents older than this; 0 disables), default_permissions, and language. Check max_agents here when a spawn is rejected for hitting the cap.',
+    description: 'Read the global reevesagents settings: every field set_config can change. Check max_agents (the per-run agent cap) here when a spawn is rejected for hitting the cap.',
     inputSchema: { type: 'object', properties: {} },
     handler: () => ok(loadConfig().global),
   },
   {
     name: 'set_config',
-    description: 'Change global settings and save them. Pass only the fields to change, e.g. { "max_agents": 20 }. Counts are positive integers (ready_delay_ms and max_lifetime_ms may be 0); default_permissions is ask or skip; language is a code such as en. Returns the saved settings.',
+    description: 'Change and save global settings. Pass only the fields to change, e.g. { "max_agents": 20 }. Counts are positive integers (ready_delay_ms, max_lifetime_ms, review_min_seconds and agent_pulse_ms may be 0); default_permissions is ask or skip; language is a code such as en. Returns the saved settings.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -662,6 +662,10 @@ const TOOLS: ToolDef[] = [
         default_permissions: { type: 'string', enum: ['ask', 'skip'], description: 'Permission mode used when a spawn omits one.' },
         language: { type: 'string', description: 'UI language code for the TUI and web UI, e.g. en, tr.' },
         web_theme: { type: 'string', enum: ['dark', 'light'], description: 'Web UI appearance.' },
+        review_min_seconds: { type: 'number', description: 'Min seconds before a pane verdict counts. 0 disables.' },
+        review_evidence_retries: { type: 'number', description: 'Unsubstantiated-review re-asks before escalating.' },
+        dispatch_confirm_seconds: { type: 'number', description: 'Seconds a dispatch waits for the agent to turn busy.' },
+        agent_pulse_ms: { type: 'number', description: 'Web UI agent-card pulse length. 0 disables.' },
       },
     },
     handler: (a) => {
