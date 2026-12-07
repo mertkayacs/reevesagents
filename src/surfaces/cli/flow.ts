@@ -7,7 +7,7 @@
 // docs/flows-design.md): paths print home-shortened and the log detail goes through the secret
 // redactor.
 
-import type { Command } from 'commander'
+import { InvalidArgumentError, type Command } from 'commander'
 import type { FlowState } from '../../core/flow.js'
 import { flowPath, readFlow } from '../../core/flow-store.js'
 import { flowDispatchNote, flowStatusPayload, resolveFlowRunId } from '../../core/flow-view.js'
@@ -28,6 +28,14 @@ import { requireDestructiveConfirmation } from './helpers.js'
 import {
   ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident,
 } from '../../core/flow-incidents.js'
+
+function parsePositiveInt(option: string, value: string): number {
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1) {
+    throw new InvalidArgumentError(option + ' must be a positive integer, got ' + JSON.stringify(value) + '.')
+  }
+  return n
+}
 
 // Two budgets, two counters, never mixed: the flow's spent rounds go against its own fuse (`max_total_rounds`), and the item the
 // round belongs to reports its own rounds against the per-item budget. Printing one against the other is what put `round 7/6` in
@@ -302,11 +310,11 @@ export function registerFlow(program: Command): void {
     .requiredOption('--review <agent>', 'review agent id or nickname inside that run')
     .option('--repo <dir>', 'project directory (defaults to the run working directory)')
     .option('--spec <file...>', 'block spec files to queue on the new flow')
-    .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => Number(value))
-    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => Number(value))
+    .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => parsePositiveInt('--max-rounds', value))
+    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => parsePositiveInt('--review-timeout', value))
     .option('--review-prompt-template <text>', 'review instructions for this flow; must contain {{HEAD}} and {{COMMITS}}')
-    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => Number(value))
-    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => Number(value))
+    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => parsePositiveInt('--dev-timeout', value))
+    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => parsePositiveInt('--dev-stall-attempts', value))
     .option('--replace', 'start over on a run whose flow is escalated or done')
     .option('--json', 'output JSON')
     .action((opts: {
