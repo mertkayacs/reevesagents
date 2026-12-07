@@ -76,3 +76,33 @@ describe('notifications list footer', () => {
     expect(payload.unread).toBe(3)
   })
 })
+describe('notifications read --seq validation', () => {
+  it('marks everything read when --seq is omitted', async () => {
+    seed()
+    const out = await runCli(['notifications', 'read'])
+    expect(out).toContain('read up to 3')
+  })
+  it('accepts --seq 0 as a valid zero', async () => {
+    seed()
+    const out = await runCli(['notifications', 'read', '--seq', '0'])
+    expect(out).toContain('read up to 0')
+  })
+  it('accepts a valid --seq value', async () => {
+    seed()
+    const out = await runCli(['notifications', 'read', '--seq', '2'])
+    expect(out).toContain('read up to 2')
+  })
+  for (const bad of ['nope', '12junk', '1.5', '-1']) {
+    it('rejects invalid --seq ' + bad + ' before marking anything read', async () => {
+      seed()
+      const failure = await runCli(['notifications', 'read', '--seq', bad]).then(
+        () => null,
+        (e: Error & { cli_err?: string }) => e,
+      )
+      expect(failure).not.toBeNull()
+      expect((failure && (failure.cli_err || failure.message)) || '').toContain('--seq')
+      const list = await runCli(['notifications', 'list', '--json'])
+      expect((JSON.parse(list) as { unread: number }).unread).toBe(3)
+    })
+  }
+})
