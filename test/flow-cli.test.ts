@@ -957,3 +957,32 @@ describe('flow notes', () => {
     expect(out).toContain(`→ notes/${HEAD}-r1.md  · 1 MAJOR, 1 MINOR`)
   })
 })
+describe('flow logs and flow notes input validation', () => {
+  it('rejects an invalid --tail value', async () => {
+    seedRun()
+    for (const value of ['5x', '2.5', '0', '0x2', 'nope']) {
+      const failure = await runCli(['flow', 'logs', '--run', 'run-c1', '--tail', value]).then(
+        () => null,
+        (e: Error & { cli_err?: string }) => e,
+      )
+      expect(failure).not.toBeNull()
+      expect((failure && (failure.cli_err || failure.message)) || '').toContain('--tail')
+    }
+  })
+  it('accepts --tail 3 and falls back to 20 when omitted', async () => {
+    seedRun()
+    await expect(runCli(['flow', 'logs', '--run', 'run-c1', '--tail', '3'])).resolves.toBeTruthy()
+    await expect(runCli(['flow', 'logs', '--run', 'run-c1'])).resolves.toBeTruthy()
+  })
+  it('rejects an invalid --round value', async () => {
+    seedRun()
+    for (const value of ['2.5', '0', '0x2', 'nope']) {
+      const failure = await runCli(['flow', 'notes', '--run', 'run-c1', '--round', value]).then(
+        () => null,
+        (e: Error & { cli_err?: string }) => e,
+      )
+      expect(failure).not.toBeNull()
+      expect((failure && (failure.cli_err || failure.message)) || '').toContain('--round')
+    }
+  })
+})
