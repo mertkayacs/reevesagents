@@ -69,8 +69,8 @@ export function registerNotifications(program: Command): void {
     .option('--json', 'output JSON')
     .action((opts: { seq?: string, json?: boolean }) => {
       try {
-        const seq = opts.seq ? Number.parseInt(opts.seq, 10) : undefined
-        const result = markNotificationsRead(Number.isFinite(seq) ? seq : undefined)
+        const seq = opts.seq === undefined ? undefined : parseIntegerOption(opts.seq, '--seq', 0)
+        const result = markNotificationsRead(seq)
         if (opts.json) {
           console.log(JSON.stringify({ ...result, summary: notificationSummary() }, null, 2))
           return
