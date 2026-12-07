@@ -61,7 +61,7 @@ describe('notifications read --seq', () => {
       err.push(parts.join(' '))
     })
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation((next) => {
-      code = next
+      code = typeof next === 'number' ? next : undefined
       throw new Error('process.exit')
     })
     try {
