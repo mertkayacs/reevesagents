@@ -561,5 +561,61 @@ describe('mcp parity tools', () => {
         expect(res.isError).toBe(true)
       }
     })
+
+    it('pages older events with an exclusive before cursor', async () => {
+      const core = await import('../src/core/notifications.js')
+      const { appendNotification } = core
+      const real = core.readNotifications
+      for (const [run, title] of [['r1', 'one'], ['r2', 'two'], ['r1', 'three'], ['r2', 'four']] as const) {
+        appendNotification({ kind: 'run.created', severity: 'info', run_id: run, agent_id: `${run}-a`, title })
+      }
+      const seqs = (res: ToolResult): number[] => payload(res).events.map((e: any) => e.seq)
+
+      // Two pages, each equal to the core result with the MCP default limit semantics.
+      const first = payload(await call('list_notifications', { limit: 3 }))
+      expect(first.events.map((e: any) => e.seq)).toEqual([4, 3, 2])
+      const second = payload(await call('list_notifications', { limit: 3, before: 2 }))
+      expect(second.events.map((e: any) => e.seq)).toEqual([1])
+      const expected = real({ limit: 3, before: 2 })
+      expect(second.events).toEqual(expected.events)
+      expect(second.total).toBe(expected.total)
+      expect(second.unread).toBe(expected.unread)
+      expect(second.read_seq).toBe(expected.read_seq)
+      expect(second.latest_seq).toBe(expected.latest_seq)
+      expect(second.total).toBe(4)
+      expect(second.summary).toEqual(JSON.parse(JSON.stringify(core.notificationSummary())))
+
+      const defaulted = payload(await call('list_notifications', { before: 3 }))
+      expect(defaulted.events).toEqual(real({ limit: 20, before: 3 }).events)
+
+      // Exclusive boundary.
+      expect(seqs(await call('list_notifications', { before: 4 }))).toEqual([3, 2, 1])
+      expect(seqs(await call('list_notifications', { before: 1 }))).toEqual([])
+
+      // Combined with run and limit.
+      expect(seqs(await call('list_notifications', { run: 'r1', before: 4, limit: 1 }))).toEqual([3])
+      expect(seqs(await call('list_notifications', { run: 'r2', before: 4 }))).toEqual([2])
+
+      // since and before together: filter first, then page.
+      const window = payload(await call('list_notifications', { since: 2, before: 3 }))
+      expect(window.events).toEqual([])
+      expect(window.total).toBe(2)
+
+      // Unchanged without before.
+      expect(seqs(await call('list_notifications', {}))).toEqual([4, 3, 2, 1])
+
+      // Invalid values are rejected before the journal is read.
+      const spy = vi.spyOn(core, 'readNotifications').mockImplementation((...args) => real(...args))
+      for (const bad of [0, -1, 2.5, '3', null, NaN]) {
+        const res = await call('list_notifications', { before: bad })
+        expect(res.isError).toBe(true)
+        expect(payload(res).error).toBe('before must be a positive integer')
+      }
+      expect(spy).toHaveBeenCalledTimes(0)
+      // The spy does intercept the handler's call (guards against a vacuous zero).
+      await call('list_notifications', { before: 2 })
+      expect(spy).toHaveBeenCalledTimes(1)
+      spy.mockRestore()
+    })
   })
 })

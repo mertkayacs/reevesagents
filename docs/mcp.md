@@ -126,7 +126,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `flow_status`: read the dev -> review -> fix pipeline attached to one run.
 - `flow_add_spec`: queue a block spec file on that pipeline.
 - `flow_incidents`: list and route durable flow incidents with an explicit `action`: `list`, `claim`, `ack` or `resolve` (`resolve` needs a note). It never sends text or keys to an agent pane.
-- `list_notifications`: list recent notification events (newest first, read-only) with optional `run`, `since`, `unread`, and `limit` filters plus the unread summary.
+- `list_notifications`: list recent notification events (newest first, read-only) with optional `run`, `since`, `unread`, and `limit` filters, an exclusive `before` seq cursor for older pages, plus the unread summary.
   An MCP host cannot append notifications directly, which §2.2 of the notification design deliberately forbids.
 - `flow_plan`: read the plan imported from the project document — progress, what waits for a human, the
   next item, and one item with `item_id`.

@@ -511,12 +511,13 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_notifications',
-    description: 'List recent notification events (newest first), optionally filtered by run, seq watermark, or unread status. Read-only: returns events, counts, and the unread summary.',
+    description: 'List notification events, newest first. Filter: run, since (seq), unread; before (exclusive seq) pages older. Read-only; adds summary.',
     inputSchema: {
       type: 'object',
       properties: {
         run: { type: 'string' },
         since: { type: 'number' },
+        before: { type: 'number' },
         unread: { type: 'boolean' },
         limit: { type: 'number' },
       },
@@ -525,6 +526,9 @@ const TOOLS: ToolDef[] = [
       if (a.run !== undefined && typeof a.run !== 'string') throw new Error('run must be a string')
       if (a.since !== undefined && (typeof a.since !== 'number' || !Number.isInteger(a.since) || a.since < 0)) {
         throw new Error('since must be a non-negative integer')
+      }
+      if (a.before !== undefined && (typeof a.before !== 'number' || !Number.isInteger(a.before) || a.before <= 0)) {
+        throw new Error('before must be a positive integer')
       }
       if (a.unread !== undefined && typeof a.unread !== 'boolean') {
         throw new Error('unread must be a boolean')
@@ -535,6 +539,7 @@ const TOOLS: ToolDef[] = [
       const result = readNotifications({
         run: a.run || undefined,
         since: a.since,
+        before: a.before,
         unread: a.unread === true,
         limit: a.limit ?? 20,
       })
