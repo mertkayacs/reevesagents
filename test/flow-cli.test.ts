@@ -887,6 +887,25 @@ describe('flow logs', () => {
 
     expect(entries.map((entry: { event: string }) => entry.event)).toEqual(['flow_paused', 'flow_resumed'])
   })
+
+  it('rejects an invalid --tail with an error naming the option, instead of silently showing 20', async () => {
+    seedFlow()
+
+    for (const value of ['5x', '2.5', 'nope']) {
+      const failure = await runCli(['flow', 'logs', '--run', 'run-c1', '-n', value]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure, `-n ${value} should exit 1`).toBeTruthy()
+      expect(failure?.cli_err).toContain(`--tail must be a whole number, got "${value}"`)
+    }
+
+    const zeroFailure = await runCli(['flow', 'logs', '--run', 'run-c1', '-n', '0']).then(
+      () => null,
+      (error: Error & { cli_err?: string }) => error,
+    )
+    expect(zeroFailure?.cli_err).toContain('--tail must be at least 1, got "0"')
+  })
 })
 
 describe('flow notes', () => {
@@ -915,6 +934,26 @@ describe('flow notes', () => {
     expect(out).toContain(`head      ${HEAD.slice(0, 12)}  round 2  · 1 MAJOR, 1 MINOR`)
     expect(out).toContain('MAJOR src/core/flow.ts:120')
     expect(out).toContain('notes/abc1234-r2.md')
+  })
+
+  it('rejects an invalid --round instead of reading `0x2` as round 2 or blaming a NaN round', async () => {
+    seedHeadFlow()
+    publishNotes('run-c1', HEAD, 2, text)
+
+    for (const value of ['2x', '0x2', '2.5', 'nope']) {
+      const failure = await runCli(['flow', 'notes', '--run', 'run-c1', '-r', value]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure, `-r ${value} should exit 1`).toBeTruthy()
+      expect(failure?.cli_err).toContain(`--round must be a whole number, got "${value}"`)
+    }
+
+    const zeroFailure = await runCli(['flow', 'notes', '--run', 'run-c1', '-r', '0']).then(
+      () => null,
+      (error: Error & { cli_err?: string }) => error,
+    )
+    expect(zeroFailure?.cli_err).toContain('--round must be at least 1, got "0"')
   })
 
   it('defaults to the claim head and the newest round, and answers JSON', async () => {

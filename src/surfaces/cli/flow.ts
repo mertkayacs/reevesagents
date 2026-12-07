@@ -24,7 +24,7 @@ import { planExists, readPlan } from '../../core/plan.js'
 import { redactSecrets } from '../../core/redact.js'
 import { shortHomePath } from '../../utils/paths.js'
 import { finalizePlanCommands, registerPlanCommands } from './plan.js'
-import { requireDestructiveConfirmation } from './helpers.js'
+import { parseIntegerOption, requireDestructiveConfirmation } from './helpers.js'
 import {
   ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident,
 } from '../../core/flow-incidents.js'
@@ -632,15 +632,18 @@ export function registerFlow(program: Command): void {
     .description('print the reviewer findings of one round: the durable notes file of that head')
     .requiredOption('--run <id>', 'run id (a unique prefix is accepted)')
     .option('--head <sha>', 'commit the review was requested for (defaults to the flow claim head)')
-    .option('-r, --round <n>', 'review round (defaults to the newest round that has notes)', (value: string) => Number(value))
+    .option('-r, --round <n>', 'review round (defaults to the newest round that has notes)')
     .option('--json', 'output JSON')
-    .action((opts: { run: string, head?: string, round?: number, json?: boolean }) => {
+    .action((opts: { run: string, head?: string, round?: string, json?: boolean }) => {
       try {
         const runId = resolveFlowRunId(opts.run)
         const state = readFlow(runId)
         const head = (opts.head ?? state.claim.head).trim()
         if (!head) throw new Error(`run ${runId} has no commit under review; pass --head <sha>`)
-        const found = readNotesRound(runId, { head, round: opts.round })
+        // `Number()` turned `2x` into a partial round and `0x2` into hex; a strict integer keeps the
+        // "round N does not exist" message pointed at a round the operator actually typed.
+        const round = opts.round === undefined ? undefined : parseIntegerOption(opts.round, '--round', 1)
+        const found = readNotesRound(runId, { head, round })
 
         if (found.ok) {
           const { round } = found
@@ -694,13 +697,15 @@ export function registerFlow(program: Command): void {
     .command('logs')
     .description('the tail of one flow journal: transitions, dispatches, verdicts, refusals')
     .requiredOption('--run <id>', 'run id (a unique prefix is accepted)')
-    .option('-n, --tail <n>', 'how many entries to show', (value: string) => Number(value), 20)
+    .option('-n, --tail <n>', 'how many entries to show')
     .option('--json', 'output JSON')
-    .action((opts: { run: string, tail: number, json?: boolean }) => {
+    .action((opts: { run: string, tail?: string, json?: boolean }) => {
       try {
         const runId = resolveFlowRunId(opts.run)
         const state = readFlow(runId)
-        const limit = Number.isFinite(opts.tail) && opts.tail > 0 ? Math.floor(opts.tail) : 20
+        // A typo like `5x` fell back to the default of 20 without a word; the strict parser makes
+        // the usage error name the option instead.
+        const limit = opts.tail === undefined ? 20 : parseIntegerOption(opts.tail, '--tail', 1)
         // The journal is already bounded (FLOW_LOG_LIMIT) and carries no prompt text: only the
         // event, its time and a short reason. Redaction still runs over the detail.
         const entries = state.log.slice(-limit).map(entry => ({
