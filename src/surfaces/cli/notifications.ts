@@ -70,8 +70,11 @@ export function registerNotifications(program: Command): void {
     .option('--json', 'output JSON')
     .action((opts: { seq?: string, json?: boolean }) => {
       try {
-        const seq = opts.seq ? Number.parseInt(opts.seq, 10) : undefined
-        const result = markNotificationsRead(Number.isFinite(seq) ? seq : undefined)
+        if (opts.seq !== undefined && !/^[0-9]+$/.test(opts.seq)) {
+          throw new NotificationError('Invalid --seq value "' + opts.seq + '": expected a non-negative integer.')
+        }
+        const seq = opts.seq === undefined ? undefined : Number.parseInt(opts.seq, 10)
+        const result = markNotificationsRead(seq)
         if (opts.json) {
           console.log(JSON.stringify({ ...result, summary: notificationSummary() }, null, 2))
           return
