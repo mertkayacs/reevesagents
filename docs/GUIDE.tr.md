@@ -83,6 +83,10 @@ Somut bir örnek: Claude Code'a bağlanın ve yeniden başlatın. Artık tek bir
 
 - Neyin çalıştığını görün: `reevesagents runs` (script'ler için `--json` ekleyin).
 - Kabuktan çıkmadan bir agent'ı izleyin: `reevesagents peek <agent> -n 40`.
+- Durumunu tekrar tekrar sorgulamak yerine agent'ın bitirmesini bekleyin: `reevesagents wait <agent> --timeout 300`
+  pane boşta kalana kadar bekler, ardından son satırları bir kez yazdırır. Çıkış kodları:
+  0 boşta, 1 zaman aşımı, 2 sağlayıcıdan doğrulanmış bir meşguliyet sinyali yok,
+  3 agent veya pane artık yok.
 - Bir agent'ın tmux pane'ine atlayın: `reevesagents open <agent>`.
 - Bir run'ı bütünüyle durdurun: `reevesagents stop <run> --yes`.
 - Tek bir agent'ı durdurun: `reevesagents kill <agent> --yes`.

@@ -134,6 +134,10 @@ agente Claude Code en otra, y luego observar y dirigir ambos.
 
 - Ve qué está en ejecución: `reevesagents runs` (añade `--json` para scripts).
 - Observa un agente sin salir de tu shell: `reevesagents peek <agent> -n 40`.
+- Espera a que termine un agente en vez de consultar su estado repetidamente: `reevesagents wait <agent> --timeout 300`
+  espera hasta que el panel queda inactivo y entonces muestra las últimas líneas una sola vez.
+  Códigos de salida: 0 inactivo, 1 tiempo de espera agotado, 2 el proveedor no tiene una señal
+  fiable de actividad, 3 el agente o su panel ya no está disponible.
 - Salta al panel tmux de un agente: `reevesagents open <agent>`.
 - Detén todo un run: `reevesagents stop <run> --yes`.
 - Detén un agente individual: `reevesagents kill <agent> --yes`.

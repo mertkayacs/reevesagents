@@ -83,6 +83,9 @@ reevesagents add codex:worker
 
 - 查看正在运行的内容：`reevesagents runs`（脚本可加 `--json`）。
 - 不离开 shell 观察某个智能体：`reevesagents peek <agent> -n 40`。
+- 等智能体完成，不用反复查询状态： `reevesagents wait <agent> --timeout 300`
+  会等到窗格空闲，再把最后几行输出一次。退出码：0 表示空闲，1 表示超时，
+  2 表示提供方没有经过验证的忙碌信号，3 表示智能体或其窗格已不存在。
 - 进入某个智能体的 tmux 窗格：`reevesagents open <agent>`。
 - 停止整个运行：`reevesagents stop <run> --yes`。
 - 停止单个智能体：`reevesagents kill <agent> --yes`。
