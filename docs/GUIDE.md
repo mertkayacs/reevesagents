@@ -526,11 +526,12 @@ that touches **only** the plan or `docs/briefs/` slips in while the flow runs, t
 
 The engine pastes into a pane only when the composer is empty. "Empty" means **the provider's hint**, not "no
 characters": Hermes draws a rotating invitation (`Спросите о чём угодно или введите / для команд…`, `Ask anything, or
-type / for commands…`), Codex draws `Ask Codex to do anything`. A hint is recognised in every locale the TUI ships, and
-structurally too — an invitation to use commands ends in an ellipsis and names `/` — so a reworded hint does not need a
-release. Anything else in the box is somebody's unsent text: the flow refuses (`composer_dirty`) instead of pasting
-over it. If you ever see `composer_dirty` on a pane that looks empty, the hint was not recognised: send the pane
-capture with `docs/GUIDE.md`'s troubleshooting note and it becomes a test case.
+type / for commands…`), Codex draws `Ask Codex to do anything`. Only known catalogue hints count as empty: Hermes
+hints are matched against the hints the TUI itself ships, and the Codex placeholder against its fixed line, each after
+whitespace and case normalization. An unknown or reworded hint is kept as possible human text — a wrong "empty"
+would destroy what somebody wrote — and the flow refuses (`composer_dirty`) instead of pasting over it. If you ever
+see `composer_dirty` on a pane that looks empty, the hint was not recognised: send the pane capture with
+`docs/GUIDE.md`'s troubleshooting note and it becomes a test case.
 
 ### A verdict that arrived at the wrong moment is not lost
 
