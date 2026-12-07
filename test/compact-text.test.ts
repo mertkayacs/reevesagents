@@ -55,7 +55,7 @@ describe('MCP read with compact', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  async function readTool(args: Record<string, unknown>): Promise<string> {
+  async function readTool(args: Record<string, unknown>): Promise<any> {
     const { writeRun, writeAgent } = await import('../src/core/runs.js')
     const run: RunRecord = {
       id: 'r1', name: 'run', status: 'running', tmux_session: 'reeves_r1', reeves_window_id: '@0', reeves_pane_id: '%0',
@@ -80,5 +80,24 @@ describe('MCP read with compact', () => {
   it('returns the output unchanged without compact, or with compact: false', async () => {
     expect(await readTool({})).toBe(FRAME)
     expect(await readTool({ compact: false })).toBe(FRAME)
+  })
+
+  it('rejects an invalid lines value naming the field, before peekAgent runs (issue #368)', async () => {
+    runtime.peekAgent.mockClear()
+    for (const lines of [0, -2, 1.5, 'abc', null]) {
+      const result = await readTool({ lines })
+      expect(result.error).toContain('lines must be a positive integer')
+    }
+    // The rejected calls never reached the agent.
+    expect(runtime.peekAgent).not.toHaveBeenCalled()
+
+    // A valid integer and an omitted value still read, and a string number coerces.
+    runtime.peekAgent.mockClear()
+    await readTool({ lines: 5 })
+    expect(runtime.peekAgent).toHaveBeenCalledWith('a1', 5)
+    await readTool({})
+    expect(runtime.peekAgent).toHaveBeenCalledWith('a1', 20)
+    await readTool({ lines: '10' })
+    expect(runtime.peekAgent).toHaveBeenCalledWith('a1', 10)
   })
 })

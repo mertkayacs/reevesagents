@@ -399,7 +399,17 @@ const TOOLS: ToolDef[] = [
       // peekAgent swallows a missing-agent error and returns '', so validate
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
-      const lines = typeof a.lines === 'number' && a.lines > 0 ? Math.floor(a.lines) : 20
+      // `lines` must be a complete positive integer: the old lenient read turned
+      // `0` and `-2` into the default 20 and floored `1.5` to 1, so a caller got
+      // a successful answer for a value it never requested (issue #368). The CLI
+      // `peek --lines` already refuses the same values.
+      if (a.lines !== undefined) {
+        const parsed = typeof a.lines === 'string' ? Number(a.lines) : a.lines
+        if (typeof parsed !== 'number' || !Number.isInteger(parsed) || parsed <= 0) {
+          throw new Error(`lines must be a positive integer, got ${JSON.stringify(a.lines ?? null)}`)
+        }
+      }
+      const lines = a.lines === undefined ? 20 : Number(a.lines)
       const text = peekAgent(String(a.agent_id), lines)
       // compact shapes the text first, so the hash describes exactly what a caller
       // gets back: a hash of the uncompacted text would never match the next call.
