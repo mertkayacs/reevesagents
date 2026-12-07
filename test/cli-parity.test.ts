@@ -241,6 +241,20 @@ describe('cli parity', () => {
       expect(parsed.agents.every((agent: { id: string }) => typeof agent.id === 'string' && agent.id.length > 0)).toBe(true)
     })
 
+    it('keeps colons in the model part of an agent spec', async () => {
+      wireTmux()
+      const { listAgents, listRuns } = await import('../src/core/runs.js')
+
+      await runCli(['spawn', 'hermes:review:anthropic:claude-opus-4-8', 'cc:lead:opus', 'codex:worker'])
+
+      const agents = listAgents(listRuns()[0]!.id)
+      const modelOf = (nickname: string) => agents.find(agent => agent.nickname === nickname)!.model
+      expect(agents.find(agent => agent.nickname === 'review')!.provider).toBe('hermes')
+      expect(modelOf('review')).toBe('anthropic:claude-opus-4-8')
+      expect(modelOf('lead')).toBe('opus')
+      expect(modelOf('worker')).toBe('')
+    })
+
     it('refuses to spawn and does not start a run when a provider CLI is missing', async () => {
       wireTmuxWithMissing(['deepseek'])
       const { listRuns } = await import('../src/core/runs.js')
@@ -263,6 +277,19 @@ describe('cli parity', () => {
       // it joined the newer run, not the older one
       expect(listAgents('new').some(agent => agent.nickname === 'helper')).toBe(true)
       expect(listAgents('old').some(agent => agent.nickname === 'helper')).toBe(false)
+    })
+
+    it('keeps colons in the model part of an agent spec', async () => {
+      wireTmux()
+      const { writeRun, writeAgent, listAgents } = await import('../src/core/runs.js')
+      writeRun(makeRun('rr'))
+      writeAgent(makeAgent('rr-root', 'rr', { role: 'root', id: 'rr-root' }))
+
+      await runCli(['add', 'hermes:review:anthropic:claude-opus-4-8', 'cc:helper:opus'])
+
+      const agents = listAgents('rr')
+      expect(agents.find(agent => agent.nickname === 'review')!.model).toBe('anthropic:claude-opus-4-8')
+      expect(agents.find(agent => agent.nickname === 'helper')!.model).toBe('opus')
     })
 
     it('targets a specific run with --run', async () => {
