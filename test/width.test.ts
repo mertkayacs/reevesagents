@@ -67,4 +67,4 @@ describe('padEndDisplay', () => {
   it('handles empty string', () => {
     expect(padEndDisplay('', 3)).toBe('   ')
   })
-}
+})
