@@ -221,7 +221,7 @@ async function loadProviderCatalog() {
 }
 
 // `task` and `inbox` can be long and the caller already knows what it asked for,
-// so `list` and `spawn` leave them out unless the caller passes verbose.
+// so `list`, `spawn` and `start_preset` leave them out (`list` returns them with verbose).
 function slimAgent<T extends { task?: unknown; inbox?: unknown }>(agent: T): Omit<T, 'task' | 'inbox'> {
   const { task: _task, inbox: _inbox, ...rest } = agent
   return rest
@@ -681,7 +681,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'start_preset',
-    description: 'Launch a new run from a saved preset (see list_presets), starting its root agent and every worker at once. Optionally override the run name and working_dir. Returns the new run and its agents.',
+    description: 'Launch a run from a saved preset (see list_presets), starting its root agent and every worker at once. Optional: run_name, working_dir. Returns the run and agents without task text or inbox.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -698,7 +698,7 @@ const TOOLS: ToolDef[] = [
         name: typeof a.run_name === 'string' ? a.run_name : undefined,
         working_dir: typeof a.working_dir === 'string' ? a.working_dir : undefined,
       })
-      return ok({ run: result.run, agents: result.agents })
+      return ok({ run: result.run, agents: result.agents.map(slimAgent) })
     },
   },
   {
