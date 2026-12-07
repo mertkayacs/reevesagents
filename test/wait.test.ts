@@ -280,6 +280,24 @@ describe('waitForRunIdle', () => {
     expect(byId.get('agent-2')!.reason).toContain('no longer exists')
   })
 
+  it('skips agents that have already ended and waits only for live agents', async () => {
+    await seedRun([
+      { id: 'agent-1', tmux_pane_id: '%1', ended_at: '2026-12-01T10:00:00Z' },
+      { id: 'agent-2', tmux_pane_id: '%2' },
+    ])
+    const driver = new ScriptedRunDriver()
+    // agent-1's pane is long gone; its capture queue is never consumed.
+    driver.capturesByPane.set('%2', [CODEX_IDLE])
+    driver.panes = new Set(['%2'])
+
+    const result = waitForRunIdle('run-1', { driver, timeoutSeconds: 60, lines: 5 })
+
+    expect(result.state).toBe('idle')
+    expect(result.entries).toHaveLength(1)
+    expect(result.entries[0]!.agent_id).toBe('agent-2')
+    expect(result.entries[0]!.state).toBe('idle')
+  })
+
   it('reports a run with no agents as idle', async () => {
     await seedRun([])
 

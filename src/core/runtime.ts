@@ -987,6 +987,11 @@ export function waitForRunIdle(
   const entries: RunWaitEntry[] = []
   const pending: AgentRecord[] = []
   for (const agent of listAgents(runId)) {
+    if (agent.ended_at) {
+      // A finished agent's pane is gone by design, not a failure: waiting
+      // only covers agents that are still alive.
+      continue
+    }
     if (agent.headless || !agent.tmux_pane_id) {
       entries.push({ agent_id: agent.id, state: 'no_detector', reason: 'agent is headless - it has no pane to watch', output: '' })
       continue
