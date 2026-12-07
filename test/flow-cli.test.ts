@@ -957,3 +957,39 @@ describe('flow notes', () => {
     expect(out).toContain(`→ notes/${HEAD}-r1.md  · 1 MAJOR, 1 MINOR`)
   })
 })
+describe('flow start input validation', () => {
+  const cases = [
+    ['--max-rounds', 'abc'],
+    ['--max-rounds', '15m'],
+    ['--max-rounds', '2.5'],
+    ['--max-rounds', '0'],
+    ['--max-rounds', '-1'],
+    ['--review-timeout', 'abc'],
+    ['--review-timeout', '15m'],
+    ['--review-timeout', '2.5'],
+    ['--dev-timeout', 'abc'],
+    ['--dev-timeout', '15m'],
+    ['--dev-timeout', '0'],
+    ['--dev-stall-attempts', 'abc'],
+    ['--dev-stall-attempts', '1.5'],
+  ] as const
+  for (const [flag, value] of cases) {
+    it('rejects ' + flag + ' ' + value, async () => {
+      seedRun()
+      const failure = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', flag, value]).then(
+        () => null,
+        (e: Error & { cli_err?: string }) => e,
+      )
+      expect(failure).not.toBeNull()
+      const message = ((failure && failure.cli_err) || '') + ((failure && failure.message) || '')
+      expect(message).toContain(flag)
+      expect(flowExists('run-c1')).toBe(false)
+    })
+  }
+  it('accepts --max-rounds 2', async () => {
+    seedRun()
+    const started = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--max-rounds', '2'])
+    expect(readFlow('run-c1').max_rounds).toBe(2)
+    expect(started.out).toContain('flow      run-c1')
+  })
+})
