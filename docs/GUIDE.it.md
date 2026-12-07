@@ -83,6 +83,7 @@ Un esempio concreto: collega Claude Code, riavvialo, e da dentro una sola sessio
 
 - Vedi cosa sta girando: `reevesagents runs` (aggiungi `--json` per gli script).
 - Tieni d'occhio un agente senza lasciare la shell: `reevesagents peek <agent> -n 40`.
+- Aspetta che un agente finisca invece di interrogarlo: `reevesagents wait <agent> --timeout 300` si blocca finché il pannello è idle, poi stampa le ultime righe una volta sola. Codici di uscita: 0 idle, 1 timeout, 2 il provider non ha un segnale di occupato verificato, 3 l'agente o il suo riquadro non c'è più.
 - Salta nel riquadro tmux di un agente: `reevesagents open <agent>`.
 - Ferma un intero run: `reevesagents stop <run> --yes`.
 - Ferma un singolo agente: `reevesagents kill <agent> --yes`.
