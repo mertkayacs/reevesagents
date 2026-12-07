@@ -829,6 +829,20 @@ describe('flow pause / resume / stop', () => {
 })
 
 describe('flow logs', () => {
+  it.each(['5x', '2.5', '0', '0x2', 'nope', '1e3', '9007199254740993'])(
+    'rejects --tail %s before reading a flow', async (value) => {
+      seedRun()
+      const failure = await runCli(['flow', 'logs', '--run', 'run-c1', '--tail', value]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure).toMatchObject({
+        message: 'process.exit(1)',
+        cli_err: expect.stringContaining('--tail must be a positive integer'),
+      })
+    },
+  )
+
   it('prints the journal tail in order, newest last', async () => {
     seedFlow()
     await runCli(['flow', 'pause', '--run', 'run-c1'])
@@ -843,19 +857,35 @@ describe('flow logs', () => {
     expect(out).not.toContain('flow_started')
   })
 
-  it('returns the tail as JSON and defaults to a bounded number of entries', async () => {
-    seedFlow()
-    await runCli(['flow', 'pause', '--run', 'run-c1'])
-    await runCli(['flow', 'resume', '--run', 'run-c1'])
+  it('defaults to the newest 20 entries in JSON', async () => {
+    const { state } = seedFlow()
+    const journal = Array.from({ length: 25 }, (_, i) => ({
+      at: '2026-01-01T00:00:00.000Z', event: 'flow_started', detail: `entry ${i + 1}`,
+    }))
+    saveFlow({ ...state, log: journal })
 
     const { out } = await runCli(['flow', 'logs', '--run', 'run-c1', '--json'])
     const entries = JSON.parse(out)
 
-    expect(entries.map((entry: { event: string }) => entry.event)).toEqual(['flow_paused', 'flow_resumed'])
+    expect(entries.map((entry: { detail: string }) => entry.detail)).toEqual(journal.slice(-20).map(entry => entry.detail))
   })
 })
 
 describe('flow notes', () => {
+  it.each(['5x', '2.5', '0', '0x2', 'nope', '1e3', '9007199254740993'])(
+    'rejects --round %s before reading a flow', async (value) => {
+      seedRun()
+      const failure = await runCli(['flow', 'notes', '--run', 'run-c1', '--round', value]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure).toMatchObject({
+        message: 'process.exit(1)',
+        cli_err: expect.stringContaining('--round must be a positive integer'),
+      })
+    },
+  )
+
   const HEAD = 'abc1234'
   const findings = 'MAJOR src/core/flow.ts:120 — the claim is not re-read\nMINOR docs/x.md:4 — wording'
   const text = `# round\n\n${findings}\n\nВЕРДИКТ: CHANGES_REQUESTED\n`
@@ -955,34 +985,5 @@ describe('flow notes', () => {
 
     const { out } = await runCli(['flow', 'logs', '--run', 'run-c1'])
     expect(out).toContain(`→ notes/${HEAD}-r1.md  · 1 MAJOR, 1 MINOR`)
-  })
-})
-describe('flow logs and flow notes input validation', () => {
-  it('rejects an invalid --tail value', async () => {
-    seedRun()
-    for (const value of ['5x', '2.5', '0', '0x2', 'nope']) {
-      const failure = await runCli(['flow', 'logs', '--run', 'run-c1', '--tail', value]).then(
-        () => null,
-        (e: Error & { cli_err?: string }) => e,
-      )
-      expect(failure).not.toBeNull()
-      expect((failure && (failure.cli_err || failure.message)) || '').toContain('--tail')
-    }
-  })
-  it('accepts --tail 3 and falls back to 20 when omitted', async () => {
-    seedRun()
-    await expect(runCli(['flow', 'logs', '--run', 'run-c1', '--tail', '3'])).resolves.toBeTruthy()
-    await expect(runCli(['flow', 'logs', '--run', 'run-c1'])).resolves.toBeTruthy()
-  })
-  it('rejects an invalid --round value', async () => {
-    seedRun()
-    for (const value of ['2.5', '0', '0x2', 'nope']) {
-      const failure = await runCli(['flow', 'notes', '--run', 'run-c1', '--round', value]).then(
-        () => null,
-        (e: Error & { cli_err?: string }) => e,
-      )
-      expect(failure).not.toBeNull()
-      expect((failure && (failure.cli_err || failure.message)) || '').toContain('--round')
-    }
   })
 })

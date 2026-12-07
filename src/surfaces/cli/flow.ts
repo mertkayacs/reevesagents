@@ -24,7 +24,7 @@ import { planExists, readPlan } from '../../core/plan.js'
 import { redactSecrets } from '../../core/redact.js'
 import { shortHomePath } from '../../utils/paths.js'
 import { finalizePlanCommands, registerPlanCommands } from './plan.js'
-import { parseIntegerOption, requireDestructiveConfirmation } from './helpers.js'
+import { requireDestructiveConfirmation } from './helpers.js'
 import {
   ackFlowIncident, claimFlowIncident, flowIncidentAgeMs, listFlowIncidents, resolveFlowIncident,
 } from '../../core/flow-incidents.js'
@@ -284,6 +284,14 @@ function planWaitingLine(state: FlowState): string | null {
 function fail(err: unknown): never {
   console.error(err instanceof Error ? err.message : String(err))
   process.exit(1)
+}
+
+function parseFlowReadInteger(value: string, option: string): number {
+  const parsed = Number(value)
+  if (/[^0-9]/.test(value) || !Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error(`${option} must be a positive integer, got ${JSON.stringify(value)}.`)
+  }
+  return parsed
 }
 
 export function registerFlow(program: Command): void {
@@ -603,8 +611,8 @@ export function registerFlow(program: Command): void {
     .option('--json', 'output JSON')
     .action((opts: { run: string, head?: string, round?: string, json?: boolean }) => {
       try {
+        const round = opts.round === undefined ? undefined : parseFlowReadInteger(opts.round, '--round')
         const runId = resolveFlowRunId(opts.run)
-        const round = opts.round === undefined ? undefined : parseIntegerOption(opts.round, '--round', 1)
         const state = readFlow(runId)
         const head = (opts.head ?? state.claim.head).trim()
         if (!head) throw new Error(`run ${runId} has no commit under review; pass --head <sha>`)
@@ -662,13 +670,13 @@ export function registerFlow(program: Command): void {
     .command('logs')
     .description('the tail of one flow journal: transitions, dispatches, verdicts, refusals')
     .requiredOption('--run <id>', 'run id (a unique prefix is accepted)')
-    .option('-n, --tail <n>', 'how many entries to show', '20')
+    .option('-n, --tail <n>', 'how many entries to show')
     .option('--json', 'output JSON')
     .action((opts: { run: string, tail?: string, json?: boolean }) => {
       try {
+        const limit = opts.tail === undefined ? 20 : parseFlowReadInteger(opts.tail, '--tail')
         const runId = resolveFlowRunId(opts.run)
         const state = readFlow(runId)
-        const limit = parseIntegerOption(opts.tail ?? '20', '--tail', 1)
         // The journal is already bounded (FLOW_LOG_LIMIT) and carries no prompt text: only the
         // event, its time and a short reason. Redaction still runs over the detail.
         const entries = state.log.slice(-limit).map(entry => ({
