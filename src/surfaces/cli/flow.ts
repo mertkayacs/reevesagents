@@ -15,6 +15,7 @@ import type { FlowStepResult } from '../../core/flow-runner.js'
 import { stepFlow } from '../../core/flow-runner.js'
 import { tickAllFlows } from '../../core/flow-ticker.js'
 import { startFlow } from '../../core/flow-start.js'
+import { parseIntegerOption } from './helpers.js'
 import { addFlowSpecs, dropFlowSpec, pauseFlow, releaseRound, resumeFlow, stopFlow } from '../../core/flow-control.js'
 import type { BlockSpec } from '../../core/spec.js'
 import type { NotesCounts } from '../../core/flow-notes.js'
@@ -335,11 +336,11 @@ export function registerFlow(program: Command): void {
     .requiredOption('--review <agent>', 'review agent id or nickname inside that run')
     .option('--repo <dir>', 'project directory (defaults to the run working directory)')
     .option('--spec <file...>', 'block spec files to queue on the new flow')
-    .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => Number(value))
-    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => Number(value))
+    .option('--max-rounds <n>', 'fix rounds before the flow escalates')
+    .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered')
     .option('--review-prompt-template <text>', 'review instructions for this flow; must contain {{HEAD}} and {{COMMITS}}')
-    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => Number(value))
-    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates', (value: string) => Number(value))
+    .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry')
+    .option('--dev-stall-attempts <n>', 're-nudges before a stalled plan item escalates')
     .option('--replace', 'start over on a run whose flow is escalated or done')
     .option('--json', 'output JSON')
     .action((opts: {
@@ -348,26 +349,33 @@ export function registerFlow(program: Command): void {
       review: string
       repo?: string
       spec?: string[]
-      maxRounds?: number
-      reviewTimeout?: number
+      maxRounds?: string
+      reviewTimeout?: string
       reviewPromptTemplate?: string
-      devTimeout?: number
-      devStallAttempts?: number
+      devTimeout?: string
+      devStallAttempts?: string
       replace?: boolean
       json?: boolean
     }) => {
       try {
+        // Numeric options must be complete positive base-10 integers: `Number()`
+        // turned a typo like `15m` into NaN and `createFlow` then silently
+        // substituted its default, so the flow ran with limits nobody asked for.
+        const maxRounds = opts.maxRounds === undefined ? undefined : parseIntegerOption(opts.maxRounds, '--max-rounds', 1)
+        const reviewTimeout = opts.reviewTimeout === undefined ? undefined : parseIntegerOption(opts.reviewTimeout, '--review-timeout', 1)
+        const devTimeout = opts.devTimeout === undefined ? undefined : parseIntegerOption(opts.devTimeout, '--dev-timeout', 1)
+        const devStallAttempts = opts.devStallAttempts === undefined ? undefined : parseIntegerOption(opts.devStallAttempts, '--dev-stall-attempts', 1)
         const started = startFlow({
           run_id: opts.run,
           dev: opts.dev,
           review: opts.review,
           repo: opts.repo,
           specs: opts.spec,
-          max_rounds: opts.maxRounds,
-          review_timeout_sec: opts.reviewTimeout,
+          max_rounds: maxRounds,
+          review_timeout_sec: reviewTimeout,
           review_prompt_template: opts.reviewPromptTemplate,
-          dev_timeout_sec: opts.devTimeout,
-          dev_stall_max_attempts: opts.devStallAttempts,
+          dev_timeout_sec: devTimeout,
+          dev_stall_max_attempts: devStallAttempts,
           replace: opts.replace === true,
         })
         if (opts.json) {

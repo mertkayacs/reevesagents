@@ -173,6 +173,45 @@ describe('flow start', () => {
     expect(state.log.at(-1)?.event).toBe('flow_started')
   })
 
+  it('rejects non-integer numeric options with an error naming the option, before any flow file is written', async () => {
+    seedRun()
+
+    const notWhole: Array<[string, string]> = [
+      ['--max-rounds', 'abc'],
+      ['--max-rounds', '2.5'],
+      ['--max-rounds', '-1'],
+      ['--review-timeout', '15m'],
+      ['--review-timeout', 'nope'],
+      ['--dev-timeout', '300s'],
+      ['--dev-stall-attempts', '1.5'],
+    ]
+    for (const [option, value] of notWhole) {
+      const failure = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', option, value]).then(
+        () => null,
+        (error: Error & { cli_err?: string }) => error,
+      )
+      expect(failure, `${option} ${value} should exit 1`).toBeTruthy()
+      expect(failure?.cli_err).toContain(`${option} must be a whole number, got "${value}"`)
+      // The rejected call must not leave a flow behind.
+      expect(flowExists('run-c1'), `${option} ${value} must not write a flow`).toBe(false)
+    }
+
+    const zeroFailure = await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--max-rounds', '0']).then(
+      () => null,
+      (error: Error & { cli_err?: string }) => error,
+    )
+    expect(zeroFailure?.cli_err).toContain('--max-rounds must be at least 1, got "0"')
+    expect(flowExists('run-c1')).toBe(false)
+  })
+
+  it('still accepts complete positive integers and honors the engine default when an option is omitted', async () => {
+    seedRun()
+
+    await runCli(['flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', '--max-rounds', '4', '--review-timeout', '120'])
+    expect(readFlow('run-c1').max_rounds).toBe(4)
+    expect(readFlow('run-c1').review_timeout_sec).toBe(120)
+  })
+
   it('--json prints the same payload flow status does', async () => {
     seedRun()
 
