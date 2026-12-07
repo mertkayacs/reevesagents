@@ -141,6 +141,7 @@ agent Claude Code sur une autre, puis observer et diriger les deux.
 
 - Voyez ce qui tourne : `reevesagents runs` (ajoutez `--json` pour les scripts).
 - Observez un agent sans quitter votre shell : `reevesagents peek <agent> -n 40`.
+- Attendez qu'un agent ait fini au lieu de le sonder : `reevesagents wait <agent> --timeout 300` se bloque jusqu'à ce que le panneau soit inactif, puis affiche une seule fois les dernières lignes. Codes de sortie : 0 inactif, 1 dépassement, 2 le fournisseur n'a pas de signal d'occupation vérifié, 3 l'agent ou son panneau n'existe plus.
 - Sautez dans le panneau tmux d'un agent : `reevesagents open <agent>`.
 - Arrêtez une exécution entière : `reevesagents stop <run> --yes`.
 - Arrêtez un seul agent : `reevesagents kill <agent> --yes`.
