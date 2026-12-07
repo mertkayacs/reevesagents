@@ -38,6 +38,10 @@
 
 ReevesAgents is a free, open-source workspace for AI coding agents. It runs Claude Code, Codex, Kimi, OpenCode, Gemini CLI, Antigravity CLI and 20 other coding CLIs side by side, each in its own tmux window, and gives you a terminal UI, a browser UI and a scriptable CLI over the same runs. Attach its MCP server to one CLI and that agent can spawn, read, steer and stop the others. Every CLI keeps its own login, and ReevesAgents keeps its state in a few JSON files under `~/.reeves`.
 
+<p align="center">
+  <a href="https://github.com/mertkayacs/reevesagents/graphs/contributors"><img src="https://contrib.rocks/image?repo=mertkayacs/reevesagents" alt="Avatars of the people who contributed to ReevesAgents"></a>
+</p>
+
 ---
 
 ## Why ReevesAgents
