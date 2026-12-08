@@ -11,4 +11,4 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: mertkayacs/.github/.github/workflows/labeler.yml@a5eadf9026ec912cb0e6f04b280f800c058ba551 # v2
+    uses: mertkayacs/.github/.github/workflows/labeler.yml@a4fa58ad9db6f5aef8af68f0e967b32e5f88d7e0 # v2.0.1
