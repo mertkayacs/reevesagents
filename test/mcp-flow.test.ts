@@ -307,6 +307,45 @@ describe('flow_start', () => {
     expect(execFileSync.mock.calls.some(entry => entry[0] === 'tmux')).toBe(false)
   })
 
+  it('rejects an invalid numeric field with an error naming it, before any flow file is written', async () => {
+    seedRun()
+
+    const invalid: Array<[string, unknown]> = [
+      ['max_rounds', 0],
+      ['max_rounds', -1],
+      ['max_rounds', 1.5],
+      ['max_rounds', 'abc'],
+      ['review_timeout_sec', 0],
+      ['review_timeout_sec', -1],
+      ['review_timeout_sec', 1.5],
+      ['dev_timeout_sec', 0],
+      ['dev_stall_max_attempts', 1.5],
+      ['dev_stall_max_attempts', 'x'],
+    ]
+    for (const [field, value] of invalid) {
+      const result = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review', [field]: value })
+      expect(result.isError, `${field}=${String(value)} should error`).toBe(true)
+      expect(payload(result).error).toContain(`${field} must be a positive integer`)
+      // The rejected call must not leave a flow behind.
+      expect(() => readFlow(RUN, { root: registry })).toThrow()
+    }
+  })
+
+  it('still accepts valid integers and keeps engine defaults when a field is omitted', async () => {
+    seedRun()
+
+    const started = await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review', max_rounds: 4, review_timeout_sec: 120 })
+    expect(started.isError).toBeUndefined()
+    expect(readFlow(RUN, { root: registry }).max_rounds).toBe(4)
+    expect(readFlow(RUN, { root: registry }).review_timeout_sec).toBe(120)
+
+    seedRun('run-start-2')
+    const defaulted = await call('flow_start', { run_id: 'run-start-2', dev: 'dev', review: 'review' })
+    expect(defaulted.isError).toBeUndefined()
+    expect(readFlow('run-start-2', { root: registry }).max_rounds).toBe(6)
+    expect(readFlow('run-start-2', { root: registry }).review_timeout_sec).toBe(900)
+  })
+
   it('refuses a second flow on the same run and an agent of another run', async () => {
     seedRun()
     await call('flow_start', { run_id: RUN, dev: 'dev', review: 'review' })
