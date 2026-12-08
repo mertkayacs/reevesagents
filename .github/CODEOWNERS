@@ -1,0 +1,12 @@
+# Default owner for everything in this repository.
+* @mertkayacs
+
+# CI, release and dependency configuration need an explicit owner review.
+/.github/ @mertkayacs
+/.github/workflows/ @mertkayacs
+/package.json @mertkayacs
+/pnpm-lock.yaml @mertkayacs
+/renovate.json @mertkayacs
+/release-please-config.json @mertkayacs
+/.release-please-manifest.json @mertkayacs
+/scripts/ @mertkayacs
