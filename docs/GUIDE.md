@@ -412,14 +412,14 @@ A round can be lost: the item says `in_work`, the dev's commit is there, and no 
 on without the step it owed (a `resume` that anchored over a work commit did exactly that on 2026-11-02). The tick then answers
 `head_unchanged` for ever, and `flow plan set` refuses to touch the row because the engine still holds it.
 
-The way out is three commands, in this order:
+The way out is five commands, in this order:
 
 ```bash
-flow pause --run <id>                                   # a human is intervening
-flow plan --run <id>                                    # shows the row: in_work, and the round it believes in
-flow release-round --run <id> --reason "the commit was never reviewed"   # --reason is required
-flow resume --run <id>
-flow tick --run <id>                                    # dispatches the item again
+reevesagents flow pause --run <id>                                   # a human is intervening
+reevesagents flow plan --run <id>                                    # shows the row: in_work, and the round it believes in
+reevesagents flow release-round --run <id> --reason "the commit was never reviewed"   # --reason is required
+reevesagents flow resume --run <id>
+reevesagents flow tick --run <id>                                    # dispatches the item again
 ```
 
 `flow release-round` frees the round only when it really is lost: the flow is `paused`, an item is in flight, and **no review was
@@ -508,12 +508,12 @@ the plan and its briefs belong in a commit **before** `flow start` — or, if th
 parked:
 
 ```bash
-flow pause       --run <id>          # stop handing out work
+reevesagents flow pause       --run <id>          # stop handing out work
 $EDITOR docs/implementation-plan.md  # and docs/briefs/<item>.md
 git commit -am 'docs: plan'
-flow plan import --run <id> --file docs/implementation-plan.md
-flow plan attach --run <id> --item P1.7.1 --spec docs/briefs/P1.7.1.md
-flow resume      --run <id>          # the new HEAD becomes the baseline
+reevesagents flow plan import --run <id> --file docs/implementation-plan.md
+reevesagents flow plan attach --run <id> --item P1.7.1 --spec docs/briefs/P1.7.1.md
+reevesagents flow resume      --run <id>          # the new HEAD becomes the baseline
 ```
 
 Two rules make that safe. `flow plan import` and `flow plan attach` move the flow's baseline to the current HEAD
