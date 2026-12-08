@@ -438,6 +438,31 @@ describe('cli parity', () => {
       expect(out).toMatch(/deleted history/)
       expect(listRunHistory()).toHaveLength(0)
     })
+
+    it('accepts a unique 8-character prefix for delete-history', async () => {
+      const { writeRun, archiveAndRemoveRun, listRunHistory } = await import('../src/core/runs.js')
+      writeRun(makeRun('prefix-a-1111', { status: 'ended', ended_at: '2026-01-01T01:00:00.000Z' }))
+      archiveAndRemoveRun('prefix-a-1111', 'ended')
+
+      const { out } = await runCli(['delete-history', 'prefix-a', '--yes'])
+      expect(out).toMatch(/deleted history/)
+      expect(listRunHistory()).toHaveLength(0)
+    })
+
+    it('rejects an ambiguous history prefix and deletes nothing', async () => {
+      const { writeRun, archiveAndRemoveRun, listRunHistory } = await import('../src/core/runs.js')
+      for (const id of ['ambig-aaaa-1111', 'ambig-bbbb-2222']) {
+        writeRun(makeRun(id, { status: 'ended', ended_at: '2026-01-01T01:00:00.000Z' }))
+        archiveAndRemoveRun(id, 'ended')
+      }
+
+      await expect(runCli(['delete-history', 'ambig', '--yes'])).rejects.toThrow(/ambiguous history id: ambig-(aaaa-1111|bbbb-2222), ambig-(aaaa-1111|bbbb-2222)/)
+      expect(listRunHistory()).toHaveLength(2)
+    })
+
+    it('reports an unknown history id', async () => {
+      await expect(runCli(['delete-history', 'no-such-record', '--yes'])).rejects.toThrow(/history record not found: no-such-record/)
+    })
   })
 
   describe('providers', () => {

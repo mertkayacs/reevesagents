@@ -50,8 +50,19 @@ export function registerDeleteHistory(program: Command): void {
     .option('-y, --yes', 'confirm delete')
     .action((id, opts) => {
       requireDestructiveConfirmation(opts, 'delete history record')
-      if (!listRunHistory().some(record => record.id === id)) throw new Error(`history record not found: ${id}`)
-      deleteRunHistory(id)
-      console.log(`deleted history ${id.slice(0, 8)}`)
+      const history = listRunHistory()
+      const exact = history.find(record => record.id === id)
+      let target = exact
+      if (!exact) {
+        const matches = history.filter(record => record.id.startsWith(id))
+        if (matches.length === 1) {
+          target = matches[0]
+        } else if (matches.length > 1) {
+          throw new Error(`ambiguous history id: ${matches.map(record => record.id).join(', ')}`)
+        }
+      }
+      if (!target) throw new Error(`history record not found: ${id}`)
+      deleteRunHistory(target.id)
+      console.log(`deleted history ${target.id.slice(0, 8)}`)
     })
 }
