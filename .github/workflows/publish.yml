@@ -1,9 +1,23 @@
 name: publish
 
+# Publishes a release tag to npm. The release train pushes the tag with CI_PAT,
+# which starts this workflow. Run it by hand with dry_run to check the pipeline
+# without publishing.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v2.9.0. Empty with dry_run uses the checked out ref.
+        type: string
+        default: ''
+      dry_run:
+        type: boolean
+        default: true
+
+permissions: {}
 
 jobs:
   publish:
@@ -13,8 +27,15 @@ jobs:
       contents: read
       id-token: write
 
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
@@ -27,11 +48,11 @@ jobs:
           cache: pnpm
 
       - name: Verify tag matches package version
+        if: env.DRY_RUN != 'true'
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           PKG="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "$PKG" ]; then
-            echo "tag $GITHUB_REF_NAME does not match package.json version $PKG"
+          if [ "${TAG#v}" != "$PKG" ]; then
+            echo "tag $TAG does not match package.json version $PKG"
             exit 1
           fi
 
@@ -45,39 +66,70 @@ jobs:
       - name: Use npm 11 for publishing
         run: npm install -g npm@11.5.1
 
-      # Publishes the package built by verify:release. Uses npm OIDC trusted
-      # publishing when a trusted publisher is configured for this package on
-      # npmjs.com (no token, provenance is automatic); otherwise falls back to
-      # NPM_TOKEN. --provenance is kept so provenance is generated either way.
-      - name: Publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Fallback token from Infisical (jarvis-ci /npm) over OIDC. Not needed once
+      # npm trusted publishing is set up for both packages.
+      - name: Load the fallback npm token from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        continue-on-error: true
+        with:
+          method: oidc
+          identity-id: b7c39447-4ea2-4c71-8446-5c9370695b64
+          project-id: 4d5d2664-3820-4ee3-af5b-86b572da76d5
+          env-slug: prod
+          secret-path: /npm
+          secret-name: NPM_TOKEN
 
-      # The native-Windows sibling ships from the same tag. release-please keeps
-      # its version in lockstep (extra-files in release-please-config.json), so a
-      # mismatch now means something is wrong: fail loudly instead of skipping.
-      # Needs its own npm trusted publisher (or an NPM_TOKEN scoped to it).
-      - name: Publish reevesagents-win to npm
+      - name: Build reevesagents-win
         run: |
           WIN_VER="$(node -p "require('./packages/reevesagents-win/package.json').version")"
-          if [ "${GITHUB_REF_NAME#v}" != "$WIN_VER" ]; then
-            echo "tag $GITHUB_REF_NAME does not match reevesagents-win version $WIN_VER"
+          ROOT_VER="$(node -p "require('./package.json').version")"
+          if [ "$ROOT_VER" != "$WIN_VER" ]; then
+            echo "reevesagents-win version $WIN_VER does not match $ROOT_VER"
             exit 1
           fi
           pnpm --filter reevesagents-win build
-          cd packages/reevesagents-win && npm publish --provenance --access public
+
+      # Trusted publishing first (no token, provenance is automatic), then the
+      # Infisical token, then the NPM_TOKEN repo secret. Already published
+      # versions are skipped so a rerun is safe.
+      - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          FALLBACK_TOKEN: ${{ env.NPM_TOKEN || secrets.NPM_TOKEN }}
+        run: |
+          publish() {
+            dir=$1
+            name="$(node -p "require('./$dir/package.json').name")"
+            ver="$(node -p "require('./$dir/package.json').version")"
+            if [ "$DRY_RUN" = "true" ]; then
+              (cd "$dir" && npm publish --dry-run --provenance --access public)
+              return
+            fi
+            if npm view "$name@$ver" version >/dev/null 2>&1; then
+              echo "$name@$ver is already on npm."
+              return
+            fi
+            if (cd "$dir" && NODE_AUTH_TOKEN="" npm publish --provenance --access public); then
+              return
+            fi
+            if [ -z "$FALLBACK_TOKEN" ]; then
+              echo "::error::Trusted publishing failed for $name and no fallback token is available."
+              return 1
+            fi
+            echo "::warning::Trusted publishing is not set up for $name. Using the fallback token."
+            (cd "$dir" && NODE_AUTH_TOKEN="$FALLBACK_TOKEN" npm publish --provenance --access public)
+          }
+          publish .
+          publish packages/reevesagents-win
 
   # Registry listing and Homebrew bump live in post-publish.yml so they can be
   # re-run by hand for a tag without publishing to npm again.
   post-publish:
     needs: publish
+    if: github.event_name == 'push' || !inputs.dry_run
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/post-publish.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
