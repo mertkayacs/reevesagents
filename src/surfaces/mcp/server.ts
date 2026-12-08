@@ -141,16 +141,10 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
 }
 
-// A numeric argument a host may send as a number or as a string; anything that is not a positive
-// number is left undefined so the engine's own default applies.
-function asPositiveNumber(value: unknown): number | undefined {
-  const parsed = typeof value === 'string' ? Number(value) : value
-  return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
-}
-
-// The four flow_start budgets must be complete positive integers: `asPositiveNumber`
-// silently mapped a typo like 0 or -1 to the engine default and let a fraction be
-// floored later, so the flow ran with limits nobody asked for (issue #374).
+// The four flow_start budgets must be complete positive integers: a plain
+// positive-number coercion silently mapped a typo like 0 or -1 to the engine
+// default and let a fraction be floored later, so the flow ran with limits
+// nobody asked for (issue #374).
 function asPositiveIntField(value: unknown, field: string): number | undefined {
   if (value === undefined) return undefined
   const parsed = typeof value === 'string' ? Number(value) : value
