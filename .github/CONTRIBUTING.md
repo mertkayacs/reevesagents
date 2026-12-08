@@ -2,6 +2,10 @@
 
 Thanks for working on ReevesAgents. Keep changes small, testable, and easy to review.
 
+## Find something to work on
+
+Start with the [good first issues](https://github.com/mertkayacs/reevesagents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/mertkayacs/reevesagents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issues, and comment on the issue before you start. Questions go to Discussions where the repository has them. Review times and the two-week release cycle are in the [general contributing guide](https://github.com/mertkayacs/.github/blob/main/CONTRIBUTING.md).
+
 ## Branches
 
 Use short-lived branches and open pull requests against `master`.

@@ -1,0 +1,88 @@
+name: Bug report
+description: Something does not work as documented.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem in ReevesAgents. Search the existing issues first.
+        Remove tokens, API keys and personal data from anything you paste. Report security problems privately through the Security tab, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did and what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The shortest sequence of commands or steps that shows the problem.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "ReevesAgents version or commit"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: "OS, Node.js version, tmux version, and how you installed it (npm, pnpm, Homebrew, source or tarball)."
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: "Surface"
+      options:
+        - "CLI"
+        - "TUI"
+        - "Web UI"
+        - "Agent Control MCP"
+        - "Install or packaging"
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: "Provider CLI involved"
+      description: "For example Claude Code 2.1, Codex 0.50, Kimi CLI. Write none if it is not provider-specific."
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: Checks tried
+      options:
+        - label: "`reevesagents doctor`"
+        - label: "`pnpm verify` from source"
+        - label: "An isolated `REEVES_REGISTRY` reproduction"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Only the relevant part.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: I removed secrets and personal data from this report.
+          required: true
