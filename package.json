@@ -71,7 +71,7 @@
     "@typescript-eslint/parser": "8.74.0",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
-    "eslint": "10.13.0",
+    "eslint": "10.16.0",
     "happy-dom": "21.0.4",
     "ink-testing-library": "4.0.0",
     "tsup": "8.5.1",
