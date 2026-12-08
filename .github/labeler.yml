@@ -1,0 +1,33 @@
+cli:
+  - changed-files:
+      - any-glob-to-any-file: src/surfaces/cli/**
+tui:
+  - changed-files:
+      - any-glob-to-any-file: src/surfaces/tui/**
+webui:
+  - changed-files:
+      - any-glob-to-any-file: src/surfaces/webui/**
+mcp:
+  - changed-files:
+      - any-glob-to-any-file: src/surfaces/mcp/**
+core:
+  - changed-files:
+      - any-glob-to-any-file: src/core/**
+windows:
+  - changed-files:
+      - any-glob-to-any-file: packages/reevesagents-win/**
+i18n:
+  - changed-files:
+      - any-glob-to-any-file: [src/i18n/**, "AGENTS.*.md"]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: [docs/**, "*.md"]
+tests:
+  - changed-files:
+      - any-glob-to-any-file: [test/**, packages/*/test/**]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: [package.json, pnpm-lock.yaml, packages/*/package.json]

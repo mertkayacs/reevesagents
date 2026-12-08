@@ -1,0 +1,15 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  stale:
+    permissions:
+      issues: write
+      pull-requests: write
+    uses: mertkayacs/.github/.github/workflows/stale.yml@a5eadf9026ec912cb0e6f04b280f800c058ba551 # v2
