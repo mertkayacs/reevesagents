@@ -1,32 +1,41 @@
+# Release train: keeps the release pull request current and ships it every
+# second week (week a, Tuesday 07:00 UTC). See mertkayacs/.github RELEASES.md.
 name: release-please
 
 on:
   push:
     branches: [master]
+  schedule:
+    - cron: "0 7 * * 2"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: dry-run previews, train merges and publishes now, update refreshes the release pull request.
+        type: choice
+        options: [dry-run, train, update]
+        default: dry-run
 
 permissions: {}
 
 concurrency:
-  group: release-please-${{ github.ref }}
+  group: release-train
   cancel-in-progress: false
 
 jobs:
-  release-please:
-    runs-on: ubuntu-latest
+  release:
     permissions:
+      actions: write
+      checks: read
       contents: write
-      pull-requests: write
       issues: write
-    steps:
-      # Maintains a Release PR from conventional commits. Merging it bumps the
-      # root version and packages/reevesagents-win in lockstep (extra-files),
-      # writes CHANGELOG.md, creates the vX.Y.Z tag and the GitHub release, which
-      # then triggers publish.yml.
-      #
-      # token is a classic PAT (secrets.CI_PAT), not GITHUB_TOKEN: events created
-      # with GITHUB_TOKEN do not start new workflow runs, so the Release PR would
-      # get no CI and the tag would not trigger publish.yml. A PAT does both.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
-        with:
-          token: ${{ secrets.CI_PAT }}
-          target-branch: master
+      pull-requests: write
+    uses: mertkayacs/.github/.github/workflows/release-train.yml@b3be73897419c62563da125635f1b07087bf3c98 # v2.1.0
+    with:
+      mode: ${{ github.event_name == 'schedule' && 'train' || github.event_name == 'workflow_dispatch' && inputs.action || 'update' }}
+      week: a
+      ci-workflows: test.yml secret-scan.yml
+      publish-workflow: publish.yml
+      # The tag is pushed with CI_PAT, which starts publish.yml on its own.
+      publish-on-release: false
+    secrets:
+      token: ${{ secrets.CI_PAT }}
