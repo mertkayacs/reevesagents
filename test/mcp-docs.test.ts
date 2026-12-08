@@ -10,4 +10,10 @@ describe('docs/mcp.md', () => {
     const missing = MCP_TOOLS.map(t => t.name).filter(name => !doc.includes(`\`${name}\``))
     expect(missing).toEqual([])
   })
+
+  it('documents the list_notifications before cursor', () => {
+    const line = doc.split('\n').find(l => l.includes('`list_notifications`'))
+    expect(line).toBeDefined()
+    expect(line).toContain('`before`')
+  })
 })

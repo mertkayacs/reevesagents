@@ -34,14 +34,17 @@ export function registerNotifications(program: Command): void {
     .option('--run <id>', 'only events of this run')
     .option('--unread', 'only events newer than the read watermark')
     .option('--limit <n>', 'how many to print (default 20)')
+    .option('--before <seq>', 'only events older than this seq (exclusive), for the next page')
     .option('--json', 'output JSON')
-    .action((opts: { run?: string, unread?: boolean, limit?: string, json?: boolean }) => {
+    .action((opts: { run?: string, unread?: boolean, limit?: string, before?: string, json?: boolean }) => {
       try {
         const limit = opts.limit === undefined ? 20 : parseIntegerOption(opts.limit, '--limit', 1)
+        const before = opts.before === undefined ? undefined : parseIntegerOption(opts.before, '--before', 1)
         const result = readNotifications({
           run: opts.run,
           unread: opts.unread === true,
           limit,
+          before,
         })
         if (opts.json) {
           console.log(JSON.stringify(result, null, 2))

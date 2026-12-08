@@ -297,7 +297,7 @@ Every run that starts, every approval that waits for you, every flow that escala
 closes or blocks is written to `~/.reeves/notifications.jsonl` (append-only, `0600`, rotated at 2000 events or
 2 MiB and trimmed to the newest 1500 / 1.5 MiB). Read it without a browser:
 
-- `reevesagents notifications list [--run <id>] [--unread] [--limit N] [--json]` — newest first; `*` marks unread.
+- `reevesagents notifications list [--run <id>] [--unread] [--limit N] [--before <seq>] [--json]` — newest first; `*` marks unread; `--before` pages to older events (exclusive seq).
 - `reevesagents notifications read [--seq N]` — move the watermark (monotonic; it never goes back).
 
 `kind` says what happened (`run.created`, `run.stopped`, `run.archived`, `agent.needs_human`, `agent.failed`,

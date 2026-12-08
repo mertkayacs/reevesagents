@@ -124,3 +124,71 @@ describe('notifications list --limit validation', () => {
     })
   }
 })
+
+describe('notifications list --before', () => {
+  type Page = { events: Array<{ seq: number }>, total: number, unread: number }
+  const seqs = (out: string): number[] => (JSON.parse(out) as Page).events.map(e => e.seq)
+
+  it('pages newest-first with an exclusive cursor and keeps total and unread', async () => {
+    seed()
+    const { readNotifications } = await import('../src/core/notifications.js')
+    expect(seqs(await runCli(['notifications', 'list', '--limit', '2', '--json']))).toEqual([3, 2])
+    const out = await runCli(['notifications', 'list', '--limit', '2', '--before', '2', '--json'])
+    const page = JSON.parse(out) as Page
+    expect(page.events.map(e => e.seq)).toEqual([1])
+    expect(page.total).toBe(3)
+    expect(page.unread).toBe(3)
+    expect(page).toEqual(JSON.parse(JSON.stringify(readNotifications({ limit: 2, before: 2 }))))
+  })
+
+  it('treats the cursor as exclusive', async () => {
+    seed()
+    expect(seqs(await runCli(['notifications', 'list', '--before', '3', '--json']))).toEqual([2, 1])
+  })
+
+  it('combines with --run', async () => {
+    appendNotification({ kind: 'run.created', title: 'a1', run_id: 'run-a', run_name: 'a' })
+    appendNotification({ kind: 'run.created', title: 'b1', run_id: 'run-b', run_name: 'b' })
+    appendNotification({ kind: 'run.created', title: 'a2', run_id: 'run-a', run_name: 'a' })
+    appendNotification({ kind: 'run.created', title: 'b2', run_id: 'run-b', run_name: 'b' })
+    expect(seqs(await runCli(['notifications', 'list', '--run', 'run-a', '--before', '3', '--json']))).toEqual([1])
+    expect(seqs(await runCli(['notifications', 'list', '--run', 'run-b', '--before', '4', '--json']))).toEqual([2])
+    const combined = JSON.parse(await runCli(['notifications', 'list', '--run', 'run-a', '--limit', '1', '--before', '4', '--json'])) as Page
+    expect(combined.events.map(e => e.seq)).toEqual([3])
+    expect(combined.total).toBe(2)
+  })
+
+  it('is unchanged without --before', async () => {
+    seed()
+    expect(seqs(await runCli(['notifications', 'list', '--json']))).toEqual([3, 2, 1])
+  })
+
+  for (const bad of ['5x', '2.5', '0', '-1', '', 'nope']) {
+    it(`rejects invalid --before "${bad}" before reading the journal`, async () => {
+      vi.resetModules()
+      const notifications = await import('../src/core/notifications.js')
+      const real = notifications.readNotifications
+      let readCalls = 0
+      vi.spyOn(notifications, 'readNotifications').mockImplementation((...args) => {
+        readCalls++
+        return real(...args)
+      })
+      const { program } = await import('../src/surfaces/cli/index.js')
+      program.exitOverride()
+      const err: string[] = []
+      const errSpy = vi.spyOn(console, 'error').mockImplementation((...parts) => { err.push(parts.join(' ')) })
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+        throw new Error(`process.exit(${code ?? 0})`)
+      }) as never)
+      try {
+        await expect(program.parseAsync(['notifications', 'list', '--before', bad], { from: 'user' }))
+          .rejects.toThrow('process.exit(1)')
+        expect(err.join('\n')).toContain('--before')
+        expect(readCalls).toBe(0)
+      } finally {
+        errSpy.mockRestore()
+        exitSpy.mockRestore()
+      }
+    })
+  }
+})
