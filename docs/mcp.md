@@ -75,6 +75,14 @@ own CLI only if you explicitly want that worker to spawn more agents.
 - `list_tools`: list the supported tools (Perplexity CLI, Google Colab CLI, Hugging Face
   CLI, Ollama) with purpose, example command, and install and sign-in state.
 - `spawn`: start an agent, either in a new run or an existing run. The result leaves out the task text and the inbox.
+  Oh My Hermes (`omh`) is an interactive terminal front end, so two fields work differently for it:
+  - `task`: a non-empty task is not pasted on startup. It is stored on the agent record with
+    `task_status: "queued"` and a note that it needs manual delivery; ReevesAgents schedules no
+    startup capture, paste, Enter or retry for it. Deliver it yourself with `send_text`, then
+    `send_key enter`; the first explicit send moves the agent to `working` and clears the note.
+  - `permissions`: model choice and approval policy stay in the active OMH/Hermes profile.
+    ReevesAgents adds no prompt, model, auth, effort or permission-bypass flag of its own to
+    `omh`, so `skip` does not turn off OMH approval prompts.
 - `read`: read recent output from one agent. Pass `if_changed` to skip output you have already
   seen: the first call sends `if_changed: ""` and gets `{ "output": "...", "hash": "<h>" }`; a
   later call sends that hash and gets `{ "unchanged": true, "hash": "<h>" }` while the output is
