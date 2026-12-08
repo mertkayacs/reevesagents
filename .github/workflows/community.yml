@@ -1,0 +1,28 @@
+# Pull request guard and issue triage. See mertkayacs/.github RELEASES.md.
+name: Community
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pr-guard:
+    if: github.event_name == 'pull_request_target'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: mertkayacs/.github/.github/workflows/pr-guard.yml@e3bdb6104c44079f1cf391fd61437e86937fec8c # v2.2.0
+  triage:
+    if: github.event_name != 'pull_request_target'
+    permissions:
+      issues: write
+      pull-requests: write
+    uses: mertkayacs/.github/.github/workflows/triage.yml@e3bdb6104c44079f1cf391fd61437e86937fec8c # v2.2.0
