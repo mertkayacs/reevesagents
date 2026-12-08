@@ -14,9 +14,9 @@
 
 ## 开始前
 
-- macOS、Linux 或 WSL（原生 Windows 不是目标；请使用 WSL）。
+- macOS、Linux 或 Windows 10 1809+（原生 Windows 通过内置的 winmux（ConPTY）运行时支持；WSL 也可以）。
 - Node.js 22.12 或更新版本。
-- tmux 3.0 或更新版本。
+- tmux 3.0 或更新版本（原生 Windows 不需要；winmux 随 reevesagents 一起提供）。
 - 至少一个已安装并登录的提供方 CLI：Claude Code、Codex、OpenCode、Hermes、Kimi、DeepSeek、Pi、Qwen、Aider、Gemini CLI、Antigravity CLI、Cline CLI、Crush、Goose、Kilo Code、Letta Code、Mistral Vibe、Grok Build、Kiro CLI、Factory Droid、Qoder CLI、Warp、Junie CLI、GitHub Copilot CLI、Cursor CLI 或 Rovo Dev CLI。
 
 ## 工具

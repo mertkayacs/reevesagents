@@ -29,9 +29,9 @@ commande et chaque option, tout est recensé dans le [guide en ligne](https://re
 
 ## Avant de commencer
 
-- macOS, Linux ou WSL (Windows natif n'est pas la cible ; utilisez WSL).
+- macOS, Linux ou Windows 10 1809+ (le Windows natif passe par le runtime winmux (ConPTY) intégré ; WSL fonctionne aussi).
 - Node.js 22.12 ou plus récent.
-- tmux 3.0 ou plus récent.
+- tmux 3.0 ou plus récent (inutile sur Windows natif ; winmux est fourni avec reevesagents).
 - Au moins une CLI de fournisseur installée et authentifiée : Claude Code,
   Codex, OpenCode, Hermes, Kimi, DeepSeek, Pi, Qwen, Aider, Gemini CLI, Antigravity CLI,
   Cline CLI, Crush, Goose, Kilo Code, Letta Code, Mistral Vibe, Grok Build,

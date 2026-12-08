@@ -14,9 +14,9 @@
 
 ## قبل أن تبدأ
 
-- macOS أو Linux أو WSL (نظام Windows الأصلي ليس الهدف؛ استخدم WSL).
+- macOS أو Linux أو Windows 10 1809+ (نظام Windows الأصلي يعمل عبر بيئة winmux (ConPTY) المدمجة؛ ويعمل WSL أيضًا).
 - Node.js 22.12 أو أحدث.
-- tmux 3.0 أو أحدث.
+- tmux 3.0 أو أحدث (غير مطلوب على Windows الأصلي؛ يأتي winmux مرفقًا مع reevesagents).
 - أداة CLI واحدة على الأقل من مزوّد، مثبّتة وموثّقة: Claude Code أو Codex أو OpenCode أو Hermes أو Kimi أو DeepSeek أو Pi أو Qwen أو Aider أو Gemini CLI أو Antigravity CLI أو Cline CLI أو Crush أو Goose أو Kilo Code أو Letta Code أو Mistral Vibe أو Grok Build أو Kiro CLI أو Factory Droid أو Qoder CLI أو Warp أو Junie CLI أو GitHub Copilot CLI أو Cursor CLI أو Rovo Dev CLI.
 
 ## الأدوات

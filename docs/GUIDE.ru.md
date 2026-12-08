@@ -27,9 +27,9 @@
 
 ## Перед началом
 
-- macOS, Linux или WSL (нативный Windows не является целевой средой; используйте WSL).
+- macOS, Linux или Windows 10 1809+ (нативный Windows работает через встроенную среду winmux (ConPTY); подходит и WSL).
 - Node.js версии 22.12 или новее.
-- tmux версии 3.0 или новее.
+- tmux версии 3.0 или новее (на нативном Windows не нужен; winmux поставляется с reevesagents).
 - Хотя бы один провайдерский CLI, установленный и с выполненным входом:
   Claude Code, Codex, OpenCode, Hermes, Kimi, DeepSeek, Pi, Qwen, Aider,
   Gemini CLI, Antigravity CLI, Cline CLI, Crush, Goose, Kilo Code, Letta Code, Mistral Vibe,

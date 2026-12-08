@@ -27,9 +27,9 @@ opción, eso vive en la [guía en línea](https://reevesagents.mertkayacs.com/es
 
 ## Antes de empezar
 
-- macOS, Linux o WSL (Windows nativo no es el objetivo; usa WSL).
+- macOS, Linux o Windows 10 1809+ (el Windows nativo funciona con el runtime winmux (ConPTY) incluido; WSL también sirve).
 - Node.js 22.12 o superior.
-- tmux 3.0 o superior.
+- tmux 3.0 o superior (no se necesita en Windows nativo; winmux viene con reevesagents).
 - Al menos una CLI de proveedor instalada y autenticada: Claude Code, Codex,
   OpenCode, Hermes, Kimi, DeepSeek, Pi, Qwen, Aider, Gemini CLI, Antigravity CLI, Cline CLI,
   Crush, Goose, Kilo Code, Letta Code, Mistral Vibe, Grok Build, Kiro CLI,
