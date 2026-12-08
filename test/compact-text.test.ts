@@ -81,4 +81,30 @@ describe('MCP read with compact', () => {
     expect(await readTool({})).toBe(FRAME)
     expect(await readTool({ compact: false })).toBe(FRAME)
   })
+
+  it('passes omitted or positive integer lines to peekAgent', async () => {
+    await readTool({})
+    expect(runtime.peekAgent).toHaveBeenLastCalledWith('a1', 20)
+
+    await readTool({ lines: 12 })
+    expect(runtime.peekAgent).toHaveBeenLastCalledWith('a1', 12)
+  })
+
+  it.each([0, -2, 1.5, '20'])('rejects invalid lines value %j before calling peekAgent', async (lines) => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    writeRun({
+      id: 'r1', name: 'run', status: 'running', tmux_session: 'reeves_r1', reeves_window_id: '@0', reeves_pane_id: '%0',
+      root_agent_id: 'a1', working_dir: '/tmp', preset_name: null, started_at: '2026-01-01T00:00:00.000Z', ended_at: null,
+    })
+    writeAgent({
+      id: 'a1', run_id: 'r1', nickname: 'a', provider: 'cc', model: '', role: 'worker', working_dir: '/tmp', task: 't',
+      task_status: 'queued', task_note: '', tmux_session: 'reeves_r1', tmux_window_id: '@1', tmux_pane_id: '%1',
+      rc_enabled: false, permissions: 'ask', inbox: [], last_seen: Date.now(), started_at: '2026-01-01T00:00:01.000Z', ended_at: null,
+    })
+    const { handleAgentMcpTool } = await import('../src/surfaces/mcp/server.js')
+    const result = handleAgentMcpTool('read', { agent_id: 'a1', lines }) as { content: Array<{ text: string }>; isError?: boolean }
+    expect(result.isError).toBe(true)
+    expect(JSON.parse(result.content[0]!.text).error).toContain('lines')
+    expect(runtime.peekAgent).not.toHaveBeenCalled()
+  })
 })
