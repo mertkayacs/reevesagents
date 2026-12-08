@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img alt="npm version" src="https://img.shields.io/npm/v/reevesagents?style=flat-square&logo=npm&label=npm&color=006D77"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3b82f6?style=flat-square"></a>
+  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&style=flat-square&label=CI"></a>
   <img alt="Node.js 22.12 or newer and tmux" src="https://img.shields.io/badge/Node.js%2022.12%2B%20and%20tmux-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white">
   <img alt="26 supported coding CLIs" src="https://img.shields.io/badge/CLIs-26%20supported-1A202C?style=flat-square">
   <a href="https://github.com/mertkayacs/reevesagents"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/reevesagents?style=flat-square&logo=github&color=8A6D3B"></a>
@@ -324,10 +325,14 @@ pnpm verify
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](.github/SECURITY.md).
 
+New here? Pick an issue labelled [good first issue](https://github.com/mertkayacs/reevesagents/labels/good%20first%20issue) or [help wanted](https://github.com/mertkayacs/reevesagents/labels/help%20wanted) and read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first.
+
 If ReevesAgents is useful to you, a ⭐ helps other people find it.
 
 ## License
 
 [Apache-2.0](LICENSE). ReevesAgents is built by Mert Kaya at Eschatia Labs, an independent, non-profit open-source AI research lab. Photos behind the screenshots are credited in [docs/assets/readme/CREDITS.md](docs/assets/readme/CREDITS.md).
+
+**More from [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=reevesagents-repo&utm_content=more-from) and [Eschatia Labs](https://eschatialabs.com/?utm_source=github&utm_medium=readme&utm_campaign=reevesagents-repo&utm_content=more-from):** [Deixis](https://github.com/EschatiaLabs/Deixis), [xdfdet](https://github.com/mertkayacs/xdfdet), [postkitty](https://github.com/mertkayacs/postkitty), [Ultra Mod](https://github.com/mertkayacs/ultramod), [JevAlt](https://github.com/mertkayacs/jevalt).
 
 [![views](https://hits.sh/github.com/mertkayacs/reevesagents.svg?view=today-total&style=flat-square&label=views&color=006D77&labelColor=1A202C)](https://reevesagents.mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=reevesagents-repo&utm_content=views-badge)
