@@ -51,6 +51,9 @@ export const BUSY_STATUS_MARGIN = 1
 // of a turn is not busy because of it (block 74).
 // Footer modes captured from Claude Code 2.1.340 on macOS.
 const CLAUDE_FOOTER = /^(?:⏵⏵ (?:auto mode|accept edits) on \(shift\+tab to cycle\)|⏸ manual mode on · \? for shortcuts)/m
+// The mode prefix is enough to locate chrome, but only a complete idle footer
+// proves readiness: a truncated ` · esc to interrupt` must stay unknown.
+const CLAUDE_IDLE_FOOTER = /^(?:⏵⏵ (?:auto mode|accept edits) on \(shift\+tab to cycle\)|⏸ manual mode on · \? for shortcuts)[ \t]*$/m
 
 const BUSY_SHAPE: Partial<Record<Provider, RegExp>> = {
   cc: CLAUDE_FOOTER,
@@ -162,7 +165,7 @@ function renderFrame(paneText: string): RenderedFrame {
 // capture rule. A provider without a hint keeps the older, weaker behaviour: its idle classification is
 // the only signal available, and the gate stays fail-closed through `detectPaneBusy` alone.
 const READY_HINTS: Partial<Record<Provider, readonly RegExp[]>> = {
-  cc: [CLAUDE_FOOTER],
+  cc: [CLAUDE_IDLE_FOOTER],
   // Hermes draws `❯` plus a status line; both the `ctx --` variant and the `☤ provider · …` variant
   // have been seen, so either counts. Codex draws the ask line and normally `← for agents`; its message-selection mode
   // replaces that footer with copy/follow/clear controls while leaving the composer in place.
@@ -298,17 +301,39 @@ function normalizeHint(value: string): string {
 export function isComposerPlaceholder(text: string, provider: Provider): boolean {
   const seen = normalizeHint(text)
   if (seen === '') return true
+  if (provider === 'cc') return seen === 'try "edit ru.ts to…"'
   if (provider === 'codex') return /^ask codex to do anything$/.test(seen)
   if (provider !== 'hermes') return false
   return KNOWN_HINTS.has(seen)
+}
+
+// Claude's composer is bounded by rules, so draft bullets and additional ❯
+// glyphs inside it are text, never status chrome or a second input box.
+function claudeComposer(lines: string[], raw: string[]): string[] | null {
+  const footer = lines.length - 1
+  if (!CLAUDE_IDLE_FOOTER.test(lines[footer] ?? '')) return null
+  const bottom = footer - 1
+  const rule = raw[bottom]?.trimEnd() ?? ''
+  if (!/^─{5,}$/.test(rule)) return null
+  let top = bottom - 1
+  while (top >= 0 && bottom - top <= COMPOSER_BLOCK_MAX && raw[top]?.trimEnd() !== rule) top -= 1
+  if (top < 0 || bottom - top > COMPOSER_BLOCK_MAX || !/^❯(?:\s|$)/.test(raw[top + 1] ?? '')) return null
+  return lines.slice(top + 1, bottom)
 }
 
 // The text currently sitting in the input box, with the prompt marker removed. `null` when no input
 // line can be identified at all — the caller must then refuse rather than guess.
 export function composerText(paneText: string, provider: Provider): string | null {
   if (!providerHasBusyDetector(provider)) return null
-  const lines = renderedLines(paneText)
+  const frame = renderFrame(paneText)
+  const lines = frame.lines
   const marker = SIGNALS[provider]!.marker
+  if (provider === 'cc') {
+    const block = claudeComposer(lines, frame.raw)
+    if (!block) return null
+    const text = [block[0]!.replace(marker, ''), ...block.slice(1)].join(' ').replace(/\s+/g, ' ').trim()
+    return isComposerPlaceholder(text, provider) ? '' : text
+  }
   // The composer is the block whose first line carries the marker and whose last line sits just above the status line — not "the
   // last marked line in the tail". A long paste occupies many rows between the two; searching a forty-row window found nothing
   // and reported `unknown` while the text was on screen (block 44).
@@ -429,6 +454,17 @@ export function inspectPane(
   const frame = renderFrame(paneText)
   const lines = frame.lines
   const sample: PaneSample = { at: now, fingerprint: paneFingerprint(lines) }
+  // This active indicator was captured immediately above Claude's composer.
+  // It remains evidence of work even during a redraw that loses the busy footer.
+  if (provider === 'cc') {
+    const spinner = frame.raw.map(line => line.trimEnd()).lastIndexOf('✳ Flowing…')
+    // Draft continuations are indented; the real status is at column zero and
+    // above both composer rules. A quoted spinner inside the box is only text.
+    const rulesBelow = frame.raw.slice(spinner + 1).filter(line => /^─{5,}$/.test(line.trimEnd()))
+    if (spinner >= Math.max(0, lines.length - 8) && rulesBelow.length >= 2) {
+      return { state: 'busy', reason: 'busy_hint', sample }
+    }
+  }
   if (lines.length === 0) return { state: 'unknown', reason: 'empty_capture', sample }
 
   // Interactive numbered-choice prompts (common when an agent needs a human decision) are neither a free
@@ -504,6 +540,11 @@ export function inspectPane(
   // 2. Structure. A pane in copy mode scrolls instead of typing, and a frame with neither a composer nor a footer is not a
   //    finished screen — a modal, a login prompt or a half-drawn redraw all look like that.
   if (paneInCopyMode(whole)) return { state: 'unknown', reason: 'copy_mode', sample }
+  if (provider === 'cc') {
+    return claudeComposer(lines, frame.raw)
+      ? { state: 'idle', reason: 'composer_glyph', sample }
+      : { state: 'unknown', reason: 'composer_not_found', sample }
+  }
   if (composer === null) return { state: 'unknown', reason: 'composer_not_found', sample }
   const row = composer.line
 
@@ -512,15 +553,6 @@ export function inspectPane(
   //    sent (block 44). A `›` from an earlier turn is separated from the current composer by the answer that followed it: a
   //    rule, a status glyph or a dialog's own frame. Reading such a marker as the composer turned a pane with a modal over
   //    its input box into `idle`, and a paste landed on a pane that had no composer at all (block 73, review round 1).
-  // Claude's choice dialogs also use ❯. Only its ruled input box is a
-  // composer; a dialog's selected option must never make an automated write safe.
-  if (provider === 'cc' && (!/^─{5,}$/.test(lines[composer.index - 1] ?? '')
-    || !/^─{5,}$/.test(lines[composer.index + 1] ?? ''))) {
-    return { state: 'unknown', reason: 'composer_not_found', sample }
-  }
-  if (provider === 'cc' && !CLAUDE_FOOTER.test(lines.slice(composer.index + 1).join('\n'))) {
-    return { state: 'unknown', reason: 'footer_absent', sample }
-  }
   if (composerGlyph(lines, rawRenderedLines(paneText), signals, composer.index)) {
     return { state: 'idle', reason: 'composer_glyph', sample }
   }
