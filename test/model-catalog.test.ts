@@ -10,7 +10,7 @@ import { PROVIDERS } from '../src/core/providers.js'
 
 // Providers whose interactive launch has no model flag: the picker offers
 // only the provider default, and the source note says where the model is set.
-const NO_LAUNCH_MODEL_FLAG = ['crush', 'vibe', 'warp', 'rovo', 'droid'] as const
+const NO_LAUNCH_MODEL_FLAG = ['crush', 'vibe', 'warp', 'rovo', 'droid', 'omh'] as const
 
 describe('model catalog', () => {
   it('adds provider default before provider model files', () => {

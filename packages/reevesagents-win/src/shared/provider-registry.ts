@@ -70,6 +70,8 @@ export interface ProviderDef {
   buildArgs: (_opts: BuildArgsOptions) => string[]
   // Args for the --help inspection, after the binary. Defaults to ['--help'].
   helpArgs?: readonly string[]
+  // Absent preserves automatic initial task delivery. Explicit send/key APIs are unaffected.
+  initialTaskDelivery?: 'manual'
   // Startup gate for TUIs that show a blocking dialog before the input box (e.g. a
   // folder-trust prompt). Absent means the generic "pane looks ready" heuristic.
   // readyPattern: the idle input box; the task is sent only once it matches and no
@@ -202,6 +204,23 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderDef> = {
       }
       return args
     },
+  },
+  omh: {
+    id: 'omh',
+    bin: 'omh',
+    displayName: 'Oh My Hermes',
+    color: '#d087b8',
+    aliases: ['omh', 'oh-my-hermes', 'oh my hermes'],
+    models: [],
+    modelSource: 'The active OMH/Hermes profile; select models inside OMH; no model flag',
+    helpRequirements: [
+      { feature: 'interactive terminal launch', tokens: ['--resume', '--profile'] },
+    ],
+    // Screen text cannot distinguish an empty placeholder from an identical user draft.
+    initialTaskDelivery: 'manual',
+    // Model selection and approval policy stay inside OMH. No prompt subcommand,
+    // model flag, or permission-bypass flag is part of its terminal launch contract.
+    buildArgs: () => [],
   },
   kimi: {
     id: 'kimi',

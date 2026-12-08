@@ -137,8 +137,13 @@ function printSpawnAgentLine(agent: AgentRecord): void {
 
 // Spawn is fire-and-forget: it returns ids, not results. Print the next commands
 // with the real ids so an agent can watch and steer without guessing the surface.
-function printSpawnHints(run: RunRecord, skip: boolean): void {
-  if (!skip) console.log('agents may pause on their own permission prompts; re-run with --skip to launch past them')
+function printSpawnHints(run: RunRecord, skip: boolean, agents: readonly AgentRecord[]): void {
+  const hasOmh = agents.some(agent => agent.provider === 'omh')
+  if (!skip && (!hasOmh || agents.some(agent => agent.provider !== 'omh'))) {
+    const subject = hasOmh ? 'non-OMH agents' : 'agents'
+    console.log(`${subject} may pause on their own permission prompts; re-run with --skip to launch past them`)
+  }
+  if (hasOmh) console.log('OMH: initial tasks require manual delivery; approval policy stays in the active OMH profile. --skip does not bypass OMH permission prompts.')
   console.log('watch & steer:')
   console.log('  reevesagents peek <agent-id> -n 40    read recent output from an agent')
   console.log('  reevesagents send <agent-id> "text"   paste a message into an agent, then')
@@ -188,7 +193,7 @@ function spawnIntoRun(
   if (opts.json) { printSpawnJson(run, agents); return }
   console.log(`added ${agents.length} agents to ${run.id.slice(0, 8)}  ${run.name}`)
   for (const agent of agents) printSpawnAgentLine(agent)
-  printSpawnHints(run, !!opts.skip)
+  printSpawnHints(run, !!opts.skip, agents)
 }
 
 export function registerSpawn(program: Command): void {
@@ -197,8 +202,8 @@ export function registerSpawn(program: Command): void {
     .description('start a run with one or more provider agents')
     .option('--name <name>', 'run name', 'run')
     .option('--cwd <dir>', 'working directory', process.cwd())
-    .option('--prompt <text>', 'initial prompt pasted into each agent', '')
-    .option('--skip', 'skip permission prompts for every agent (sets permissions to skip)')
+    .option('--prompt <text>', 'initial task text; OMH requires manual delivery', '')
+    .option('--skip', 'request permission skipping where supported; OMH uses its profile')
     .option('--run <run-id>', 'add the agents to an existing run instead of starting a new one')
     .option('--auth-mode <mode>', 'auth mode for every agent: default or api-key')
     .option('--effort <level>', 'reasoning effort for every agent: default, low, medium, high, xhigh, max')
@@ -245,7 +250,7 @@ export function registerSpawn(program: Command): void {
         if (opts.json) { printSpawnJson(result.run, result.agents); return }
         console.log(`started ${result.run.id.slice(0, 8)}  ${result.run.name}  ${result.agents.length} agents`)
         for (const agent of result.agents) printSpawnAgentLine(agent)
-        printSpawnHints(result.run, !!opts.skip)
+        printSpawnHints(result.run, !!opts.skip, result.agents)
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err))
         process.exit(1)
@@ -271,8 +276,8 @@ export function registerAdd(program: Command): void {
     .command('add [agent...]')
     .description('add agents to the current workspace (the most recent active run)')
     .option('--run <run-id>', 'target a specific run instead of the most recent active one')
-    .option('--prompt <text>', 'initial prompt pasted into each agent', '')
-    .option('--skip', 'skip permission prompts for every agent (sets permissions to skip)')
+    .option('--prompt <text>', 'initial task text; OMH requires manual delivery', '')
+    .option('--skip', 'request permission skipping where supported; OMH uses its profile')
     .option('--auth-mode <mode>', 'auth mode for every agent: default or api-key')
     .option('--effort <level>', 'reasoning effort for every agent: default, low, medium, high, xhigh, max')
     .option('--extra-args <args>', 'extra flags appended to every agent launch, e.g. "--remote-control"')

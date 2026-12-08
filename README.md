@@ -50,7 +50,7 @@ You already use these CLIs, and you are already signed in to them. ReevesAgents 
 
 |  |  |
 |---|---|
-| <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/layers.svg" width="18" height="18" alt=""> **26 CLIs, one workspace** | Claude Code, Codex, Kimi, OpenCode, Hermes, Gemini CLI, Antigravity CLI and [19 more](#supported-clis) start from one command. Each runs as the real CLI in its own tmux window, so agents keep running after you close the UI. |
+| <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/layers.svg" width="18" height="18" alt=""> **27 CLIs, one workspace** | Claude Code, Codex, Kimi, OpenCode, Hermes, Oh My Hermes, Gemini CLI, Antigravity CLI and [19 more](#supported-clis) start from one command. Each runs as the real CLI in its own tmux window, so agents keep running after you close the UI. |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/network.svg" width="18" height="18" alt=""> **One agent drives the rest** | `reevesagents attach cc` gives Claude Code the MCP tools to spawn, read, steer and stop other agents. Codex, Kimi Code, Qwen Code, Hermes, OpenCode and Antigravity CLI can host it too, and it stays off until you attach it ([details](docs/mcp.md)). |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/key-round.svg" width="18" height="18" alt=""> **Your logins stay put** | Each CLI signs in the way it always does. ReevesAgents stores no API keys, adds no proxy, and redacts token-like text in tasks, notes and approvals before it writes state. |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/app-window.svg" width="18" height="18" alt=""> **Four ways in** | A terminal UI, a Web UI with a live pane per agent, a CLI with `--json` output for scripts, and the MCP. All four read and write the same runs. |
@@ -202,6 +202,7 @@ Use the id in a spawn spec such as `codex:tests`. Aliases like `claude` work the
 | Codex CLI | `codex` | yes |
 | OpenCode CLI | `opencode` | yes |
 | Hermes | `hermes` | yes |
+| Oh My Hermes | `omh` |  |
 | Kimi Code | `kimi` | yes |
 | DeepSeek CLI | `deepseek` |  |
 | Pi | `pi` |  |
@@ -230,6 +231,8 @@ Use the id in a spawn spec such as `codex:tests`. Aliases like `claude` work the
 <sub>With permissions `skip`, ReevesAgents auto-accepts agy's folder-trust dialog, and agy remembers the folder as trusted afterwards. With `ask` it waits for you to answer the dialog in the pane.</sub>
 
 <sub>agy rejects `--effort` for models that do not support it, and `--model` conflicts with `--effort` for models whose id already encodes an effort level, so set one or the other.</sub>
+
+<sub>Oh My Hermes (`omh`) opens its own interactive TUI. Configure its model and approval policy inside OMH; ReevesAgents does not translate model, auth, effort, or permission selections into unsupported OMH flags. Profile and native resume options can be supplied with the existing extra launch flags (`-p work --resume <session-id>`). Initial task delivery is manual: the task stays `queued` with an explanatory note, and ReevesAgents schedules no startup paste, Enter, or screen polling for OMH. Open the pane, complete any session picker, inspect the current draft, then enter the task yourself or explicitly use `reevesagents send <agent-id> "text"` followed by `reevesagents key <agent-id> enter`. These explicit controls remain available; other providers retain their existing startup behavior. Guarded automation is unavailable because OMH has no verified busy detector.</sub>
 
 <sub>The binary on your PATH matches the id, except `claude` (cc), `kiro-cli` (kiro), `qodercli` (qoder), `cursor-agent` (cursor) and `acli` (rovo). `reevesagents providers` shows which of them it finds, with their aliases and suggested models.</sub>
 
