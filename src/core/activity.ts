@@ -49,7 +49,11 @@ export const BUSY_STATUS_MARGIN = 1
 // interruption word on its status bar (or on the box row it takes over while a turn runs). A hint that is not on a row of
 // this shape is a sentence the agent printed — its own report quoting the hint, a diff quoting it, a log — and a pane free
 // of a turn is not busy because of it (block 74).
+// Footer modes captured from Claude Code 2.1.340 on macOS.
+const CLAUDE_FOOTER = /^(?:⏵⏵ (?:auto mode|accept edits) on \(shift\+tab to cycle\)|⏸ manual mode on · \? for shortcuts)/m
+
 const BUSY_SHAPE: Partial<Record<Provider, RegExp>> = {
+  cc: CLAUDE_FOOTER,
   // Codex prints a glyph, a status verb and its parenthesised progress — `◦ Working (8s • esc to interrupt)`, or the same line
   // cut by the pane's width after `esc to`. A report bullet that merely *quotes* the line carries prose after the parenthesis
   // (`• Working (8s • esc to interrupt) was what it printed`) and is not the status shape: matching any leading bullet read a
@@ -72,6 +76,13 @@ interface ProviderSignals {
 // inferred from documentation. A provider missing from this map has no verified signal, and its
 // panes are 'unknown'.
 const SIGNALS: Partial<Record<Provider, ProviderSignals>> = {
+  // Captured from Claude Code 2.1.340: the interrupt hint is on the footer
+  // below its ruled composer, which stays visible while the turn is working.
+  cc: {
+    busy: [/esc\s+to\s+interrupt/i],
+    idle: [/^\s*❯(?:\s|$)/m],
+    marker: /^\s*❯\s?/,
+  },
   hermes: {
     // Status line while a turn runs: "… enter прервать · tab в очередь · ctrl+c стоп"
     // (an English build prints "esc to interrupt").
@@ -151,6 +162,7 @@ function renderFrame(paneText: string): RenderedFrame {
 // capture rule. A provider without a hint keeps the older, weaker behaviour: its idle classification is
 // the only signal available, and the gate stays fail-closed through `detectPaneBusy` alone.
 const READY_HINTS: Partial<Record<Provider, readonly RegExp[]>> = {
+  cc: [CLAUDE_FOOTER],
   // Hermes draws `❯` plus a status line; both the `ctx --` variant and the `☤ provider · …` variant
   // have been seen, so either counts. Codex draws the ask line and normally `← for agents`; its message-selection mode
   // replaces that footer with copy/follow/clear controls while leaving the composer in place.
@@ -169,6 +181,7 @@ const CHROME_LINE = /^(?:☤|─{5,}|←\s*for agents|(?:GPT-|Claude|DeepSeek|He
 
 function isChrome(line: string): boolean {
   return CHROME_LINE.test(line) || CODEX_SELECTION_CHROME_LINE.test(line)
+    || CLAUDE_FOOTER.test(line)
 }
 
 // Where the composer sits: the last non-chrome row in the bottom of the frame, under (at most) a couple of chrome rows.
@@ -499,6 +512,15 @@ export function inspectPane(
   //    sent (block 44). A `›` from an earlier turn is separated from the current composer by the answer that followed it: a
   //    rule, a status glyph or a dialog's own frame. Reading such a marker as the composer turned a pane with a modal over
   //    its input box into `idle`, and a paste landed on a pane that had no composer at all (block 73, review round 1).
+  // Claude's choice dialogs also use ❯. Only its ruled input box is a
+  // composer; a dialog's selected option must never make an automated write safe.
+  if (provider === 'cc' && (!/^─{5,}$/.test(lines[composer.index - 1] ?? '')
+    || !/^─{5,}$/.test(lines[composer.index + 1] ?? ''))) {
+    return { state: 'unknown', reason: 'composer_not_found', sample }
+  }
+  if (provider === 'cc' && !CLAUDE_FOOTER.test(lines.slice(composer.index + 1).join('\n'))) {
+    return { state: 'unknown', reason: 'footer_absent', sample }
+  }
   if (composerGlyph(lines, rawRenderedLines(paneText), signals, composer.index)) {
     return { state: 'idle', reason: 'composer_glyph', sample }
   }

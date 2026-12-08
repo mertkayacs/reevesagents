@@ -139,7 +139,7 @@ describe('waitForAgentIdle', () => {
   })
 
   it('refuses to wait on a provider with no verified busy signal', async () => {
-    await seed({ provider: 'cc' })
+    await seed({ provider: 'kimi' })
     const driver = new PaneDriver()
     driver.captures = [CODEX_IDLE]
 

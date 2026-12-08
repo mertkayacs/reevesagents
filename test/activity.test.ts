@@ -100,7 +100,7 @@ describe('detectPaneBusy', () => {
   })
 
   it('is unknown, not idle, when the provider has no verified signals', () => {
-    for (const provider of ['cc', 'opencode', 'kimi', 'qwen', 'deepseek', 'pi', 'aider'] as const) {
+    for (const provider of ['opencode', 'kimi', 'qwen', 'deepseek', 'pi', 'aider'] as const) {
       expect(providerHasBusyDetector(provider)).toBe(false)
       expect(detectPaneBusy(CODEX_IDLE, provider)).toBe('unknown')
     }
@@ -117,7 +117,7 @@ describe('detectPaneBusy', () => {
   })
 
   it('lists exactly the providers it can gate', () => {
-    expect(gatedProviders().sort()).toEqual(['codex', 'hermes'])
+    expect(gatedProviders().sort()).toEqual(['cc', 'codex', 'hermes'])
   })
 
   it('keeps a three-line tail by default', () => {
