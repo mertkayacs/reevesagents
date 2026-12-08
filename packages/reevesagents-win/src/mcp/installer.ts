@@ -78,6 +78,12 @@ interface HostCli {
 // unchanged from the unix installer.
 const HOSTS: HostCli[] = [
   {
+    provider: 'grok',
+    add: cmd => ['mcp', 'add', SERVER_NAME, '--scope', 'user', '--transport', 'stdio', '--', cmd.command, ...cmd.args],
+    remove: ['mcp', 'remove', SERVER_NAME, '--scope', 'user'],
+    list: ['mcp', 'list', '--json'],
+  },
+  {
     provider: 'cc',
     add: cmd => ['mcp', 'add', SERVER_NAME, '-s', 'user', '--', cmd.command, ...cmd.args],
     remove: ['mcp', 'remove', SERVER_NAME],
@@ -173,8 +179,28 @@ function runHostCommand(host: HostCli, args: string[], timeout = MGMT_TIMEOUT_MS
   })
 }
 
+// Grok lists effective registrations, including project entries that shadow user
+// entries. Refuse writes if the probe cannot establish whether a name exists.
+function grokError(err: unknown): string {
+  return err instanceof Error && err.message === 'could not read Grok MCP registrations'
+    ? err.message : 'Grok MCP command failed'
+}
+
+function grokAttached(host: HostCli): boolean {
+  try {
+    const entries: unknown = JSON.parse(runHostCommand(host, host.list, STATUS_TIMEOUT_MS))
+    if (!Array.isArray(entries) || entries.some(entry => !entry || typeof entry.name !== 'string' || !['user', 'project'].includes(entry.scope))) {
+      throw new Error('invalid list')
+    }
+    return entries.some(entry => entry.name === SERVER_NAME)
+  } catch {
+    throw new Error('could not read Grok MCP registrations')
+  }
+}
+
 function isAttached(host: HostCli): boolean {
   try {
+    if (host.provider === 'grok') return grokAttached(host)
     // Status probe only: cap it at STATUS_TIMEOUT_MS so a slow host does not stall
     // hosts/setup for the full management timeout.
     const out = runHostCommand(host, host.list, STATUS_TIMEOUT_MS)
@@ -215,7 +241,7 @@ export function hostStatus(): HostStatus[] {
   })
 }
 
-export function attach(key: string): AttachResult {
+export function attach(key: string, force = false): AttachResult {
   const host = findHost(key)
   const label = hostLabel(host)
   if (!host.add) {
@@ -230,10 +256,14 @@ export function attach(key: string): AttachResult {
     return { key, label, ok: false, message: `${hostBin(host)} is not installed` }
   }
   try {
+    if (host.provider === 'grok') {
+      const attached = grokAttached(host)
+      if (attached && !force) return { key, label, ok: true, message: 'already attached' }
+    }
     runHostCommand(host, host.add(resolveLaunchCmd()))
     return { key, label, ok: true, message: 'attached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
@@ -250,20 +280,20 @@ export function detach(key: string): AttachResult {
     runHostCommand(host, host.remove)
     return { key, label, ok: true, message: 'detached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
 // Attach to every installed CLI we can drive automatically. Already-attached hosts
 // are left alone and counted as success, so running twice is safe.
-export function attachAll(): AttachResult[] {
+export function attachAll(force = false): AttachResult[] {
   return HOSTS
     .filter(host => host.add && isInstalled(hostBin(host)))
     .map(host => {
-      if (isAttached(host)) {
+      if (!force && host.provider !== 'grok' && isAttached(host)) {
         return { key: host.provider, label: hostLabel(host), ok: true, message: 'already attached' }
       }
-      return attach(host.provider)
+      return attach(host.provider, force)
     })
 }
 

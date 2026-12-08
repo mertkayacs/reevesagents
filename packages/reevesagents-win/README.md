@@ -1,6 +1,6 @@
 # reevesagents-win
 
-MCP-only, ConPTY-driven agent control for **native Windows**. It lets one AI CLI (Claude Code, Codex, Kimi, Qwen, Hermes) spawn and drive other AI CLIs over MCP, with no tmux and no WSL.
+MCP-only, ConPTY-driven agent control for **native Windows**. It lets one AI CLI (Claude Code, Codex, Kimi, Qwen, Hermes, Grok Build) spawn and drive other AI CLIs over MCP, with no tmux and no WSL.
 
 It is the native-Windows sibling of [`reevesagents`](https://www.npmjs.com/package/reevesagents), the tmux-based manager for macOS, Linux, and WSL. Same idea, Windows-native runtime: each agent runs as a provider CLI in its own ConPTY pseudo-console, hosted by the MCP server for the session.
 
@@ -17,7 +17,7 @@ Needs Node 22.12+ and at least one provider CLI installed and signed in.
 Connect it to a host CLI, then that CLI gains the tools to spawn and steer other agents:
 
 ```
-reevesagents-win attach cc    # or codex, kimi, qwen, hermes
+reevesagents-win attach cc    # or codex, kimi, qwen, hermes, grok
 ```
 
 Start a new session of the host CLI so it loads the tools, then ask the agent to spawn and drive others. Check your setup any time:

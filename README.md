@@ -52,7 +52,7 @@ You already use these CLIs, and you are already signed in to them. ReevesAgents 
 |  |  |
 |---|---|
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/layers.svg" width="18" height="18" alt=""> **27 CLIs, one workspace** | Claude Code, Codex, Kimi, OpenCode, Hermes, Oh My Hermes, Gemini CLI, Antigravity CLI and [19 more](#supported-clis) start from one command. Each runs as the real CLI in its own tmux window, so agents keep running after you close the UI. |
-| <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/network.svg" width="18" height="18" alt=""> **One agent drives the rest** | `reevesagents attach cc` gives Claude Code the MCP tools to spawn, read, steer and stop other agents. Codex, Kimi Code, Qwen Code, Hermes, OpenCode and Antigravity CLI can host it too, and it stays off until you attach it ([details](docs/mcp.md)). |
+| <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/network.svg" width="18" height="18" alt=""> **One agent drives the rest** | `reevesagents attach cc` gives Claude Code the MCP tools to spawn, read, steer and stop other agents. Codex, Kimi Code, Qwen Code, Hermes, OpenCode, Grok Build and Antigravity CLI can host it too, and it stays off until you attach it ([details](docs/mcp.md)). |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/key-round.svg" width="18" height="18" alt=""> **Your logins stay put** | Each CLI signs in the way it always does. ReevesAgents stores no API keys, adds no proxy, and redacts token-like text in tasks, notes and approvals before it writes state. |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/app-window.svg" width="18" height="18" alt=""> **Four ways in** | A terminal UI, a Web UI with a live pane per agent, a CLI with `--json` output for scripts, and the MCP. All four read and write the same runs. |
 | <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/icons/folder-lock.svg" width="18" height="18" alt=""> **Plain local state** | A few JSON files under `~/.reeves`, with no database and no Docker. The Web UI answers on 127.0.0.1 only and rejects foreign Host and Origin headers ([guards](src/surfaces/webui/guards.ts)). |
@@ -90,7 +90,7 @@ You already use these CLIs, and you are already signed in to them. ReevesAgents 
         <img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/readme/agent-control-light.webp" alt="The Agent control dialog listing six host CLIs, with Claude Code, Codex and OpenCode attached">
       </picture>
       <h3>Let one agent drive the rest</h3>
-      Attach the MCP to Claude Code, Codex, Kimi Code, Qwen Code, Hermes, OpenCode or Antigravity CLI, then restart that CLI to load the tools.
+      Attach the MCP to Claude Code, Codex, Kimi Code, Qwen Code, Hermes, OpenCode, Grok Build or Antigravity CLI, then restart that CLI to load the tools.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -126,7 +126,7 @@ You already use these CLIs, and you are already signed in to them. ReevesAgents 
 
 **Agent Control (MCP)**
 
-- `reevesagents attach` connects every installed host CLI, or one by its id: `cc`, `codex`, `kimi`, `qwen`, `hermes`, `opencode` or `agy`. `hosts` shows the state and `detach <id>` removes it.
+- `reevesagents attach` connects every installed host CLI, or one by its id: `cc`, `codex`, `kimi`, `qwen`, `hermes`, `opencode`, `grok` or `agy`. `hosts` shows the state and `detach <id>` removes it.
 - The host gets tools to spawn agents, read their output, send text and keys, interrupt, stop, and handle approvals and presets. Workers get none of them unless you attach their CLI too.
 - A Claude Code plugin ships in this repository, and the server is listed in the official MCP Registry as io.github.mertkayacs/reevesagents.
 
@@ -217,7 +217,7 @@ Use the id in a spawn spec such as `codex:tests`. Aliases like `claude` work the
 | Kilo Code | `kilo` |  |
 | Letta Code | `letta` |  |
 | Mistral Vibe | `vibe` |  |
-| Grok Build | `grok` |  |
+| Grok Build | `grok` | yes |
 | Kiro CLI | `kiro` |  |
 | Factory Droid | `droid` |  |
 | Qoder CLI | `qoder` |  |

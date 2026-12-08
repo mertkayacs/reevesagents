@@ -26,6 +26,18 @@ reevesagents detach cc
 The TUI and Web UI expose the same attach, detach, and status actions from the
 Agent control screen.
 
+## Grok Build
+
+`reevesagents attach grok` registers the stdio server through Grok's native MCP
+commands in user scope. An existing registration is left intact; use `--force`
+to update the user registration in place. `--tools core` is supported as for other
+hosts. Detach removes only the user entry. A same-name project entry takes
+precedence and remains visible after user detach; manage it through Grok.
+
+The Windows package uses `reevesagents-win attach grok` and the separate server
+name `reevesagents-win`. Both packages require Grok's `mcp list --json` support
+(verified with Grok Build 2.0.15).
+
 ## Core Tool Set
 
 Every attached host loads all 39 tool definitions when it starts. A session that

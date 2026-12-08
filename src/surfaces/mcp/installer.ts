@@ -220,6 +220,12 @@ interface HostCli {
 
 const HOSTS: HostCli[] = [
   {
+    provider: 'grok',
+    add: cmd => ['mcp', 'add', SERVER_NAME, '--scope', 'user', '--transport', 'stdio', '--', cmd.command, ...cmd.args],
+    remove: ['mcp', 'remove', SERVER_NAME, '--scope', 'user'],
+    list: ['mcp', 'list', '--json'],
+  },
+  {
     provider: 'cc',
     // Claude Code defaults a new server to `local` (this directory only); pin
     // `user` so one attach covers every project on the machine.
@@ -313,8 +319,28 @@ function isInstalled(bin: string): boolean {
   }
 }
 
+// Grok lists effective registrations, including project entries that shadow user
+// entries. Refuse writes if the probe cannot establish whether a name exists.
+function grokError(err: unknown): string {
+  return err instanceof Error && err.message === 'could not read Grok MCP registrations'
+    ? err.message : 'Grok MCP command failed'
+}
+
+function grokAttached(host: HostCli): boolean {
+  try {
+    const entries: unknown = JSON.parse(execFileSync(hostBin(host), host.list, { encoding: 'utf8', timeout: STATUS_TIMEOUT_MS, stdio: ['ignore', 'pipe', 'pipe'] }))
+    if (!Array.isArray(entries) || entries.some(entry => !entry || typeof entry.name !== 'string' || !['user', 'project'].includes(entry.scope))) {
+      throw new Error('invalid list')
+    }
+    return entries.some(entry => entry.name === SERVER_NAME)
+  } catch {
+    throw new Error('could not read Grok MCP registrations')
+  }
+}
+
 function isAttached(host: HostCli): boolean {
   try {
+    if (host.provider === 'grok') return grokAttached(host)
     // Status probe only: cap it at STATUS_TIMEOUT_MS so a slow host does not stall
     // hosts/setup for the full management timeout.
     const out = execFileSync(hostBin(host), host.list, {
@@ -401,14 +427,18 @@ export function attach(key: string, force = false, tools: ToolSet = 'full'): Att
     // force rewrites a stale registration (e.g. a pre-1.5.0 bare-name command that
     // this machine's PATH no longer resolves): remove the old entry first so the
     // CLI's own mcp add does not reject a duplicate name.
-    if (force && host.remove) {
+    if (host.provider === 'grok') {
+      const attached = grokAttached(host)
+      if (attached && !force) return { key, label, ok: true, message: 'already attached' }
+    }
+    if (force && host.remove && host.provider !== 'grok') {
       try { runHostCommand(host, host.remove) } catch { /* nothing to remove; fine */ }
     }
     // Reached only for CLI-based hosts (the file branch returned above), so add is set.
     runHostCommand(host, host.add!(resolveLaunchCmd(undefined, tools)))
     return { key, label, ok: true, message: force ? 'reattached' : 'attached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
@@ -428,14 +458,14 @@ export function detach(key: string): AttachResult {
       file.detach()
       return { key, label, ok: true, message: 'detached' }
     } catch (err) {
-      return { key, label, ok: false, message: cliError(err) }
+      return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
     }
   }
   try {
     runHostCommand(host, host.remove!)
     return { key, label, ok: true, message: 'detached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
@@ -449,7 +479,7 @@ export function attachAll(force = false, tools: ToolSet = 'full'): AttachResult[
     .map(host => {
       const file = hostFileOps(host)
       const attached = file ? file.attached() : isAttached(host)
-      if (!force && attached) {
+      if (!force && attached && host.provider !== 'grok') {
         return { key: host.provider, label: hostLabel(host), ok: true, message: 'already attached' }
       }
       return attach(host.provider, force, tools)
