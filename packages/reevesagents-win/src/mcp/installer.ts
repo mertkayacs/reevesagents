@@ -3,15 +3,15 @@
 // table, attach/detach/hostStatus/attachAll, resolveLaunchCmd, verifyServerLaunch),
 // with three Windows-specific changes:
 //   1. bin discovery uses `where` (which resolves the .cmd shim) instead of `which`;
-//   2. host CLIs are .cmd shims, so runHostCommand launches them through cmd.exe /c
-//      (execFileSync cannot run a .cmd directly);
+//   2. native executables run directly; .cmd/.bat shims use an explicitly quoted
+//      cmd.exe command string (execFileSync cannot run a shim directly);
 //   3. the registered server name is reevesagents-win, and the attach-detection
 //      regex only matches reevesagents-win, so this package and the unix reevesagents
 //      never mistake each other's registration for their own.
 // On non-Windows the same code runs the host bin directly, which keeps the installer
 // testable off Windows.
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, type SpawnSyncOptionsWithStringEncoding } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { PROVIDER_REGISTRY } from '../shared/provider-registry.js'
 import type { Provider } from '../shared/types.js'
@@ -39,7 +39,8 @@ export interface LaunchCmd {
 function resolvePath(bin: string): string | null {
   try {
     const out = execFileSync(LOOKUP, [bin], { encoding: 'utf8' }).trim()
-    const first = out.split(/\r?\n/).map(line => line.trim()).find(Boolean)
+    const first = out.split(/\r?\n/).map(line => line.trim())
+      .find(line => line !== '' && (!IS_WINDOWS || /\.(exe|com|cmd|bat)$/i.test(line)))
     return first ?? null
   } catch {
     return null
@@ -154,29 +155,24 @@ function isInstalled(bin: string): boolean {
   return resolvePath(bin) !== null
 }
 
-// Run one of a host CLI's own mcp subcommands. On Windows the host bin is a .cmd
-// shim, so resolve it and launch through cmd.exe /d /c; execFileSync cannot run a
-// .cmd directly. We do NOT pass /s (it strips the outer quotes of the whole /c
-// string, corrupting a resolved path that contains spaces). The only non-constant
-// arg is the resolved launcher path (baked into the add argv), so injection risk is
-// limited to that path. On non-Windows we invoke the bin directly, which also keeps
-// this testable off Windows.
+// Native executables keep argv boundaries without a shell. Shims need one
+// outer quote pair for cmd /s /c, separate from each quoted path/argument.
 function runHostCommand(host: HostCli, args: string[], timeout = MGMT_TIMEOUT_MS): string {
   const bin = hostBin(host)
+  const options: SpawnSyncOptionsWithStringEncoding = { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }
   if (IS_WINDOWS) {
-    const cmdPath = resolvePath(bin) ?? bin
-    const comspec = process.env.ComSpec ?? 'cmd.exe'
-    return execFileSync(comspec, ['/d', '/c', cmdPath, ...args], {
-      encoding: 'utf8',
-      timeout,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const resolved = resolvePath(bin)
+    if (!resolved) throw new Error(`${bin} is not installed`)
+    if (!/\.(cmd|bat)$/i.test(resolved)) return execFileSync(resolved, args, options)
+    // cmd expands percent variables even inside quotes; a shim can enable delayed
+    // expansion itself. Refuse such paths instead of registering a changed value.
+    const tokens = [resolved, ...args]
+    if (tokens.some(token => /[%!"\r\n]/.test(token))) throw new Error('unsupported character in Windows MCP command')
+    const command = '"' + tokens.map(token => `"${token}"`).join(' ') + '"'
+    const shimOptions: SpawnSyncOptionsWithStringEncoding = { ...options, windowsVerbatimArguments: true }
+    return execFileSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/v:off', '/s', '/c', command], shimOptions)
   }
-  return execFileSync(bin, args, {
-    encoding: 'utf8',
-    timeout,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  return execFileSync(bin, args, options)
 }
 
 // Grok lists effective registrations, including project entries that shadow user
@@ -290,7 +286,7 @@ export function attachAll(force = false): AttachResult[] {
   return HOSTS
     .filter(host => host.add && isInstalled(hostBin(host)))
     .map(host => {
-      if (!force && host.provider !== 'grok' && isAttached(host)) {
+      if (host.provider !== 'grok' && isAttached(host)) {
         return { key: host.provider, label: hostLabel(host), ok: true, message: 'already attached' }
       }
       return attach(host.provider, force)

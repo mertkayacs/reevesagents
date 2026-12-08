@@ -1,15 +1,24 @@
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const execFileSync = vi.hoisted(() => vi.fn())
 vi.mock('node:child_process', () => ({ execFileSync }))
-import { attach, attachAll, detach, hostStatus } from '../src/mcp/installer.js'
+let installer: typeof import('../src/mcp/installer.js')
+const attach: typeof installer.attach = (...args) => installer.attach(...args)
+const attachAll: typeof installer.attachAll = (...args) => installer.attachAll(...args)
+const detach: typeof installer.detach = (...args) => installer.detach(...args)
+const hostStatus: typeof installer.hostStatus = (...args) => installer.hostStatus(...args)
 
 let output: string
 let fail: string | undefined
-beforeEach(() => {
+beforeEach(async () => {
+  // These tests exercise host semantics; the separate Windows runner tests pin
+  // executable/shim behavior, including a real cmd.exe case on Windows.
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
+  vi.resetModules()
+  installer = await import('../src/mcp/installer.js')
   output = '[]'
   fail = undefined
   execFileSync.mockReset().mockImplementation((bin: string, args: string[]) => {
@@ -22,6 +31,7 @@ beforeEach(() => {
     return args[1] === 'list' ? output : ''
   })
 })
+afterEach(() => { vi.restoreAllMocks(); vi.resetModules() })
 const mutations = () => execFileSync.mock.calls.filter(c => ['add', 'remove'].includes(c[1]?.[1]))
 
 describe('Grok MCP registration', () => {
@@ -92,4 +102,21 @@ it('keeps a launcher entry containing spaces as a single argument', () => {
     process.argv[1] = previous!
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+it('preserves non-Grok registrations during forced bulk attach', () => {
+  execFileSync.mockImplementation((bin: string, args: string[]) => {
+    if (bin === 'which' || bin === 'where') {
+      if (['grok', 'codex'].includes(args[0]!)) return `/tools/${args[0]}`
+      throw new Error('not installed')
+    }
+    if (args[1] === 'list') return bin === 'grok' ? output : 'reevesagents-win: custom launcher'
+    return ''
+  })
+  output = JSON.stringify([{ name: 'reevesagents-win', scope: 'user' }])
+  expect(attachAll(true)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ key: 'codex', ok: true, message: 'already attached' }),
+    expect.objectContaining({ key: 'grok', ok: true }),
+  ]))
+  expect(mutations().map(call => call[0])).toEqual(['grok'])
 })
