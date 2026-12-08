@@ -101,7 +101,13 @@ jobs:
             name="$(node -p "require('./$dir/package.json').name")"
             ver="$(node -p "require('./$dir/package.json').version")"
             if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && npm publish --dry-run --provenance --access public)
+              # npm refuses even a dry run for a version that is already published,
+              # so check the tarball only in that case.
+              if npm view "$name@$ver" version >/dev/null 2>&1; then
+                (cd "$dir" && npm pack --dry-run)
+              else
+                (cd "$dir" && npm publish --dry-run --provenance --access public)
+              fi
               return
             fi
             if npm view "$name@$ver" version >/dev/null 2>&1; then
