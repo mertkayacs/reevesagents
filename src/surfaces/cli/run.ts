@@ -77,7 +77,10 @@ function openTarget(id: string): void {
 }
 
 function parseAgentSpec(spec: string): { provider: Provider; nickname?: string; model: string } {
-  const [providerRaw = '', nickname, model = ''] = spec.split(':')
+  // Only the first two colons are separators; later ones belong to the model
+  // (Hermes ids look like "anthropic:claude-opus-4-8").
+  const [providerRaw = '', nickname, ...modelParts] = spec.split(':')
+  const model = modelParts.join(':')
   const provider = normalizeProvider(providerRaw)
   if (!provider) {
     throw new Error(
