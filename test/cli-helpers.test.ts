@@ -39,6 +39,11 @@ describe.each(['run', 'agent'] as const)('resolve %s', kind => {
   })
   it('resolves a full id', () => expect(resolve('alpha-1').id).toBe('alpha-1'))
   it('prefers an exact name over another name prefix', () => expect(resolve('lead').id).toBe('alpha-1'))
+  it('prefers an exact name over another record ID prefix', () => {
+    if (kind === 'run') writeRun(run('lead-2', 'other'))
+    else writeAgent(agent('lead-2', 'other'))
+    expect(resolve('lead').id).toBe('alpha-1')
+  })
   it('prefers an exact id over another id prefix', () => {
     if (kind === 'run') writeRun(run('alpha', 'short'))
     else writeAgent(agent('alpha', 'short'))
@@ -59,6 +64,10 @@ describe('requireDestructiveConfirmation', () => {
   it('accepts ALLOW_DESTRUCTIVE=1', () => {
     vi.stubEnv('ALLOW_DESTRUCTIVE', '1')
     expect(() => requireDestructiveConfirmation({}, 'delete')).not.toThrow()
+  })
+  it('rejects the default invocation with no flag or environment confirmation', () => {
+    vi.stubEnv('ALLOW_DESTRUCTIVE', undefined)
+    expect(() => requireDestructiveConfirmation({}, 'delete')).toThrow('refusing to delete without --yes or ALLOW_DESTRUCTIVE=1')
   })
   it.each(['', '0', 'true'])('rejects an unconfirmed action with env=%j', value => {
     vi.stubEnv('ALLOW_DESTRUCTIVE', value)
