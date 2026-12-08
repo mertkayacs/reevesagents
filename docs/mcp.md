@@ -116,7 +116,7 @@ own CLI only if you explicitly want that worker to spawn more agents.
   `{ "max_lifetime_ms": 3600000 }` auto-kills agents running longer than an hour.
 - `list_presets`: list saved run presets. Slot `initial_prompt` text is left out unless `verbose` is true.
 - `save_preset`: save a live run as a preset (including each agent's auth mode and effort).
-- `start_preset`: launch a saved preset.
+- `start_preset`: launch a saved preset. The result leaves out each agent's task text and inbox.
 - `delete_preset`: delete a saved preset.
 - `list_hosts`: list host CLIs that can load the MCP.
 - `attach_host`: attach ReevesAgents to a host CLI.

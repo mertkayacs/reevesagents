@@ -455,6 +455,35 @@ describe('mcp parity tools', () => {
       expect(missing.isError).toBe(true)
     })
 
+    it('start_preset leaves task text and inbox out of the result but keeps them on disk', async () => {
+      const { writeRun, writeAgent, readAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('ps'))
+      writeAgent(makeAgent('ps-root', 'ps', { role: 'root', nickname: 'lead', provider: 'cc', task: 'ROOT PROMPT long text' }))
+      writeAgent(makeAgent('ps-w', 'ps', { role: 'worker', nickname: 'hand', provider: 'codex', task: 'WORKER PROMPT long text' }))
+      payload(await call('save_preset', { run_id: 'ps', name: 'slim-team' }))
+
+      try {
+        const started = payload(await call('start_preset', { name: 'slim-team', working_dir: '/tmp' }))
+        expect(Object.keys(started).sort()).toEqual(['agents', 'run'])
+        expect(started.run.id).toEqual(expect.any(String))
+        expect(started.agents).toHaveLength(2)
+        expect(JSON.stringify(started)).not.toContain('PROMPT long text')
+        for (const agent of started.agents) {
+          expect(agent.id).toEqual(expect.any(String))
+          expect(agent.run_id).toBe(started.run.id)
+          expect(agent).not.toHaveProperty('task')
+          expect(agent).not.toHaveProperty('inbox')
+        }
+
+        // Core storage keeps the prompt and the inbox; only the MCP result trims them.
+        const stored = started.agents.map((agent: any) => readAgent(started.run.id, agent.id))
+        expect(stored.map((agent: any) => agent.task).sort()).toEqual(['ROOT PROMPT long text', 'WORKER PROMPT long text'])
+        for (const agent of stored) expect(agent).toHaveProperty('inbox')
+      } finally {
+        await call('delete_preset', { name: 'slim-team' })
+      }
+    })
+
     it('list_presets omits slot initial_prompt by default and returns full records with verbose', async () => {
       const { writeRun, writeAgent } = await import('../src/core/runs.js')
       const { listPresets } = await import('../src/core/store.js')
