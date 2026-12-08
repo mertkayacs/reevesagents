@@ -337,6 +337,8 @@ async function runStartupGate(agentId: string, gate: StartupGate, permissions: P
 async function injectStartupTask(agentId: string, runId: string, task: string, provider: Provider, permissions: Permissions): Promise<void> {
   const trimmed = task.trim()
   if (!trimmed) return
+  // Manual-delivery providers (omh) keep the task queued and verbatim; the user sends it.
+  if (PROVIDER_REGISTRY[provider].initialTaskDelivery === 'manual') return
   try {
     await delay(READY_DELAY_MS)
     const gate = PROVIDER_REGISTRY[provider].startup

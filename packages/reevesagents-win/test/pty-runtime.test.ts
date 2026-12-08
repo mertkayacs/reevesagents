@@ -260,4 +260,18 @@ describe('pty-runtime non-gated paste path (fake IPty)', () => {
     expect(term.writes.indexOf('\x1b[200~do it\x1b[201~')).toBeLessThan(term.writes.indexOf('\r'))
     expect(agents).toHaveLength(1)
   })
+
+  it('a manual-delivery provider (omh) never pastes or submits the startup task', async () => {
+    const term = new FakeTerm()
+    setPlanSpawn(() => ({ file: 'stub', args: [] }))
+    setSpawnPty((() => term) as unknown as SpawnPty)
+    const { run, agents } = startRun({ name: 't', working_dir: process.cwd(), root: { provider: 'omh', model: '', task: '  keep this\nexact  ' } })
+    term.feed('ready')
+    // Past READY_DELAY_MS plus the legacy ready poll, where an automatic provider pastes and submits.
+    await new Promise(resolve => setTimeout(resolve, 8_000))
+    expect(term.writes).toEqual([])
+    const record = readAgentRecord(run.id, agents[0]!.id)
+    expect(record.task_status).toBe('queued')
+    expect(record.task).toBe('keep this\nexact')
+  }, 15_000)
 })
