@@ -19,6 +19,7 @@
   <img alt="Node.js 22.12 or newer and tmux" src="https://img.shields.io/badge/Node.js%2022.12%2B%20and%20tmux-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white">
   <img alt="26 supported coding CLIs" src="https://img.shields.io/badge/CLIs-26%20supported-1A202C?style=flat-square">
   <a href="https://github.com/mertkayacs/reevesagents"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/reevesagents?style=flat-square&logo=github&color=8A6D3B"></a>
+  <a href="https://glama.ai/mcp/servers/mertkayacs/reevesagents"><img alt="Listed on Glama" src="https://img.shields.io/badge/Glama-listed-1A202C?style=flat-square"></a>
 </p>
 
 <p align="center">
