@@ -249,14 +249,27 @@ export function resolveRunApproval(approvalId: string, decision: 'approved' | 'd
   return resolved
 }
 
+// `approvals` prints each id truncated to 8 characters, so `approve <id>` and
+// `deny <id>` must accept that short form the way `delete-history` does. An
+// exact id wins, then a unique prefix; several matches are reported as
+// ambiguous instead of silently picking one.
+function resolveApprovalIdUnlocked(approvalId: string): RunApproval {
+  const approvals = listRunApprovals()
+  const exact = approvals.find(item => item.id === approvalId)
+  if (exact) return exact
+  const matches = approvals.filter(item => item.id.startsWith(approvalId))
+  if (matches.length === 1) return matches[0]!
+  if (matches.length > 1) throw new Error(`ambiguous approval id: ${matches.map(item => item.id).join(', ')}`)
+  throw new Error(`Approval not found: ${approvalId}`)
+}
+
 function resolveRunApprovalUnlocked(
   approvalId: string,
   decision: 'approved' | 'denied',
   note: string,
 ): { approval: RunApproval, transitioned: boolean } {
   return withRunsLock(() => {
-    const approval = listRunApprovals().find(item => item.id === approvalId)
-    if (!approval) throw new Error(`Approval not found: ${approvalId}`)
+    const approval = resolveApprovalIdUnlocked(approvalId)
     // Decide once: a resolved approval is returned as-is, never re-decided.
     if (approval.status !== 'pending') return { approval, transitioned: false }
     const updated: RunApproval = {
