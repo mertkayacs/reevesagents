@@ -388,12 +388,32 @@ describe('handleAgentMcpTool', () => {
     })
   })
 
+  describe('config schema', () => {
+    // set_config forwards every CONFIG_FIELDS key, so the schema has to advertise exactly those keys,
+    // with a numeric type for numeric kinds and an enum where the validator has a fixed set.
+    it('advertises exactly the editable config fields', async () => {
+      const { MCP_TOOLS } = await import('../src/surfaces/mcp/server.js')
+      const { CONFIG_FIELDS } = await import('../src/core/config.js')
+      const properties = MCP_TOOLS.find(t => t.name === 'set_config')!.inputSchema.properties as Record<string, { type: string, description?: string, enum?: string[] }>
+      expect(Object.keys(properties).sort()).toEqual(CONFIG_FIELDS.map(field => field.key).sort())
+      for (const field of CONFIG_FIELDS) {
+        const numeric = field.kind === 'posint' || field.kind === 'nonneg-int'
+        expect(properties[field.key].type, field.key).toBe(numeric ? 'number' : 'string')
+        const { description } = properties[field.key]
+        expect(typeof description === 'string' && description.length > 0, `${field.key} description`).toBe(true)
+      }
+      expect(properties.default_permissions.enum).toEqual(['ask', 'skip'])
+      expect(properties.web_theme.enum).toEqual(['dark', 'light'])
+    })
+  })
+
   describe('tool description size', () => {
-    // 20471 characters over 40 tools, measured on this tree with the five longest descriptions
-    // shortened (#265 and #261 in). It is up from 19888 because #312 added list_notifications and
-    // #292 lengthened list_presets. The budget is that measured size, so any growth fails the test
-    // and the number has to be raised on purpose.
-    const BUDGET = 20471
+    // 20789 characters over 40 tools, measured on this tree. It is up from 20471 because #376
+    // advertised the four config fields set_config already accepted (review_min_seconds,
+    // review_evidence_retries, dispatch_confirm_seconds, agent_pulse_ms); get_config now points at
+    // set_config instead of listing fields, which pays back part of it. The budget is that measured
+    // size, so any growth fails the test and the number has to be raised on purpose.
+    const BUDGET = 20789
 
     // Every attached host pays for these on every session. Raise the budget on purpose, not by accident.
     it('keeps the serialized tool list within its budget', async () => {

@@ -419,6 +419,30 @@ describe('mcp parity tools', () => {
       expect(empty.isError).toBe(true)
       expect(payload(empty).error).toMatch(/no config fields/)
     })
+
+    it('sets the flow and pulse fields, including 0 where it is allowed', async () => {
+      const defaults = payload(await call('get_config', {}))
+      expect(defaults).toMatchObject({ review_min_seconds: 30, review_evidence_retries: 1, dispatch_confirm_seconds: 90, agent_pulse_ms: 5000 })
+
+      const saved = payload(await call('set_config', { review_min_seconds: 0, review_evidence_retries: 2, dispatch_confirm_seconds: 120, agent_pulse_ms: 0 }))
+      expect(saved).toMatchObject({ review_min_seconds: 0, review_evidence_retries: 2, dispatch_confirm_seconds: 120, agent_pulse_ms: 0 })
+      expect(payload(await call('get_config', {}))).toMatchObject({ review_min_seconds: 0, review_evidence_retries: 2, dispatch_confirm_seconds: 120, agent_pulse_ms: 0 })
+
+      // posint fields refuse 0; nonneg-int fields refuse negatives and fractions; nothing is coerced from a string.
+      for (const [patch, message] of [
+        [{ review_evidence_retries: 0 }, /review evidence retries must be a positive integer/],
+        [{ dispatch_confirm_seconds: 0 }, /dispatch confirm \(s\) must be a positive integer/],
+        [{ review_min_seconds: -1 }, /review min seconds must be zero or a positive integer/],
+        [{ agent_pulse_ms: 1.5 }, /agent pulse \(ms\) must be zero or a positive integer/],
+        [{ agent_pulse_ms: '5000' }, /agent pulse \(ms\) must be zero or a positive integer/],
+      ] as const) {
+        const bad = await call('set_config', patch)
+        expect(bad.isError, JSON.stringify(patch)).toBe(true)
+        expect(payload(bad).error).toMatch(message)
+      }
+      // A rejected patch leaves the saved values alone.
+      expect(payload(await call('get_config', {}))).toMatchObject({ review_evidence_retries: 2, agent_pulse_ms: 0 })
+    })
   })
 
   describe('presets', () => {
