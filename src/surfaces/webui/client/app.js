@@ -2547,8 +2547,8 @@
     repoKey.textContent = t('web.aboutRepository')
     const link = document.createElement('a')
     link.className = 'about-value about-link'
-    link.href = 'https://github.com/mertkayacs/reevesagents'
-    link.textContent = 'github.com/mertkayacs/reevesagents'
+    link.href = 'https://github.com/EschatiaLabs/reevesagents'
+    link.textContent = 'github.com/EschatiaLabs/reevesagents'
     link.target = '_blank'
     link.rel = 'noreferrer'
     repoRow.appendChild(repoKey)

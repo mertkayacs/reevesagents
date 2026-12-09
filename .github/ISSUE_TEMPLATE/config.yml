@@ -1,10 +1,10 @@
 blank_issues_enabled: false
 contact_links:
   - name: Ask a question
-    url: https://github.com/mertkayacs/reevesagents/discussions/categories/q-a
+    url: https://github.com/EschatiaLabs/reevesagents/discussions/categories/q-a
     about: Questions and setup help go to Discussions.
   - name: Share an idea
-    url: https://github.com/mertkayacs/reevesagents/discussions/categories/ideas
+    url: https://github.com/EschatiaLabs/reevesagents/discussions/categories/ideas
     about: Early ideas and open-ended proposals.
   - name: Contributing guide
     url: https://github.com/mertkayacs/.github/blob/main/CONTRIBUTING.md

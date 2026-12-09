@@ -1,4 +1,4 @@
-<p align="center"><a href="https://reevesagents.mertkayacs.com/it/"><img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: fai lavorare insieme gli assistenti di coding AI"></a></p>
+<p align="center"><a href="https://reevesagents.mertkayacs.com/it/"><img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: fai lavorare insieme gli assistenti di coding AI"></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/v/reevesagents.svg" alt="npm version" /></a>
@@ -6,14 +6,14 @@
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/dm/reevesagents" alt="download mensili su npm" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/reevesagents.svg" alt="node" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/npm/l/reevesagents.svg" alt="license" /></a>
-  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/EschatiaLabs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
 </p>
 
 <p align="center">
   <a href="https://reevesagents.mertkayacs.com/it/demo/"><b>Demo</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/it/docs/"><b>Documentazione</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/it/faq/"><b>FAQ</b></a> ·
-  <a href="https://github.com/mertkayacs/reevesagents/issues"><b>Issue</b></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/issues"><b>Issue</b></a>
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ altri.
 L'accesso di ogni provider resta nella sua CLI. ReevesAgents tiene il proprio stato in pochi
 file JSON sotto `~/.reeves` e resta attivo solo mentre lo usi tu o una CLI collegata.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Un pannello guida con cornice dorata collegato da sottili fili d'oro a otto pannelli di vetro illuminati, uno per ogni strumento del run">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Un pannello guida con cornice dorata collegato da sottili fili d'oro a otto pannelli di vetro illuminati, uno per ogni strumento del run">
 
 ## Avvio rapido
 
@@ -160,7 +160,7 @@ pnpm add -g reevesagents@<version>
 Installazione dai sorgenti:
 
 ```sh
-git clone https://github.com/mertkayacs/reevesagents.git
+git clone https://github.com/EschatiaLabs/reevesagents.git
 cd reevesagents
 pnpm install
 pnpm build
@@ -176,9 +176,9 @@ reevesagents doctor
 
 La TUI e la Web UI guidano gli stessi run locali:
 
-![ReevesAgents Web UI: run e pannelli degli agenti dal vivo](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-web-it.png)
+![ReevesAgents Web UI: run e pannelli degli agenti dal vivo](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-web-it.png)
 
-![ReevesAgents Web UI: avvio di un nuovo run](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-newrun-it.png)
+![ReevesAgents Web UI: avvio di un nuovo run](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-newrun-it.png)
 
 </details>
 
@@ -263,7 +263,7 @@ claude plugin install reevesagents@reevesagents
 
 Il server è elencato nel [registro MCP ufficiale](https://registry.modelcontextprotocol.io/?q=io.github.mertkayacs/reevesagents) come `io.github.mertkayacs/reevesagents`.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Un pannello guida con cornice dorata invia messaggi lungo fili d'oro ad altri tre pannelli">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Un pannello guida con cornice dorata invia messaggi lungo fili d'oro ad altri tre pannelli">
 
 Per default i worker non ricevono l'MCP. Se un worker deve creare i propri worker,
 collega esplicitamente ReevesAgents alla CLI di quel worker.
@@ -392,9 +392,9 @@ pnpm, TypeScript, tsup, Vitest ed ESLint dal repository.
 
 - Sito web: https://reevesagents.mertkayacs.com/it/
 - npm: https://www.npmjs.com/package/reevesagents
-- GitHub: https://github.com/mertkayacs/reevesagents
-- Release: https://github.com/mertkayacs/reevesagents/releases
-- Issue: https://github.com/mertkayacs/reevesagents/issues
+- GitHub: https://github.com/EschatiaLabs/reevesagents
+- Release: https://github.com/EschatiaLabs/reevesagents/releases
+- Issue: https://github.com/EschatiaLabs/reevesagents/issues
 - Changelog: [CHANGELOG.md](../../CHANGELOG.md)
 - Licenza: [Apache-2.0](../../LICENSE)
 

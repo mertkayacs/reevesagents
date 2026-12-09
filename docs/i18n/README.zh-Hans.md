@@ -1,4 +1,4 @@
-<p align="center"><a href="https://reevesagents.mertkayacs.com/zh-Hans/"><img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents：让多个 AI 编程助手协同工作"></a></p>
+<p align="center"><a href="https://reevesagents.mertkayacs.com/zh-Hans/"><img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents：让多个 AI 编程助手协同工作"></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/v/reevesagents.svg" alt="npm version" /></a>
@@ -6,14 +6,14 @@
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/dm/reevesagents" alt="npm 月下载量" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/reevesagents.svg" alt="node" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/npm/l/reevesagents.svg" alt="license" /></a>
-  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/EschatiaLabs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
 </p>
 
 <p align="center">
   <a href="https://reevesagents.mertkayacs.com/zh-Hans/demo/"><b>演示</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/zh-Hans/docs/"><b>文档</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/zh-Hans/faq/"><b>常见问题</b></a> ·
-  <a href="https://github.com/mertkayacs/reevesagents/issues"><b>问题反馈</b></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/issues"><b>问题反馈</b></a>
 </p>
 
 <p align="center">
@@ -61,7 +61,7 @@ ReevesAgents 是一个面向 AI 编码 CLI 的本地工作区。它把 Claude Co
 
 提供方的登录始终留在各自的 CLI 里。ReevesAgents 把自己的状态存成 `~/.reeves` 下几个普通的 JSON 文件，只在你或已附加的 CLI 使用它时运行。
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="一块金框主面板通过细金线连接八块发光的玻璃面板，每块代表运行中的一个工具">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="一块金框主面板通过细金线连接八块发光的玻璃面板，每块代表运行中的一个工具">
 
 ## 快速上手
 
@@ -143,7 +143,7 @@ pnpm add -g reevesagents@<version>
 从源码安装：
 
 ```sh
-git clone https://github.com/mertkayacs/reevesagents.git
+git clone https://github.com/EschatiaLabs/reevesagents.git
 cd reevesagents
 pnpm install
 pnpm build
@@ -159,9 +159,9 @@ reevesagents doctor
 
 TUI 和 Web UI 驱动的是同一批本地运行：
 
-![ReevesAgents Web UI：运行列表和实时智能体窗格](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-web-zh-Hans.png)
+![ReevesAgents Web UI：运行列表和实时智能体窗格](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-web-zh-Hans.png)
 
-![ReevesAgents Web UI：新建一次运行](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-newrun-zh-Hans.png)
+![ReevesAgents Web UI：新建一次运行](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-newrun-zh-Hans.png)
 
 </details>
 
@@ -242,7 +242,7 @@ claude plugin install reevesagents@reevesagents
 
 该服务器已收录在[官方 MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.mertkayacs/reevesagents) 中，名称为 `io.github.mertkayacs/reevesagents`。
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="金框主面板沿金线向另外三块面板发送消息">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="金框主面板沿金线向另外三块面板发送消息">
 
 工作智能体默认拿不到这个 MCP。如果某个工作智能体需要自己再创建工作智能体，就把 ReevesAgents 明确附加到那个工作智能体的 CLI 上。
 
@@ -352,9 +352,9 @@ ssh -L 8080:127.0.0.1:8080 user@host
 
 - 网站：https://reevesagents.mertkayacs.com/zh-Hans/
 - npm：https://www.npmjs.com/package/reevesagents
-- GitHub：https://github.com/mertkayacs/reevesagents
-- 发行版：https://github.com/mertkayacs/reevesagents/releases
-- 问题反馈：https://github.com/mertkayacs/reevesagents/issues
+- GitHub：https://github.com/EschatiaLabs/reevesagents
+- 发行版：https://github.com/EschatiaLabs/reevesagents/releases
+- 问题反馈：https://github.com/EschatiaLabs/reevesagents/issues
 - 更新日志：[CHANGELOG.md](../../CHANGELOG.md)
 - 许可证：[Apache-2.0](../../LICENSE)
 
