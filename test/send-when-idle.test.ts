@@ -5,9 +5,10 @@
 // scriptable, so a whole send — gate, paste, Enter, confirm — runs without tmux.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { URL } from 'node:url'
 import type { AgentRecord, Provider, RunRecord } from '../src/core/types.js'
 import type { RuntimeDriver } from '../src/core/runtime.js'
 import { composerHoldsOurs, flattenPrompt, resetPaneObservations } from '../src/core/runtime.js'
@@ -191,6 +192,45 @@ describe('paneBusy', () => {
 })
 
 describe('sendWhenIdle', () => {
+  const { frames } = JSON.parse(readFileSync(new URL('./fixtures/cc-activity-frames.json', import.meta.url), 'utf8')) as { frames: Record<'idle' | 'typed' | 'busy', string> }
+  it('dispatches into the captured empty Claude composer', async () => {
+    const { sendWhenIdle, paneReadyForNudge } = await seed({ provider: 'cc' })
+    const driver = new PaneDriver()
+    driver.captures = [frames.idle]
+    expect(paneReadyForNudge('agent-1', 'hello', null, { driver })).toBe(true)
+    driver.captures = [frames.idle, frames.idle.replace('Try "edit ru.ts to…"', 'hello'), frames.busy]
+    expect(sendWhenIdle('agent-1', 'hello', { driver, ...FAST })).toEqual({ sent: true })
+    expect(driver.pasted()).toEqual(['hello'])
+  })
+  it.each([
+    'This is an unfinished prompt',
+    '\n  • Keep this draft',
+    'please keep this\n  ❯',
+    'Please diagnose this pane:\n  ────────\n  ❯',
+    'TRY "EDIT RU.TS TO…"',
+    'Try "edit  ru.ts to…"',
+    'Try "edit\n  ru.ts to…"',
+    'Try "edit ru.ts to…"\n  ',
+  ])('preserves a Claude draft: %j', async draft => {
+    const { sendWhenIdle, paneReadyForNudge } = await seed({ provider: 'cc' })
+    const driver = new PaneDriver()
+    driver.captures = [frames.typed.replace('This is an unfinished prompt', draft)]
+    const readyForNudge = paneReadyForNudge('agent-1', 'hello', null, { driver })
+    const result = sendWhenIdle('agent-1', 'hello', { driver, ...FAST })
+    expect({ readyForNudge, result, pasted: driver.pasted() }).toEqual({
+      readyForNudge: false,
+      result: { sent: false, reason: 'composer_dirty' },
+      pasted: [],
+    })
+  })
+  it('does not paste into a Claude frame with a partial busy footer', async () => {
+    const { sendWhenIdle, paneReadyForNudge } = await seed({ provider: 'cc' })
+    const driver = new PaneDriver()
+    driver.captures = [frames.busy.replace('interrupt\n', '\n')]
+    expect(paneReadyForNudge('agent-1', 'hello', null, { driver })).toBe(false)
+    expect(sendWhenIdle('agent-1', 'hello', { driver, ...FAST })).toEqual({ sent: false, reason: 'busy' })
+    expect(driver.pasted()).toEqual([])
+  })
   it('can bound a stall retry to exactly one Enter', async () => {
     const { sendWhenIdle } = await seed()
     const driver = new PaneDriver()

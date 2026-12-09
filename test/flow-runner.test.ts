@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { URL } from 'node:url'
 import type { FlowState } from '../src/core/flow.js'
 import { PENDING_TTL_SEC, applyDecisionToState, createFlowState, flowTick } from '../src/core/flow.js'
 import { readFlow, saveFlow } from '../src/core/flow-store.js'
@@ -17,6 +18,7 @@ import { flowBadgeView } from '../src/core/flow-label.js'
 import { translate } from '../src/i18n/catalog.js'
 import type { BlockSpec } from '../src/core/spec.js'
 import { attachSpec, closeItemOnAccept, createPlan, moveItemByEngine, readPlan, savePlan } from '../src/core/plan.js'
+import type { Provider } from '../src/core/types.js'
 
 // The effect layer: observation reads, and the claim -> act -> settle dispatch. Nothing here sends
 // into a pane the gate did not confirm, an ambiguous paste is never repeated, and a claim left on
@@ -62,13 +64,13 @@ function seed(state = makeState()): FlowState {
   return state
 }
 
-function seedApprovalRun(): void {
+function seedApprovalRun(provider: Provider = 'codex'): void {
   writeRun({
     id: 'run-1', name: 'run-1', status: 'running', tmux_session: 's', reeves_window_id: '@0', reeves_pane_id: '%0',
     root_agent_id: 'dev-1', working_dir: root, preset_name: null, started_at: AT, ended_at: null,
   })
   writeAgent({
-    id: 'dev-1', run_id: 'run-1', nickname: 'orchestrator', provider: 'codex', model: '', role: 'root', working_dir: root,
+    id: 'dev-1', run_id: 'run-1', nickname: 'orchestrator', provider, model: '', role: 'root', working_dir: root,
     task: 'coordinate', task_status: 'working', task_note: '', tmux_session: 's', tmux_window_id: '@1', tmux_pane_id: '%1',
     rc_enabled: false, permissions: 'ask', inbox: [], last_seen: NOW, started_at: AT, ended_at: null,
   })
@@ -145,6 +147,26 @@ describe('observeFlow', () => {
     expect(observations.review_pane).toBe('unknown')
     expect(observations.verdict).toBeNull()
     expect(observations.verdict_count).toBe(0)
+  })
+
+  it('preserves a wrapped Claude draft during pending dispatch observation', () => {
+    seedApprovalRun('cc')
+    const { frames } = JSON.parse(readFileSync(new URL('./fixtures/cc-activity-frames.json', import.meta.url), 'utf8')) as { frames: { typed: string } }
+    const pane = frames.typed.replace('This is an unfinished prompt', 'Try "edit\n  ru.ts to…"')
+    const ports = makePorts({ peek: agentId => agentId === 'dev-1' ? pane : '' })
+    const state = makeState({
+      pending: {
+        op_id: 'op-1', kind: 'dispatch_fix', target: 'dev', head: 'aaa111', spec_id: null,
+        at: NOW - (PENDING_TTL_SEC + 1) * 1000,
+      },
+    })
+    const observations = observeFlow(state, { ports, now: NOW, head: 'aaa111', tree_clean: true, plan: null })
+
+    expect(observations).toMatchObject({
+      pending_dispatch_composer: 'Try "edit ru.ts to…"',
+      pending_dispatch_delivery: 'ambiguous',
+    })
+    expect(flowTick(state, observations).reason).toBe('dispatch_unresolved')
   })
 })
 

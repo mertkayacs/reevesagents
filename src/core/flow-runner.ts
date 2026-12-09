@@ -760,7 +760,9 @@ export function observeFlow(state: FlowState, options: ObserveFlowOptions = {}):
       const composer = provider ? composerText(pane, provider) : null
       if (composer !== null && provider !== undefined) {
         pendingDispatchComposer = composer
-        if (composer.trim() === '' || isComposerPlaceholder(composer, provider)) pendingDispatchDelivery = 'empty'
+        // composerText already checked the original Claude row. Flattening can make a draft look like its hint.
+        const emptyComposer = composer.trim() === '' || (provider !== 'cc' && isComposerPlaceholder(composer, provider))
+        if (emptyComposer) pendingDispatchDelivery = 'empty'
         else {
           const paste = state.dispatch_paste
           const isCollapsedPaste = /^\[Pasted (?:Content|text) \d+ (?:chars|lines)\]/i.test(composer.trim())
