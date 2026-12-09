@@ -4,7 +4,7 @@
   "title": "reevesagents",
   "description": "Spawn, read and steer AI coding CLIs (Claude Code, Codex, Kimi and more) in local tmux windows.",
   "repository": {
-    "url": "https://github.com/mertkayacs/reevesagents",
+    "url": "https://github.com/EschatiaLabs/reevesagents",
     "source": "github"
   },
   "websiteUrl": "https://reevesagents.mertkayacs.com",

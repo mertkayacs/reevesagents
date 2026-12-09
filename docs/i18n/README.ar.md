@@ -1,4 +1,4 @@
-<p align="center"><a href="https://reevesagents.mertkayacs.com/ar/"><img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: شغّل مساعدي البرمجة بالذكاء الاصطناعي معًا"></a></p>
+<p align="center"><a href="https://reevesagents.mertkayacs.com/ar/"><img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: شغّل مساعدي البرمجة بالذكاء الاصطناعي معًا"></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/v/reevesagents.svg" alt="npm version" /></a>
@@ -6,14 +6,14 @@
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/dm/reevesagents" alt="التنزيلات الشهرية من npm" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/reevesagents.svg" alt="node" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/npm/l/reevesagents.svg" alt="license" /></a>
-  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/EschatiaLabs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
 </p>
 
 <p align="center">
   <a href="https://reevesagents.mertkayacs.com/ar/demo/"><b>العرض الحي</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/ar/docs/"><b>التوثيق</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/ar/faq/"><b>الأسئلة الشائعة</b></a> ·
-  <a href="https://github.com/mertkayacs/reevesagents/issues"><b>المشكلات</b></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/issues"><b>المشكلات</b></a>
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@ MCP الاختياري الخاص به حتى يتمكن وكيل واحد من 
 في بضعة ملفات JSON صِرفة تحت `~/.reeves`، ولا يعمل إلا حين تستخدمه أنت أو أداة CLI
 مربوطة به.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="لوحة قائدة بإطار ذهبي تتصل بخيوط ذهبية رفيعة بثماني لوحات زجاجية مضيئة، لوحة لكل أداة في التشغيلة">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="لوحة قائدة بإطار ذهبي تتصل بخيوط ذهبية رفيعة بثماني لوحات زجاجية مضيئة، لوحة لكل أداة في التشغيلة">
 
 ## البداية السريعة
 
@@ -161,7 +161,7 @@ pnpm add -g reevesagents@<version>
 التثبيت من المصدر:
 
 ```sh
-git clone https://github.com/mertkayacs/reevesagents.git
+git clone https://github.com/EschatiaLabs/reevesagents.git
 cd reevesagents
 pnpm install
 pnpm build
@@ -177,9 +177,9 @@ reevesagents doctor
 
 تتحكم TUI وWeb UI في التشغيلات المحلية نفسها:
 
-![ReevesAgents Web UI: التشغيلات ولوحات الوكلاء الحية](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-web-ar.png)
+![ReevesAgents Web UI: التشغيلات ولوحات الوكلاء الحية](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-web-ar.png)
 
-![ReevesAgents Web UI: بدء تشغيلة جديدة](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-newrun-ar.png)
+![ReevesAgents Web UI: بدء تشغيلة جديدة](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-newrun-ar.png)
 
 </details>
 
@@ -263,7 +263,7 @@ claude plugin install reevesagents@reevesagents
 
 الخادم مُدرج في [سجل MCP الرسمي](https://registry.modelcontextprotocol.io/?q=io.github.mertkayacs/reevesagents) باسم `io.github.mertkayacs/reevesagents`.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="لوحة قائدة بإطار ذهبي ترسل رسائل عبر خيوط ذهبية إلى ثلاث لوحات أخرى">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="لوحة قائدة بإطار ذهبي ترسل رسائل عبر خيوط ذهبية إلى ثلاث لوحات أخرى">
 
 لا يحصل العمّال على الـ MCP افتراضيًا. وإن أردت أن ينشئ عامل عمّالًا خاصين به،
 فاربط ReevesAgents بأداة CLI الخاصة بذلك العامل صراحةً.
@@ -389,9 +389,9 @@ ssh -L 8080:127.0.0.1:8080 user@host
 
 - الموقع: https://reevesagents.mertkayacs.com/ar/
 - npm: https://www.npmjs.com/package/reevesagents
-- GitHub: https://github.com/mertkayacs/reevesagents
-- الإصدارات: https://github.com/mertkayacs/reevesagents/releases
-- المشكلات: https://github.com/mertkayacs/reevesagents/issues
+- GitHub: https://github.com/EschatiaLabs/reevesagents
+- الإصدارات: https://github.com/EschatiaLabs/reevesagents/releases
+- المشكلات: https://github.com/EschatiaLabs/reevesagents/issues
 - سجل التغييرات: [CHANGELOG.md](../../CHANGELOG.md)
 - الترخيص: [Apache-2.0](../../LICENSE)
 

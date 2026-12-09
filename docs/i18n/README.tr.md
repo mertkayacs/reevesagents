@@ -1,4 +1,4 @@
-<p align="center"><a href="https://reevesagents.mertkayacs.com/tr/"><img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: yapay zekâ kodlama asistanlarını birlikte çalıştırın"></a></p>
+<p align="center"><a href="https://reevesagents.mertkayacs.com/tr/"><img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: yapay zekâ kodlama asistanlarını birlikte çalıştırın"></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/v/reevesagents.svg" alt="npm version" /></a>
@@ -6,14 +6,14 @@
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/dm/reevesagents" alt="aylık npm indirmesi" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/reevesagents.svg" alt="node" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/npm/l/reevesagents.svg" alt="license" /></a>
-  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/EschatiaLabs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
 </p>
 
 <p align="center">
   <a href="https://reevesagents.mertkayacs.com/tr/demo/"><b>Demo</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/tr/docs/"><b>Dokümanlar</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/tr/faq/"><b>SSS</b></a> ·
-  <a href="https://github.com/mertkayacs/reevesagents/issues"><b>Issue'lar</b></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/issues"><b>Issue'lar</b></a>
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@ Sağlayıcı girişi her sağlayıcı CLI'sinin kendi içinde kalır. ReevesAgen
 `~/.reeves` altındaki birkaç düz JSON dosyasında tutar ve yalnızca siz ya da bağlı bir CLI
 onu kullanırken çalışır.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Altın çerçeveli lider panel, ince altın tellerle sekiz parlayan cam panele bağlı; run'daki her araç için bir panel">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Altın çerçeveli lider panel, ince altın tellerle sekiz parlayan cam panele bağlı; run'daki her araç için bir panel">
 
 ## Hızlı Başlangıç
 
@@ -160,7 +160,7 @@ pnpm add -g reevesagents@<version>
 Kaynaktan kurulum:
 
 ```sh
-git clone https://github.com/mertkayacs/reevesagents.git
+git clone https://github.com/EschatiaLabs/reevesagents.git
 cd reevesagents
 pnpm install
 pnpm build
@@ -176,9 +176,9 @@ reevesagents doctor
 
 TUI ve Web UI aynı yerel run'ları yönetir:
 
-![ReevesAgents Web UI: run'lar ve canlı agent pane'leri](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-web-tr.png)
+![ReevesAgents Web UI: run'lar ve canlı agent pane'leri](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-web-tr.png)
 
-![ReevesAgents Web UI: yeni bir run başlatma](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-newrun-tr.png)
+![ReevesAgents Web UI: yeni bir run başlatma](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-newrun-tr.png)
 
 </details>
 
@@ -263,7 +263,7 @@ claude plugin install reevesagents@reevesagents
 
 Sunucu, [resmî MCP Registry'de](https://registry.modelcontextprotocol.io/?q=io.github.mertkayacs/reevesagents) `io.github.mertkayacs/reevesagents` adıyla listelenir.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Altın çerçeveli lider panel, altın teller boyunca diğer üç panele mesaj gönderiyor">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Altın çerçeveli lider panel, altın teller boyunca diğer üç panele mesaj gönderiyor">
 
 Worker'lar MCP'yi varsayılan olarak almaz. Bir worker'ın kendi worker'larını
 oluşturması gerekiyorsa ReevesAgents'ı o worker'ın CLI'sine ayrıca bağlayın.
@@ -394,9 +394,9 @@ depodaki pnpm, TypeScript, tsup, Vitest ve ESLint kurulumunu kullanır.
 
 - Web sitesi: https://reevesagents.mertkayacs.com/tr/
 - npm: https://www.npmjs.com/package/reevesagents
-- GitHub: https://github.com/mertkayacs/reevesagents
-- Sürümler: https://github.com/mertkayacs/reevesagents/releases
-- Issue'lar: https://github.com/mertkayacs/reevesagents/issues
+- GitHub: https://github.com/EschatiaLabs/reevesagents
+- Sürümler: https://github.com/EschatiaLabs/reevesagents/releases
+- Issue'lar: https://github.com/EschatiaLabs/reevesagents/issues
 - Değişiklik günlüğü: [CHANGELOG.md](../../CHANGELOG.md)
 - Lisans: [Apache-2.0](../../LICENSE)
 

@@ -8,6 +8,6 @@ authors:
   - family-names: Kaya
     given-names: Mert
     orcid: "https://orcid.org/0009-0006-7018-3027"
-repository-code: "https://github.com/mertkayacs/reevesagents"
+repository-code: "https://github.com/EschatiaLabs/reevesagents"
 url: "https://reevesagents.mertkayacs.com"
 license: Apache-2.0

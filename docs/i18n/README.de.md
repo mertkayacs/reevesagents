@@ -1,4 +1,4 @@
-<p align="center"><a href="https://reevesagents.mertkayacs.com/de/"><img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: KI-Coding-Assistenten gemeinsam ausführen"></a></p>
+<p align="center"><a href="https://reevesagents.mertkayacs.com/de/"><img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-banner.gif" width="800" alt="ReevesAgents: KI-Coding-Assistenten gemeinsam ausführen"></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/v/reevesagents.svg" alt="npm version" /></a>
@@ -6,14 +6,14 @@
   <a href="https://www.npmjs.com/package/reevesagents"><img src="https://img.shields.io/npm/dm/reevesagents" alt="monatliche npm-Downloads" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/reevesagents.svg" alt="node" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/npm/l/reevesagents.svg" alt="license" /></a>
-  <a href="https://github.com/mertkayacs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/mertkayacs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/EschatiaLabs/reevesagents/test.yml?branch=master&label=CI" alt="CI" /></a>
 </p>
 
 <p align="center">
   <a href="https://reevesagents.mertkayacs.com/de/demo/"><b>Demo</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/de/docs/"><b>Doku</b></a> ·
   <a href="https://reevesagents.mertkayacs.com/de/faq/"><b>FAQ</b></a> ·
-  <a href="https://github.com/mertkayacs/reevesagents/issues"><b>Issues</b></a>
+  <a href="https://github.com/EschatiaLabs/reevesagents/issues"><b>Issues</b></a>
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Das Login bleibt in der jeweiligen Anbieter-CLI. ReevesAgents legt seinen eigene
 in ein paar einfachen JSON-Dateien unter `~/.reeves` ab und läuft nur, solange du oder eine
 angehängte CLI es nutzt.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Eine goldgerahmte Leitscheibe, über feine Goldfäden mit acht leuchtenden Glasscheiben verbunden, eine für jedes Tool im Run">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-hero.webp" width="720" alt="Eine goldgerahmte Leitscheibe, über feine Goldfäden mit acht leuchtenden Glasscheiben verbunden, eine für jedes Tool im Run">
 
 ## Schnellstart
 
@@ -161,7 +161,7 @@ pnpm add -g reevesagents@<version>
 Installation aus dem Quellcode:
 
 ```sh
-git clone https://github.com/mertkayacs/reevesagents.git
+git clone https://github.com/EschatiaLabs/reevesagents.git
 cd reevesagents
 pnpm install
 pnpm build
@@ -177,9 +177,9 @@ reevesagents doctor
 
 TUI und Web UI steuern dieselben lokalen Runs:
 
-![ReevesAgents Web UI: Runs und Live-Panes der Agenten](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-web-de.png)
+![ReevesAgents Web UI: Runs und Live-Panes der Agenten](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-web-de.png)
 
-![ReevesAgents Web UI: einen neuen Run starten](https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-newrun-de.png)
+![ReevesAgents Web UI: einen neuen Run starten](https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-newrun-de.png)
 
 </details>
 
@@ -264,7 +264,7 @@ claude plugin install reevesagents@reevesagents
 
 Der Server ist in der [offiziellen MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.mertkayacs/reevesagents) als `io.github.mertkayacs/reevesagents` eingetragen.
 
-<img src="https://raw.githubusercontent.com/mertkayacs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Eine goldgerahmte Leitscheibe schickt über Goldfäden Nachrichten an drei andere Scheiben">
+<img src="https://raw.githubusercontent.com/EschatiaLabs/reevesagents/master/docs/assets/reevesagents-steer.webp" width="560" alt="Eine goldgerahmte Leitscheibe schickt über Goldfäden Nachrichten an drei andere Scheiben">
 
 Worker bekommen den MCP standardmäßig nicht. Soll ein Worker eigene Worker
 starten, hängst du ReevesAgents ausdrücklich an die CLI dieses Workers.
@@ -397,9 +397,9 @@ arbeiten im Repository mit pnpm, TypeScript, tsup, Vitest und ESLint.
 
 - Website: https://reevesagents.mertkayacs.com/de/
 - npm: https://www.npmjs.com/package/reevesagents
-- GitHub: https://github.com/mertkayacs/reevesagents
-- Releases: https://github.com/mertkayacs/reevesagents/releases
-- Issues: https://github.com/mertkayacs/reevesagents/issues
+- GitHub: https://github.com/EschatiaLabs/reevesagents
+- Releases: https://github.com/EschatiaLabs/reevesagents/releases
+- Issues: https://github.com/EschatiaLabs/reevesagents/issues
 - Changelog: [CHANGELOG.md](../../CHANGELOG.md)
 - Lizenz: [Apache-2.0](../../LICENSE)
 

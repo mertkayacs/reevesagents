@@ -77,7 +77,7 @@ After the publish workflow completes:
 ```sh
 npm view reevesagents version dist-tags --json
 npm view reevesagents-win version dist-tags --json
-gh release view vX.Y.Z --repo mertkayacs/reevesagents
+gh release view vX.Y.Z --repo EschatiaLabs/reevesagents
 gh run list --repo mertkayacs/homebrew-reevesagents --limit 5
 ```
 
