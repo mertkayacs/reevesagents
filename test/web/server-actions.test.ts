@@ -167,6 +167,12 @@ function installFakeRuntimeBins(): void {
     writeExecutable(join(binDir, bin), [
       '#!/bin/sh',
       'if [ "$1" = "--help" ]; then echo "--model"; exit 0; fi',
+      ...(bin === 'grok' ? [
+        'if [ "$#" -eq 3 ] && [ "$1" = "mcp" ] && [ "$2" = "list" ] && [ "$3" = "--json" ]; then',
+        '  echo "[]"',
+        '  exit 0',
+        'fi',
+      ] : []),
       'exit 0',
       '',
     ].join('\n'))

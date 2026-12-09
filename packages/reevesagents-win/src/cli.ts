@@ -18,7 +18,7 @@ program
   .addHelpText('after', `
 First steps:
   reevesagents-win doctor       check Node, the ConPTY binding, and which provider CLIs are installed
-  reevesagents-win attach <cli> give a host CLI (cc, codex, kimi, qwen, hermes) the agent-control tools over MCP
+  reevesagents-win attach <cli> give a host CLI (cc, codex, kimi, qwen, hermes, grok) the agent-control tools over MCP
   reevesagents-win mcp          run the MCP server over stdio (host CLIs launch this for you)`)
 
 function printChecks(checks: ReturnType<typeof runDoctor>['checks']): void {
@@ -64,10 +64,11 @@ program
 
 program
   .command('attach')
-  .argument('[cli]', 'host key (cc, codex, kimi, qwen, hermes); omit to attach all installed hosts')
+  .argument('[cli]', 'host key (cc, codex, kimi, qwen, hermes, grok); omit to attach all installed hosts')
   .description('attach the reevesagents-win MCP to a host CLI, then verify it can launch')
-  .action(async (cli: string | undefined) => {
-    const results = cli ? [attach(cli)] : attachAll()
+  .option('--force', 'update an existing Grok user registration in place')
+  .action(async (cli: string | undefined, opts: { force?: boolean }) => {
+    const results = cli ? [attach(cli, opts.force)] : attachAll(opts.force)
     if (results.length === 0) {
       console.log('no drivable host CLIs are installed')
       return
@@ -83,7 +84,7 @@ program
 
 program
   .command('detach')
-  .argument('<cli>', 'host key (cc, codex, kimi, qwen, hermes)')
+  .argument('<cli>', 'host key (cc, codex, kimi, qwen, hermes, grok)')
   .description('detach the reevesagents-win MCP from a host CLI')
   .action((cli: string) => {
     const result = detach(cli)

@@ -3,15 +3,15 @@
 // table, attach/detach/hostStatus/attachAll, resolveLaunchCmd, verifyServerLaunch),
 // with three Windows-specific changes:
 //   1. bin discovery uses `where` (which resolves the .cmd shim) instead of `which`;
-//   2. host CLIs are .cmd shims, so runHostCommand launches them through cmd.exe /c
-//      (execFileSync cannot run a .cmd directly);
+//   2. native executables run directly; .cmd/.bat shims use an explicitly quoted
+//      cmd.exe command string (execFileSync cannot run a shim directly);
 //   3. the registered server name is reevesagents-win, and the attach-detection
 //      regex only matches reevesagents-win, so this package and the unix reevesagents
 //      never mistake each other's registration for their own.
 // On non-Windows the same code runs the host bin directly, which keeps the installer
 // testable off Windows.
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, type SpawnSyncOptionsWithStringEncoding } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { PROVIDER_REGISTRY } from '../shared/provider-registry.js'
 import type { Provider } from '../shared/types.js'
@@ -39,7 +39,8 @@ export interface LaunchCmd {
 function resolvePath(bin: string): string | null {
   try {
     const out = execFileSync(LOOKUP, [bin], { encoding: 'utf8' }).trim()
-    const first = out.split(/\r?\n/).map(line => line.trim()).find(Boolean)
+    const first = out.split(/\r?\n/).map(line => line.trim())
+      .find(line => line !== '' && (!IS_WINDOWS || /\.(exe|com|cmd|bat)$/i.test(line)))
     return first ?? null
   } catch {
     return null
@@ -77,6 +78,12 @@ interface HostCli {
 // The per-CLI `mcp add` shapes are host-defined, not OS-defined, so they carry over
 // unchanged from the unix installer.
 const HOSTS: HostCli[] = [
+  {
+    provider: 'grok',
+    add: cmd => ['mcp', 'add', SERVER_NAME, '--scope', 'user', '--transport', 'stdio', '--', cmd.command, ...cmd.args],
+    remove: ['mcp', 'remove', SERVER_NAME, '--scope', 'user'],
+    list: ['mcp', 'list', '--json'],
+  },
   {
     provider: 'cc',
     add: cmd => ['mcp', 'add', SERVER_NAME, '-s', 'user', '--', cmd.command, ...cmd.args],
@@ -148,33 +155,48 @@ function isInstalled(bin: string): boolean {
   return resolvePath(bin) !== null
 }
 
-// Run one of a host CLI's own mcp subcommands. On Windows the host bin is a .cmd
-// shim, so resolve it and launch through cmd.exe /d /c; execFileSync cannot run a
-// .cmd directly. We do NOT pass /s (it strips the outer quotes of the whole /c
-// string, corrupting a resolved path that contains spaces). The only non-constant
-// arg is the resolved launcher path (baked into the add argv), so injection risk is
-// limited to that path. On non-Windows we invoke the bin directly, which also keeps
-// this testable off Windows.
+// Native executables keep argv boundaries without a shell. Shims need one
+// outer quote pair for cmd /s /c, separate from each quoted path/argument.
 function runHostCommand(host: HostCli, args: string[], timeout = MGMT_TIMEOUT_MS): string {
   const bin = hostBin(host)
+  const options: SpawnSyncOptionsWithStringEncoding = { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }
   if (IS_WINDOWS) {
-    const cmdPath = resolvePath(bin) ?? bin
-    const comspec = process.env.ComSpec ?? 'cmd.exe'
-    return execFileSync(comspec, ['/d', '/c', cmdPath, ...args], {
-      encoding: 'utf8',
-      timeout,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const resolved = resolvePath(bin)
+    if (!resolved) throw new Error(`${bin} is not installed`)
+    if (!/\.(cmd|bat)$/i.test(resolved)) return execFileSync(resolved, args, options)
+    // cmd expands percent variables even inside quotes; a shim can enable delayed
+    // expansion itself. Refuse such paths instead of registering a changed value.
+    const tokens = [resolved, ...args]
+    if (tokens.some(token => /[%!"\r\n]/.test(token))) throw new Error('unsupported character in Windows MCP command')
+    const command = '"' + tokens.map(token => `"${token}"`).join(' ') + '"'
+    const shimOptions: SpawnSyncOptionsWithStringEncoding = { ...options, windowsVerbatimArguments: true }
+    return execFileSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/v:off', '/s', '/c', command], shimOptions)
   }
-  return execFileSync(bin, args, {
-    encoding: 'utf8',
-    timeout,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  return execFileSync(bin, args, options)
+}
+
+// Grok lists effective registrations, including project entries that shadow user
+// entries. Refuse writes if the probe cannot establish whether a name exists.
+function grokError(err: unknown): string {
+  return err instanceof Error && err.message === 'could not read Grok MCP registrations'
+    ? err.message : 'Grok MCP command failed'
+}
+
+function grokAttached(host: HostCli): boolean {
+  try {
+    const entries: unknown = JSON.parse(runHostCommand(host, host.list, STATUS_TIMEOUT_MS))
+    if (!Array.isArray(entries) || entries.some(entry => !entry || typeof entry.name !== 'string' || !['user', 'project'].includes(entry.scope))) {
+      throw new Error('invalid list')
+    }
+    return entries.some(entry => entry.name === SERVER_NAME)
+  } catch {
+    throw new Error('could not read Grok MCP registrations')
+  }
 }
 
 function isAttached(host: HostCli): boolean {
   try {
+    if (host.provider === 'grok') return grokAttached(host)
     // Status probe only: cap it at STATUS_TIMEOUT_MS so a slow host does not stall
     // hosts/setup for the full management timeout.
     const out = runHostCommand(host, host.list, STATUS_TIMEOUT_MS)
@@ -215,7 +237,7 @@ export function hostStatus(): HostStatus[] {
   })
 }
 
-export function attach(key: string): AttachResult {
+export function attach(key: string, force = false): AttachResult {
   const host = findHost(key)
   const label = hostLabel(host)
   if (!host.add) {
@@ -230,10 +252,14 @@ export function attach(key: string): AttachResult {
     return { key, label, ok: false, message: `${hostBin(host)} is not installed` }
   }
   try {
+    if (host.provider === 'grok') {
+      const attached = grokAttached(host)
+      if (attached && !force) return { key, label, ok: true, message: 'already attached' }
+    }
     runHostCommand(host, host.add(resolveLaunchCmd()))
     return { key, label, ok: true, message: 'attached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
@@ -250,20 +276,20 @@ export function detach(key: string): AttachResult {
     runHostCommand(host, host.remove)
     return { key, label, ok: true, message: 'detached' }
   } catch (err) {
-    return { key, label, ok: false, message: cliError(err) }
+    return { key, label, ok: false, message: host.provider === 'grok' ? grokError(err) : cliError(err) }
   }
 }
 
 // Attach to every installed CLI we can drive automatically. Already-attached hosts
 // are left alone and counted as success, so running twice is safe.
-export function attachAll(): AttachResult[] {
+export function attachAll(force = false): AttachResult[] {
   return HOSTS
     .filter(host => host.add && isInstalled(hostBin(host)))
     .map(host => {
-      if (isAttached(host)) {
+      if (host.provider !== 'grok' && isAttached(host)) {
         return { key: host.provider, label: hostLabel(host), ok: true, message: 'already attached' }
       }
-      return attach(host.provider)
+      return attach(host.provider, force)
     })
 }
 
