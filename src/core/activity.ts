@@ -145,15 +145,17 @@ function rawRenderedLines(paneText: string): string[] {
 interface RenderedFrame {
   lines: string[]
   raw: string[]
+  rowIndexes: number[]
 }
 
 function renderFrame(paneText: string): RenderedFrame {
-  const frame: RenderedFrame = { lines: [], raw: [] }
-  for (const line of stripAnsi(paneText).split('\n')) {
+  const frame: RenderedFrame = { lines: [], raw: [], rowIndexes: [] }
+  for (const [index, line] of stripAnsi(paneText).split('\n').entries()) {
     const row = line.replace(/\r/g, '')
     if (row.trim() === '') continue
     frame.lines.push(row.trim())
     frame.raw.push(row)
+    frame.rowIndexes.push(index)
   }
   return frame
 }
@@ -299,9 +301,9 @@ function normalizeHint(value: string): string {
 // may be pasted over, and it must never be mistaken for work in progress. Unknown text — including a reworded hint in a
 // locale this build has never seen — is text, because a wrong "empty" destroys what a human wrote.
 export function isComposerPlaceholder(text: string, provider: Provider): boolean {
+  if (provider === 'cc') return text === '' || text === 'Try "edit ru.ts to…"'
   const seen = normalizeHint(text)
   if (seen === '') return true
-  if (provider === 'cc') return seen === 'try "edit ru.ts to…"'
   if (provider === 'codex') return /^ask codex to do anything$/.test(seen)
   if (provider !== 'hermes') return false
   return KNOWN_HINTS.has(seen)
@@ -309,7 +311,7 @@ export function isComposerPlaceholder(text: string, provider: Provider): boolean
 
 // Claude's composer is bounded by rules, so draft bullets and additional ❯
 // glyphs inside it are text, never status chrome or a second input box.
-function claudeComposer(lines: string[], raw: string[]): string[] | null {
+function claudeComposer({ lines, raw, rowIndexes }: RenderedFrame): { rows: string[]; singleRow: boolean } | null {
   const footer = lines.length - 1
   if (!CLAUDE_IDLE_FOOTER.test(lines[footer] ?? '')) return null
   const bottom = footer - 1
@@ -318,7 +320,10 @@ function claudeComposer(lines: string[], raw: string[]): string[] | null {
   let top = bottom - 1
   while (top >= 0 && bottom - top <= COMPOSER_BLOCK_MAX && raw[top]?.trimEnd() !== rule) top -= 1
   if (top < 0 || bottom - top > COMPOSER_BLOCK_MAX || !/^❯(?:\s|$)/.test(raw[top + 1] ?? '')) return null
-  return lines.slice(top + 1, bottom)
+  return {
+    rows: raw.slice(top + 1, bottom),
+    singleRow: rowIndexes[bottom]! - rowIndexes[top]! === 2,
+  }
 }
 
 // The text currently sitting in the input box, with the prompt marker removed. `null` when no input
@@ -329,10 +334,12 @@ export function composerText(paneText: string, provider: Provider): string | nul
   const lines = frame.lines
   const marker = SIGNALS[provider]!.marker
   if (provider === 'cc') {
-    const block = claudeComposer(lines, frame.raw)
+    const block = claudeComposer(frame)
     if (!block) return null
-    const text = [block[0]!.replace(marker, ''), ...block.slice(1)].join(' ').replace(/\s+/g, ' ').trim()
-    return isComposerPlaceholder(text, provider) ? '' : text
+    const firstRow = block.rows[0]!.replace(marker, '')
+    // Match the captured hint before blank rows or flattening can hide a draft's layout.
+    if (block.singleRow && isComposerPlaceholder(firstRow, provider)) return ''
+    return [firstRow, ...block.rows.slice(1)].join(' ').replace(/\s+/g, ' ').trim()
   }
   // The composer is the block whose first line carries the marker and whose last line sits just above the status line — not "the
   // last marked line in the tail". A long paste occupies many rows between the two; searching a forty-row window found nothing
@@ -541,7 +548,7 @@ export function inspectPane(
   //    finished screen — a modal, a login prompt or a half-drawn redraw all look like that.
   if (paneInCopyMode(whole)) return { state: 'unknown', reason: 'copy_mode', sample }
   if (provider === 'cc') {
-    return claudeComposer(lines, frame.raw)
+    return claudeComposer(frame)
       ? { state: 'idle', reason: 'composer_glyph', sample }
       : { state: 'unknown', reason: 'composer_not_found', sample }
   }

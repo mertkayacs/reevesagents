@@ -202,13 +202,26 @@ describe('sendWhenIdle', () => {
     expect(sendWhenIdle('agent-1', 'hello', { driver, ...FAST })).toEqual({ sent: true })
     expect(driver.pasted()).toEqual(['hello'])
   })
-  it.each(['This is an unfinished prompt', '\n  • Keep this draft', 'please keep this\n  ❯', 'Please diagnose this pane:\n  ────────\n  ❯'])('preserves a Claude draft: %j', async draft => {
+  it.each([
+    'This is an unfinished prompt',
+    '\n  • Keep this draft',
+    'please keep this\n  ❯',
+    'Please diagnose this pane:\n  ────────\n  ❯',
+    'TRY "EDIT RU.TS TO…"',
+    'Try "edit  ru.ts to…"',
+    'Try "edit\n  ru.ts to…"',
+    'Try "edit ru.ts to…"\n  ',
+  ])('preserves a Claude draft: %j', async draft => {
     const { sendWhenIdle, paneReadyForNudge } = await seed({ provider: 'cc' })
     const driver = new PaneDriver()
     driver.captures = [frames.typed.replace('This is an unfinished prompt', draft)]
-    expect(paneReadyForNudge('agent-1', 'hello', null, { driver })).toBe(false)
-    expect(sendWhenIdle('agent-1', 'hello', { driver, ...FAST })).toEqual({ sent: false, reason: 'composer_dirty' })
-    expect(driver.pasted()).toEqual([])
+    const readyForNudge = paneReadyForNudge('agent-1', 'hello', null, { driver })
+    const result = sendWhenIdle('agent-1', 'hello', { driver, ...FAST })
+    expect({ readyForNudge, result, pasted: driver.pasted() }).toEqual({
+      readyForNudge: false,
+      result: { sent: false, reason: 'composer_dirty' },
+      pasted: [],
+    })
   })
   it('does not paste into a Claude frame with a partial busy footer', async () => {
     const { sendWhenIdle, paneReadyForNudge } = await seed({ provider: 'cc' })
