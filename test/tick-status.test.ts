@@ -87,6 +87,15 @@ describe('a systemd timestamp is parsed, not coerced', () => {
       expect(parseSystemdTimestamp(raw)).toBeNull()
     }
   })
+
+  it('rejects impossible calendar dates instead of normalizing them', () => {
+    expect(parseSystemdTimestamp('Tue 2026-02-30 12:00:00 UTC')).toBeNull()
+    expect(parseSystemdTimestamp('Tue 2026-13-01 12:00:00 UTC')).toBeNull()
+    expect(parseSystemdTimestamp('Wed 2023-02-29 12:00:00 UTC')).toBeNull()
+    expect(parseSystemdTimestamp('Tue 2026-04-31 12:00:00')).toBeNull()
+    expect(parseSystemdTimestamp('Tue 2026-00-10 12:00:00 +0200')).toBeNull()
+    expect(parseSystemdTimestamp('Mon 2024-02-29 12:00:00 UTC')).toBe(Date.UTC(2024, 1, 29, 12, 0, 0))
+  })
 })
 
 describe('a monotonic elapse is a duration, not a date', () => {

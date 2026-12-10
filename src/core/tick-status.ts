@@ -167,8 +167,15 @@ export function parseSystemdTimestamp(raw: string): number | null {
   const match = /^(?:[A-Za-z]{3,9},?\s+)?(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?\s*([A-Za-z]{1,5}|[+-]\d{2}:?\d{2})?$/.exec(text)
   if (!match) return null
   const [, year, month, day, hour, minute, second, fraction, zone] = match
+  const y = Number(year)
+  const m = Number(month)
+  const d = Number(day)
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null
+  const check = new Date(Date.UTC(y, m - 1, d))
+  if (y < 100) check.setUTCFullYear(y)
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return null
   const millis = fraction ? Number(fraction.padEnd(3, '0').slice(0, 3)) : 0
-  const parts = [Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second), millis] as const
+  const parts = [y, m - 1, d, Number(hour), Number(minute), Number(second), millis] as const
   let stamp: number
   if (zone !== undefined && /^(?:utc|gmt|ut|z)$/i.test(zone)) {
     stamp = Date.UTC(...parts)
