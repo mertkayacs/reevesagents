@@ -336,6 +336,7 @@ export function registerFlow(program: Command): void {
     .option('--repo <dir>', 'project directory (defaults to the run working directory)')
     .option('--spec <file...>', 'block spec files to queue on the new flow')
     .option('--max-rounds <n>', 'fix rounds before the flow escalates', (value: string) => parseIntegerOption(value, '--max-rounds', 1))
+    .option('--max-total-rounds <n>', 'fix-round limit across the whole flow', (value: string) => parseIntegerOption(value, '--max-total-rounds', 1))
     .option('--review-timeout <sec>', 'seconds a requested review may stay unanswered', (value: string) => parseIntegerOption(value, '--review-timeout', 1))
     .option('--review-prompt-template <text>', 'review instructions for this flow; must contain {{HEAD}} and {{COMMITS}}')
     .option('--dev-timeout <sec>', 'seconds an idle dev may hold a plan item before a retry', (value: string) => parseIntegerOption(value, '--dev-timeout', 1))
@@ -349,6 +350,7 @@ export function registerFlow(program: Command): void {
       repo?: string
       spec?: string[]
       maxRounds?: number
+      maxTotalRounds?: number
       reviewTimeout?: number
       reviewPromptTemplate?: string
       devTimeout?: number
@@ -364,6 +366,7 @@ export function registerFlow(program: Command): void {
           repo: opts.repo,
           specs: opts.spec,
           max_rounds: opts.maxRounds,
+          max_total_rounds: opts.maxTotalRounds,
           review_timeout_sec: opts.reviewTimeout,
           review_prompt_template: opts.reviewPromptTemplate,
           dev_timeout_sec: opts.devTimeout,

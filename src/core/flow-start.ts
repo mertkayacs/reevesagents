@@ -36,6 +36,7 @@ export interface StartFlowInput {
   // Defaults to the run's working directory.
   repo?: string
   max_rounds?: number
+  max_total_rounds?: number
   review_timeout_sec?: number
   dev_timeout_sec?: number
   dev_stall_max_attempts?: number
@@ -149,6 +150,7 @@ export function startFlow(input: StartFlowInput, options: StartFlowOptions = {})
         roles: { dev: dev.id, review: review.id },
         head,
         max_rounds: input.max_rounds,
+        max_total_rounds: input.max_total_rounds,
         review_timeout_sec: input.review_timeout_sec,
         review_prompt_template: input.review_prompt_template,
         dev_timeout_sec: input.dev_timeout_sec,

@@ -339,7 +339,7 @@ describe('flow start', () => {
 
   it('accepts positive integer limits, keeps engine defaults when omitted, and rejects invalid numeric options without writing a flow', async () => {
     seedRun()
-    for (const flag of ['--max-rounds', '--review-timeout', '--dev-timeout', '--dev-stall-attempts']) {
+    for (const flag of ['--max-rounds', '--max-total-rounds', '--review-timeout', '--dev-timeout', '--dev-stall-attempts']) {
       for (const bad of ['abc', '15m', '2.5', '0', '-1']) {
         const failure = await runCli([
           'flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review', flag, bad,
@@ -352,10 +352,11 @@ describe('flow start', () => {
 
     await runCli([
       'flow', 'start', '--run', 'run-c1', '--dev', 'dev', '--review', 'review',
-      '--max-rounds', '4', '--review-timeout', '120', '--dev-timeout', '180', '--dev-stall-attempts', '5',
+      '--max-rounds', '4', '--max-total-rounds', '10', '--review-timeout', '120', '--dev-timeout', '180', '--dev-stall-attempts', '5',
     ])
     const explicit = readFlow('run-c1')
     expect(explicit.max_rounds).toBe(4)
+    expect(explicit.max_total_rounds).toBe(10)
     expect(explicit.review_timeout_sec).toBe(120)
     expect(explicit.dev_timeout_sec).toBe(180)
     expect(explicit.dev_stall_max_attempts).toBe(5)
@@ -367,6 +368,7 @@ describe('flow start', () => {
     await runCli(['flow', 'start', '--run', 'run-c2', '--dev', 'run-c2-dev', '--review', 'run-c2-rev'])
     const defaults = readFlow('run-c2')
     expect(defaults.max_rounds).toBeGreaterThan(0)
+    expect(defaults.max_total_rounds).toBe(Math.min(4 * defaults.max_rounds, 100))
     expect(defaults.review_timeout_sec).toBeGreaterThan(0)
     expect(defaults.dev_timeout_sec).toBeGreaterThan(0)
     expect(defaults.dev_stall_max_attempts).toBe(2)
