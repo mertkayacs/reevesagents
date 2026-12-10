@@ -1,6 +1,7 @@
 // Agent I/O commands: peek, kill, send, key, interrupt, delete, agents.
 
 import type { Command } from 'commander'
+import { loadConfig } from '../../core/config.js'
 import { compactText } from '../../core/compact-text.js'
 import {
   peekAgent, killAgent, sendText, sendKey, interrupt, waitForAgentIdle, WAIT_DEFAULT_TIMEOUT_SECONDS,
@@ -14,11 +15,13 @@ export function registerPeek(program: Command): void {
   program
     .command('peek <agent-id>')
     .description('show recent output from one agent')
-    .option('-n, --lines <n>', 'number of lines', '20')
+    .option('-n, --lines <n>', 'number of lines (defaults to the peek_lines setting)')
     .option('--json', 'output JSON with lines array')
     .option('--compact', 'drop border-only lines and collapse repeated blank lines')
     .action((id, opts) => {
-      const lines = parseIntegerOption(opts.lines, '--lines', 1)
+      const lines = opts.lines === undefined
+        ? loadConfig().global.peek_lines
+        : parseIntegerOption(opts.lines, '--lines', 1)
       const agent = resolveAgent(id)
       const text = peekAgent(agent.id, lines)
       const output = opts.compact ? compactText(text) : text

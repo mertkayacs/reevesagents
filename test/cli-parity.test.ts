@@ -944,6 +944,24 @@ describe('wait and peek option parsing', () => {
     await expect(runCli(['wait', 'ghost', '--timeout', '30'])).rejects.toThrow(/process\.exit\(3\)/)
   })
 
+  it('uses the configured peek line count unless -n overrides it', async () => {
+    wireTmux()
+    const tmux = execFileSync.getMockImplementation()!
+    const pane = Array.from({ length: 40 }, (_, index) => `line-${index + 1}`).join('\n')
+    execFileSync.mockImplementation((file: string, args: string[]) =>
+      args.includes('capture-pane') ? pane : tmux(file, args))
+    const { setConfigValues } = await import('../src/core/config.js')
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    setConfigValues({ peek_lines: 5 })
+    writeRun(makeRun('rr'))
+    writeAgent(makeAgent('rr-root', 'rr', { role: 'root' }))
+
+    const configured = await runCli(['peek', 'rr-root'])
+    expect(configured.out.trim().split('\n')).toEqual(['line-36', 'line-37', 'line-38', 'line-39', 'line-40'])
+    const explicit = await runCli(['peek', 'rr-root', '-n', '2'])
+    expect(explicit.out.trim().split('\n')).toEqual(['line-39', 'line-40'])
+  })
+
   it('rejects partial numbers, fractions, negatives and junk for wait --timeout', async () => {
     await expectParseError(['wait', 'ghost', '--timeout', '5m'], '--timeout must be a whole number, got "5m"')
     await expectParseError(['wait', 'ghost', '--timeout', '300s'], '--timeout must be a whole number, got "300s"')

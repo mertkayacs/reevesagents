@@ -390,12 +390,12 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the last 20 lines. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Defaults to the peek_lines setting. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
     inputSchema: {
       type: 'object',
       properties: {
         agent_id: { type: 'string' },
-        lines: { type: 'number', description: 'How many lines, default 20.' },
+        lines: { type: 'number', description: 'How many lines. Defaults to the peek_lines setting.' },
         if_changed: { type: 'string', description: 'The hash from the last read, or "" for the first. Answers { unchanged: true, hash } when the output still has that hash, otherwise { output, hash }.' },
         compact: { type: 'boolean', description: 'Drop border-only lines and collapse repeated blank lines.' },
       },
@@ -405,14 +405,14 @@ const TOOLS: ToolDef[] = [
       // peekAgent swallows a missing-agent error and returns '', so validate
       // first to give callers a clean "agent not found" instead of empty output.
       findAgent(String(a.agent_id))
-      let lines = 20
+      let lines: number | undefined
       if (a.lines !== undefined) {
         if (typeof a.lines !== 'number' || !Number.isInteger(a.lines) || a.lines < 1) {
           return fail('lines must be a positive integer')
         }
         lines = a.lines
       }
-      const text = peekAgent(String(a.agent_id), lines)
+      const text = peekAgent(String(a.agent_id), lines ?? loadConfig().global.peek_lines)
       // compact shapes the text first, so the hash describes exactly what a caller
       // gets back: a hash of the uncompacted text would never match the next call.
       const output = a.compact === true ? compactText(text) : text
