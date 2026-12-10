@@ -398,12 +398,18 @@ export function notificationSummary(root = stateRoot()): NotificationSummary {
       byTarget.set(key, { run_id: event.run_id, agent_id: event.agent_id, latest_ts: event.received_at })
     }
   }
+  const targets = [...byTarget.values()]
+  const limit = 50
+  const unreadBy = targets.length <= limit
+    ? targets
+    : targets.slice().sort((one, other) =>
+      one.latest_ts < other.latest_ts ? 1 : one.latest_ts > other.latest_ts ? -1 : 0).slice(0, limit)
   return {
     latest_seq: latest,
     read_seq: readSeq,
     unread: unreadEvents.length,
     latest_ts: newest ? newest.received_at : null,
-    unread_by: [...byTarget.values()].slice(-50),
+    unread_by: unreadBy,
   }
 }
 
