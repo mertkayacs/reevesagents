@@ -968,3 +968,45 @@ describe('peek --compact', () => {
     expect(JSON.parse(compact)).toEqual({ agent_id: 'rr-root', lines: ['first', '', 'second'] })
   })
 })
+
+// `reevesagents help` must print the usage text, not launch the TUI. The TUI
+// branch is taken for any first arg that is not a known subcommand; commander
+// 15 creates its built-in `help` command lazily at parse time, so the routing
+// helper has to accept it explicitly.
+describe('entry routing accepts `help`', () => {
+  it('routes `help` to the parser instead of the TUI branch', async () => {
+    await loadCli()
+    const { program, isSubcommandInvocation } = await import('../src/surfaces/cli/index.js')
+    expect(isSubcommandInvocation(program, 'help')).toBe(true)
+    expect(isSubcommandInvocation(program, 'doctor')).toBe(true)
+    expect(isSubcommandInvocation(program, '--version')).toBe(true)
+    expect(isSubcommandInvocation(program, 'definitely-not-a-command')).toBe(false)
+    expect(isSubcommandInvocation(program, undefined)).toBe(false)
+  })
+
+  it('prints the usage text for `help` via the commander help command', async () => {
+    const program = await loadCli()
+    const lines: string[] = []
+    program.configureOutput({ writeOut: (text: string) => lines.push(text), writeErr: () => {} })
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`process.exit(${code ?? 0})`)
+    }) as never)
+    let error: { code?: string } | null = null
+    try {
+      await program.parseAsync(['help'], { from: 'user' })
+    } catch (caught) {
+      error = caught as { code?: string }
+    } finally {
+      logSpy.mockRestore()
+      errSpy.mockRestore()
+      exitSpy.mockRestore()
+    }
+    expect(error?.code).toBe('commander.help')
+    const out = lines.join('')
+    expect(out).toContain('Usage: reevesagents')
+    expect(out).toContain('help [command]')
+    expect(out).toContain('doctor')
+  })
+})
