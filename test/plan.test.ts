@@ -5,7 +5,7 @@
 
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
@@ -469,7 +469,7 @@ describe('path containment on real paths', () => {
       mkdirSync(join(root, 'docs'), { recursive: true })
       writeFileSync(join(root, 'docs', 'plan.md'), WITH_IDS)
       const resolved = resolveRepositoryPath('docs/plan.md', root)
-      expect(resolved.relative).toBe('docs/plan.md')
+      expect(resolved.relative).toBe(join('docs', 'plan.md'))
       expect(resolved.absolute).toBe(join(realpathSync(root), 'docs', 'plan.md'))
     })
   })
@@ -491,9 +491,68 @@ describe('path containment on real paths', () => {
 
   it('refuses a missing file and a path outside the project', () => {
     withRoot(root => {
-      expect(() => resolveRepositoryPath('docs/nope.md', root)).toThrow(/does not exist/)
-      expect(() => resolveRepositoryPath('/etc/hosts', root)).toThrow(/outside the repository/)
+      const outside = mkdtempSync(join(tmpdir(), 'reeves-plan-outside-'))
+      try {
+        const outsideFile = join(outside, 'outside-plan.md')
+        writeFileSync(outsideFile, WITH_IDS)
+        expect(() => resolveRepositoryPath('docs/nope.md', root)).toThrow(/does not exist/)
+        expect(() => resolveRepositoryPath(outsideFile, root)).toThrow(/outside the repository/)
+      } finally {
+        rmSync(outside, { recursive: true, force: true })
+      }
     })
+  })
+
+  it('accepts Windows paths inside the repository and refuses outside or root paths', () => {
+    const existing = new Map<string, string>([
+      ['C:\\repo', 'C:\\repo'],
+      ['C:\\repo\\docs\\plan.md', 'C:\\repo\\docs\\plan.md'],
+      ['C:\\repo\\docs\\escape.md', 'C:\\outside\\secret.md'],
+      ['C:\\repo-extra\\plan.md', 'C:\\repo-extra\\plan.md'],
+      ['D:\\plan.md', 'D:\\plan.md'],
+    ])
+    const mockRealpath = (target: string) => {
+      const resolved = existing.get(target)
+      if (!resolved) throw new Error(`ENOENT: ${target}`)
+      return resolved
+    }
+    const deps = { path: win32, realpath: mockRealpath }
+
+    expect(resolveRepositoryPath('docs\\plan.md', 'C:\\repo', deps)).toEqual({
+      absolute: 'C:\\repo\\docs\\plan.md',
+      relative: 'docs\\plan.md',
+    })
+    expect(resolveRepositoryPath('C:\\repo\\docs\\plan.md', 'C:\\repo', deps)).toEqual({
+      absolute: 'C:\\repo\\docs\\plan.md',
+      relative: 'docs\\plan.md',
+    })
+    expect(() => resolveRepositoryPath('docs\\escape.md', 'C:\\repo', deps)).toThrow(/outside the repository/)
+    expect(() => resolveRepositoryPath('C:\\repo-extra\\plan.md', 'C:\\repo', deps)).toThrow(/outside the repository/)
+    expect(() => resolveRepositoryPath('D:\\plan.md', 'C:\\repo', deps)).toThrow(/outside the repository/)
+    expect(() => resolveRepositoryPath('C:\\repo', 'C:\\repo', deps)).toThrow(/outside the repository/)
+  })
+
+  it('enforces containment with POSIX node:path helpers including sibling prefix paths and root', () => {
+    const existing = new Map<string, string>([
+      ['/repo', '/repo'],
+      ['/repo/docs/plan.md', '/repo/docs/plan.md'],
+      ['/repo/docs/escape.md', '/outside/secret.md'],
+      ['/repo-extra/plan.md', '/repo-extra/plan.md'],
+    ])
+    const mockRealpath = (target: string) => {
+      const resolved = existing.get(target)
+      if (!resolved) throw new Error(`ENOENT: ${target}`)
+      return resolved
+    }
+    const deps = { path: posix, realpath: mockRealpath }
+
+    expect(resolveRepositoryPath('docs/plan.md', '/repo', deps)).toEqual({
+      absolute: '/repo/docs/plan.md',
+      relative: 'docs/plan.md',
+    })
+    expect(() => resolveRepositoryPath('docs/escape.md', '/repo', deps)).toThrow(/outside the repository/)
+    expect(() => resolveRepositoryPath('/repo-extra/plan.md', '/repo', deps)).toThrow(/outside the repository/)
+    expect(() => resolveRepositoryPath('/repo', '/repo', deps)).toThrow(/outside the repository/)
   })
 })
 
