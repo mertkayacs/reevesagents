@@ -164,13 +164,30 @@ function checkTools(): CheckResult {
   return { name: 'tools', status: 'ok', detail }
 }
 
-function checkPathAccess(name: string, path: string): CheckResult {
+export function checkPathAccess(name: string, path: string, accessFn = accessSync): CheckResult {
   if (!existsSync(path)) return { name, status: 'warn', detail: `${path} (will be created on first use)` }
   try {
-    accessSync(path, constants.R_OK | constants.W_OK)
+    accessFn(path, constants.R_OK | constants.W_OK | constants.X_OK)
     return { name, status: 'ok', detail: path }
   } catch {
-    return { name, status: 'fail', detail: `${path} (not readable/writable)` }
+    const missing = (
+      [
+        [constants.R_OK, 'readable'],
+        [constants.W_OK, 'writable'],
+        [constants.X_OK, 'searchable'],
+      ] as const
+    )
+      .filter(([flag]) => {
+        try {
+          accessFn(path, flag)
+          return false
+        } catch {
+          return true
+        }
+      })
+      .map(([, label]) => label)
+    const reason = missing.length > 0 ? missing.join('/') : 'readable/writable/searchable'
+    return { name, status: 'fail', detail: `${path} (not ${reason})` }
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { chmodSync, constants, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -127,4 +127,46 @@ describe('doctor', () => {
     expect(check!.detail).toContain('Perplexity CLI')
     expect(check!.detail).toMatch(/(installed|missing)/)
   })
+
+  it('checkPathAccess requires read, write, and search permissions and names what is missing', async () => {
+    const { checkPathAccess } = await import('../src/core/doctor.js')
+    expect(checkPathAccess('state dir', join(tmpDir, 'missing')).status).toBe('warn')
+    expect(checkPathAccess('state dir', tmpDir)).toEqual({ name: 'state dir', status: 'ok', detail: tmpDir })
+
+    const noSearchCheck = checkPathAccess('state dir', tmpDir, (_p, mode) => {
+      if ((mode ?? 0) & constants.X_OK) throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+    })
+    expect(noSearchCheck).toEqual({
+      name: 'state dir',
+      status: 'fail',
+      detail: `${tmpDir} (not searchable)`,
+    })
+
+    const noAccessCheck = checkPathAccess('runs dir', tmpDir, () => {
+      throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+    })
+    expect(noAccessCheck).toEqual({
+      name: 'runs dir',
+      status: 'fail',
+      detail: `${tmpDir} (not readable/writable/searchable)`,
+    })
+  })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'fails a state directory with mode 0600 (not searchable)',
+    async () => {
+      const { runDoctor } = await import('../src/core/doctor.js')
+      const stateDir = join(tmpDir, 'unsearchable-state')
+      mkdirSync(stateDir, { mode: 0o700 })
+      chmodSync(stateDir, 0o600)
+      process.env.REEVES_REGISTRY = stateDir
+      try {
+        const check = runDoctor().checks.find(c => c.name === 'state dir')
+        expect(check?.status).toBe('fail')
+        expect(check?.detail).toContain('not searchable')
+      } finally {
+        chmodSync(stateDir, 0o700)
+      }
+    },
+  )
 })
