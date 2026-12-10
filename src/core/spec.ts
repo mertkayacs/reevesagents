@@ -10,6 +10,8 @@
 // here. A spec with no requirements or no checks is only accepted when the caller explicitly
 // allows it, and it then carries `unstructured: true` forever, so the downgrade stays visible.
 
+import { createHash } from 'node:crypto'
+
 export interface BlockSpec {
   // Unique inside the flow; the dedupe key for "this block was already dispatched".
   id: string
@@ -171,11 +173,12 @@ export function specFromMarkdown(text: string, sourcePath = '', options: Validat
   const title = (heading ? heading.replace(/^#\s+/, '') : firstLine ?? '')
     .trim()
     .slice(0, SPEC_LIMITS.title)
-  const idSeed = title
+  const asciiSlug = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, SPEC_LIMITS.id) || 'block'
+    .slice(0, SPEC_LIMITS.id)
+  const idSeed = asciiSlug || (title ? `block-${createHash('sha256').update(title).digest('hex').slice(0, 8)}` : 'block')
   return validateSpec(
     { id: idSeed, title: title || idSeed, body: normalized, source_path: sourcePath },
     { ...options, allowUnstructured: true },

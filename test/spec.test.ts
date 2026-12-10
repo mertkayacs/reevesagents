@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  SPEC_ID_PATTERN,
   SPEC_LIMITS,
   formatSpecIssues,
   parseSpecJson,
@@ -167,6 +168,27 @@ describe('specFromMarkdown', () => {
     const result = specFromMarkdown('just text\nmore')
     expect(result.spec?.title).toBe('just text')
     expect(result.spec?.id).toBe('just-text')
+  })
+
+  it('gives distinct stable ASCII ids for different non-ASCII headings while keeping ASCII ids unchanged', () => {
+    const first = specFromMarkdown('# 登录认证\n\nbody one')
+    const second = specFromMarkdown('# 订单结算\n\nbody two')
+    const sameAgain = specFromMarkdown('# 登录认证\n\nupdated body')
+    const ascii = specFromMarkdown('# Release Gate 2\n\nbody')
+
+    expect(first.issues).toEqual([])
+    expect(second.issues).toEqual([])
+    expect(first.spec?.id).toMatch(SPEC_ID_PATTERN)
+    expect(second.spec?.id).toMatch(SPEC_ID_PATTERN)
+    expect(first.spec?.id).not.toBe(second.spec?.id)
+    expect(sameAgain.spec?.id).toBe(first.spec?.id)
+    expect(ascii.spec?.id).toBe('release-gate-2')
+
+    const collision = specFromMarkdown('# 登录认证\n\nanother body', '', {
+      existingIds: [first.spec!.id],
+    })
+    expect(collision.spec).toBeNull()
+    expect(issueFields(collision)).toContain('id')
   })
 })
 
