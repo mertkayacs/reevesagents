@@ -1021,6 +1021,8 @@ describe('entry routing accepts `help`', () => {
     expect(isSubcommandInvocation(program, 'help')).toBe(true)
     expect(isSubcommandInvocation(program, 'doctor')).toBe(true)
     expect(isSubcommandInvocation(program, '--version')).toBe(true)
+    expect(isSubcommandInvocation(program, '-h')).toBe(true)
+    expect(isSubcommandInvocation(program, '-V')).toBe(true)
     expect(isSubcommandInvocation(program, 'definitely-not-a-command')).toBe(false)
     expect(isSubcommandInvocation(program, undefined)).toBe(false)
   })
