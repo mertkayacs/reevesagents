@@ -84,7 +84,7 @@ describe('MCP read with compact', () => {
 
   it('passes omitted or positive integer lines to peekAgent', async () => {
     await readTool({})
-    expect(runtime.peekAgent).toHaveBeenLastCalledWith('a1', 20)
+    expect(runtime.peekAgent).toHaveBeenLastCalledWith('a1', 10)
 
     await readTool({ lines: 12 })
     expect(runtime.peekAgent).toHaveBeenLastCalledWith('a1', 12)

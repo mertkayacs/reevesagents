@@ -390,7 +390,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'read',
-    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Use it to see what the agent printed or is waiting on. Defaults to the peek_lines setting. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
+    description: 'Read one agent\'s recent terminal output, ANSI-stripped and secret-redacted. Defaults to the peek_lines setting. Pass if_changed ("" first, then the returned hash) to get { unchanged: true, hash } instead of repeated output. compact: true drops border-only and repeated blank lines.',
     inputSchema: {
       type: 'object',
       properties: {
