@@ -5,9 +5,12 @@ import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-export function expandHome(p: string): string {
+export function expandHome(p: string, platform: string = process.platform): string {
   if (p === '~') return homedir()
   if (p.startsWith('~/')) return join(homedir(), p.slice(2))
+  // `~\project` is the usual spelling on native Windows; a backslash is a valid
+  // file name character on POSIX, so the prefix only expands there.
+  if (platform === 'win32' && p.startsWith('~\\')) return join(homedir(), p.slice(2))
   return p
 }
 

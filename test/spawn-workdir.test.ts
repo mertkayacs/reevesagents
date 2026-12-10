@@ -25,6 +25,24 @@ describe('spawn working directory resolution', () => {
       const { expandHome } = await import('../src/core/provider-launch.js')
       expect(expandHome('relative/path')).toBe('relative/path')
     })
+
+    it('expands ~\\projects on win32', async () => {
+      const { expandHome } = await import('../src/core/provider-launch.js')
+      expect(expandHome('~\\projects', 'win32')).toBe(join(homedir(), 'projects'))
+    })
+
+    it('keeps ~ and ~/projects the same on win32', async () => {
+      const { expandHome } = await import('../src/core/provider-launch.js')
+      expect(expandHome('~', 'win32')).toBe(homedir())
+      expect(expandHome('~/projects', 'win32')).toBe(join(homedir(), 'projects'))
+    })
+
+    it('leaves ~\\projects unchanged on linux and darwin', async () => {
+      const { expandHome } = await import('../src/core/provider-launch.js')
+      // A backslash is a valid file name character on POSIX, not a separator.
+      expect(expandHome('~\\projects', 'linux')).toBe('~\\projects')
+      expect(expandHome('~\\projects', 'darwin')).toBe('~\\projects')
+    })
   })
 
   describe('resolveWorkingDir', () => {
