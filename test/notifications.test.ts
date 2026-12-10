@@ -385,7 +385,7 @@ describe('the watermark', () => {
     expect(again.unread_by.find(entry => entry.agent_id === 'dev-1')!.latest_ts).toBe(newest.received_at)
   })
 
-  it('keeps the 50 newest targets when more than 50 have unread news', () => {
+  it('keeps the 50 newest targets when over 50 have unread news', () => {
     const stamp = (at: number) => new Date(Date.parse('2026-01-01T00:00:00.000Z') + at * 1000).toISOString()
     const events = Array.from({ length: 51 }, (_, index) => ({
       seq: index + 1,
@@ -419,7 +419,6 @@ describe('the watermark', () => {
     }
     expect(notificationSummary().unread_by.map(entry => entry.agent_id)).toEqual(['a', 'b', 'c'])
   })
-
 
   it('carries the watermark, so another tab sees a read on the state frame', () => {
     const first = appendNotification(valid({ title: 'one' })).event
