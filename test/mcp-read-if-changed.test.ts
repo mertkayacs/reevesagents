@@ -51,6 +51,16 @@ describe('MCP read with if_changed', () => {
     expect(await read({})).toBe('frame one')
   })
 
+  it('uses the configured line count unless lines is provided', async () => {
+    const { setConfigValues } = await import('../src/core/config.js')
+    setConfigValues({ peek_lines: 5 })
+    const pane = Array.from({ length: 40 }, (_, index) => `line-${index + 1}`)
+    runtime.peekAgent.mockImplementation((_id, lines = pane.length) => pane.slice(-lines).join('\n'))
+
+    expect((await read({})).split('\n')).toEqual(pane.slice(-5))
+    expect((await read({ lines: 2 })).split('\n')).toEqual(pane.slice(-2))
+  })
+
   it('an empty if_changed returns the output and its hash', async () => {
     expect(await read({ if_changed: '' })).toEqual({ output: 'frame one', hash: sha('frame one') })
   })
