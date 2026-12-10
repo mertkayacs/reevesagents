@@ -4,13 +4,15 @@
 import { listAgents, listRuns } from '../../core/runs.js'
 import type { AgentRecord, RunRecord } from '../../core/types.js'
 
+export class AmbiguousRunIdError extends Error {}
+
 export function resolveRun(id: string): RunRecord {
   const runs = listRuns()
   const exact = runs.find(run => run.id === id || run.name === id)
   if (exact) return exact
   const matches = runs.filter(run => run.id.startsWith(id) || run.name.startsWith(id))
   if (matches.length === 1) return matches[0]!
-  if (matches.length > 1) throw new Error(`ambiguous run id: ${matches.map(run => run.id).join(', ')}`)
+  if (matches.length > 1) throw new AmbiguousRunIdError(`ambiguous run id: ${matches.map(run => run.id).join(', ')}`)
   throw new Error(`run not found: ${id}`)
 }
 

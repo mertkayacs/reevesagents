@@ -883,6 +883,29 @@ describe('cli parity', () => {
       }
     })
   })
+
+  describe('open', () => {
+    it('reports ambiguous run id when a prefix matches multiple runs', async () => {
+      const { writeRun } = await import('../src/core/runs.js')
+      writeRun(makeRun('aa11', { name: 'feature x' }))
+      writeRun(makeRun('aa22', { name: 'feature y' }))
+
+      await expect(runCli(['open', 'feature'])).rejects.toThrow(/ambiguous run id: aa11, aa22/)
+      await expect(runCli(['open', 'nonexistent'])).rejects.toThrow(/agent not found: nonexistent/)
+    })
+
+    it('still opens unique run, agent, and exact agent nickname over ambiguous run prefix', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      wireTmux()
+      writeRun(makeRun('aa11', { name: 'feature x' }))
+      writeRun(makeRun('aa22', { name: 'feature y' }))
+      writeAgent(makeAgent('ag1', 'aa11', { nickname: 'feature' }))
+
+      await expect(runCli(['open', 'feature x'])).rejects.toThrow(/tmux session not found: reeves-aa11/)
+      await expect(runCli(['open', 'ag1'])).rejects.toThrow(/tmux session not found: reeves-aa11/)
+      await expect(runCli(['open', 'feature'])).rejects.toThrow(/tmux session not found: reeves-aa11/)
+    })
+  })
 })
 
 // `wait --timeout` / `wait --lines` / `peek -n` must accept only complete base-10 integers.
