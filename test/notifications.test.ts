@@ -385,6 +385,42 @@ describe('the watermark', () => {
     expect(again.unread_by.find(entry => entry.agent_id === 'dev-1')!.latest_ts).toBe(newest.received_at)
   })
 
+  it('keeps the 50 newest targets when more than 50 have unread news', () => {
+    const stamp = (at: number) => new Date(Date.parse('2026-01-01T00:00:00.000Z') + at * 1000).toISOString()
+    const events = Array.from({ length: 51 }, (_, index) => ({
+      seq: index + 1,
+      id: `e${index + 1}`,
+      ts: stamp(index + 1),
+      received_at: stamp(index + 1),
+      run_id: 'run-1',
+      run_name: 'demo',
+      project: 'proj',
+      agent_id: `agent-${index + 1}`,
+      agent_nickname: '',
+      kind: 'agent.needs_human',
+      severity: 'warn',
+      title: 'needs you',
+      detail: '',
+      source: 'product',
+    }))
+    events.push({ ...events[0]!, seq: 52, id: 'e52', ts: stamp(100), received_at: stamp(100), title: 'newest for agent-1' })
+    writeFileSync(notificationPaths(root).log, `${events.map(event => JSON.stringify(event)).join('\n')}\n`)
+
+    const agents = notificationSummary().unread_by.map(entry => entry.agent_id)
+    expect(agents).toHaveLength(50)
+    expect(agents).toContain('agent-1')
+    expect(agents).not.toContain('agent-2')
+    expect(agents[0]).toBe('agent-1')
+  })
+
+  it('keeps first-seen order when 50 or fewer targets have unread news', () => {
+    for (const agentId of ['a', 'b', 'c']) {
+      appendNotification(valid({ run_id: 'run-1', agent_id: agentId, title: `for ${agentId}` }))
+    }
+    expect(notificationSummary().unread_by.map(entry => entry.agent_id)).toEqual(['a', 'b', 'c'])
+  })
+
+
   it('carries the watermark, so another tab sees a read on the state frame', () => {
     const first = appendNotification(valid({ title: 'one' })).event
     expect(notificationSummary().read_seq).toBe(0)
