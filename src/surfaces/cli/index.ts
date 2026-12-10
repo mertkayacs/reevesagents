@@ -104,7 +104,7 @@ export function isSubcommandInvocation(program: Command, firstArg: string | unde
   if (!firstArg) return false
   const knownSubcommands = new Set(program.commands.map(command => command.name()))
   knownSubcommands.add('help')
-  return knownSubcommands.has(firstArg) || firstArg.startsWith('--')
+  return knownSubcommands.has(firstArg) || firstArg.startsWith('-')
 }
 
 function runCli(): void {
