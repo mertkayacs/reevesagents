@@ -61,12 +61,12 @@ function mergeDefaults(raw: unknown): Config {
 
   if (typeof obj.global === 'object' && obj.global !== null) {
     const g = obj.global as Record<string, unknown>
-    if (typeof g.peek_interval_ms === 'number' && g.peek_interval_ms > 0) merged.global.peek_interval_ms = g.peek_interval_ms
-    if (typeof g.peek_lines === 'number' && g.peek_lines > 0) merged.global.peek_lines = g.peek_lines
-    if (typeof g.max_depth === 'number' && g.max_depth > 0) merged.global.max_depth = g.max_depth
-    if (typeof g.max_agents === 'number' && g.max_agents > 0) merged.global.max_agents = g.max_agents
-    if (typeof g.ready_delay_ms === 'number' && g.ready_delay_ms >= 0) merged.global.ready_delay_ms = g.ready_delay_ms
-    if (typeof g.max_lifetime_ms === 'number' && g.max_lifetime_ms >= 0) merged.global.max_lifetime_ms = g.max_lifetime_ms
+    if (typeof g.peek_interval_ms === 'number' && Number.isInteger(g.peek_interval_ms) && g.peek_interval_ms > 0) merged.global.peek_interval_ms = g.peek_interval_ms
+    if (typeof g.peek_lines === 'number' && Number.isInteger(g.peek_lines) && g.peek_lines > 0) merged.global.peek_lines = g.peek_lines
+    if (typeof g.max_depth === 'number' && Number.isInteger(g.max_depth) && g.max_depth > 0) merged.global.max_depth = g.max_depth
+    if (typeof g.max_agents === 'number' && Number.isInteger(g.max_agents) && g.max_agents > 0) merged.global.max_agents = g.max_agents
+    if (typeof g.ready_delay_ms === 'number' && Number.isInteger(g.ready_delay_ms) && g.ready_delay_ms >= 0) merged.global.ready_delay_ms = g.ready_delay_ms
+    if (typeof g.max_lifetime_ms === 'number' && Number.isInteger(g.max_lifetime_ms) && g.max_lifetime_ms >= 0) merged.global.max_lifetime_ms = g.max_lifetime_ms
     if (g.default_permissions === 'skip' || g.default_permissions === 'ask') merged.global.default_permissions = g.default_permissions as Permissions
     if (isLanguageCode(g.language)) merged.global.language = g.language
     if (g.web_theme === 'dark' || g.web_theme === 'light') merged.global.web_theme = g.web_theme
@@ -74,9 +74,9 @@ function mergeDefaults(raw: unknown): Config {
     // stays in force, so this is nonneg-int rather than posint.
     // `0` disables the pulse, so this is nonneg-int rather than posint; a fraction is not a duration anyone meant.
     if (typeof g.agent_pulse_ms === 'number' && Number.isInteger(g.agent_pulse_ms) && g.agent_pulse_ms >= 0) merged.global.agent_pulse_ms = g.agent_pulse_ms
-    if (typeof g.review_min_seconds === 'number' && g.review_min_seconds >= 0) merged.global.review_min_seconds = g.review_min_seconds
-    if (typeof g.review_evidence_retries === 'number' && g.review_evidence_retries > 0) merged.global.review_evidence_retries = g.review_evidence_retries
-    if (typeof g.dispatch_confirm_seconds === 'number' && g.dispatch_confirm_seconds > 0) merged.global.dispatch_confirm_seconds = g.dispatch_confirm_seconds
+    if (typeof g.review_min_seconds === 'number' && Number.isInteger(g.review_min_seconds) && g.review_min_seconds >= 0) merged.global.review_min_seconds = g.review_min_seconds
+    if (typeof g.review_evidence_retries === 'number' && Number.isInteger(g.review_evidence_retries) && g.review_evidence_retries > 0) merged.global.review_evidence_retries = g.review_evidence_retries
+    if (typeof g.dispatch_confirm_seconds === 'number' && Number.isInteger(g.dispatch_confirm_seconds) && g.dispatch_confirm_seconds > 0) merged.global.dispatch_confirm_seconds = g.dispatch_confirm_seconds
   }
 
   return merged

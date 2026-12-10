@@ -83,4 +83,89 @@ describe('config', () => {
       spy.mockRestore()
     }
   })
+
+  it('ignores fractional and negative numeric values in config.json and falls back to defaults', async () => {
+    writeFileSync(cfgPath, JSON.stringify({
+      version: 2,
+      global: {
+        peek_lines: 1.5,
+        peek_interval_ms: 500.5,
+        max_depth: 2.5,
+        max_agents: 2.5,
+        ready_delay_ms: 10.5,
+        max_lifetime_ms: 0.5,
+        review_min_seconds: 3.5,
+        review_evidence_retries: 1.5,
+        dispatch_confirm_seconds: 1.5,
+        agent_pulse_ms: 100.5,
+      },
+    }), 'utf-8')
+    const { loadConfig, defaultConfig } = await import('../src/core/config.js')
+    const loaded = loadConfig()
+    const defaults = defaultConfig()
+    expect(loaded.global).toEqual(defaults.global)
+
+    writeFileSync(cfgPath, JSON.stringify({
+      version: 2,
+      global: {
+        peek_lines: 0,
+        peek_interval_ms: -100,
+        max_depth: -1,
+        max_agents: '10',
+        ready_delay_ms: -1,
+        max_lifetime_ms: -5,
+        review_min_seconds: -1,
+        review_evidence_retries: 0,
+        dispatch_confirm_seconds: true,
+        agent_pulse_ms: -1,
+        unknown_key: 42,
+      },
+    }), 'utf-8')
+    const loadedBad = loadConfig()
+    expect(loadedBad.global).toEqual(defaults.global)
+    expect('unknown_key' in loadedBad.global).toBe(false)
+  })
+
+  it('preserves valid integer values including zero for nonneg-int fields', async () => {
+    writeFileSync(cfgPath, JSON.stringify({
+      version: 2,
+      global: {
+        peek_lines: 25,
+        peek_interval_ms: 2500,
+        max_depth: 3,
+        max_agents: 50,
+        ready_delay_ms: 0,
+        max_lifetime_ms: 0,
+        review_min_seconds: 0,
+        review_evidence_retries: 2,
+        dispatch_confirm_seconds: 45,
+        agent_pulse_ms: 0,
+      },
+    }), 'utf-8')
+    const { loadConfig } = await import('../src/core/config.js')
+    const loaded = loadConfig()
+    expect(loaded.global.peek_lines).toBe(25)
+    expect(loaded.global.peek_interval_ms).toBe(2500)
+    expect(loaded.global.max_depth).toBe(3)
+    expect(loaded.global.max_agents).toBe(50)
+    expect(loaded.global.ready_delay_ms).toBe(0)
+    expect(loaded.global.max_lifetime_ms).toBe(0)
+    expect(loaded.global.review_min_seconds).toBe(0)
+    expect(loaded.global.review_evidence_retries).toBe(2)
+    expect(loaded.global.dispatch_confirm_seconds).toBe(45)
+    expect(loaded.global.agent_pulse_ms).toBe(0)
+  })
+
+  it('rejects fractional and negative values for every numeric config field', async () => {
+    const { CONFIG_FIELDS, defaultConfig, loadConfig } = await import('../src/core/config.js')
+    const fields = CONFIG_FIELDS.filter(field => field.kind === 'posint' || field.kind === 'nonneg-int')
+    const defaults = defaultConfig().global
+
+    for (const { key } of fields) {
+      for (const value of [1.5, -1]) {
+        writeFileSync(cfgPath, JSON.stringify({ version: 2, global: { [key]: value } }), 'utf-8')
+        expect(loadConfig().global[key], `${key}: ${value}`).toBe(defaults[key])
+      }
+    }
+  })
 })
