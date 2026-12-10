@@ -56,7 +56,10 @@ function opencodeAttached(): boolean {
   try {
     const cfg = readOpencodeConfig(opencodeConfigPath())
     const mcp = cfg.mcp as Record<string, unknown> | undefined
-    return !!mcp && typeof mcp === 'object' && SERVER_NAME in mcp
+    if (!mcp || typeof mcp !== 'object' || !(SERVER_NAME in mcp)) return false
+    // OpenCode does not load an entry with `enabled: false`, so it is not attached.
+    // A missing field means enabled, which is OpenCode's default.
+    return (mcp[SERVER_NAME] as { enabled?: unknown } | undefined)?.enabled !== false
   } catch {
     return false
   }
