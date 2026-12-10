@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AgentRecord, RunRecord } from '../src/core/types.js'
@@ -59,6 +59,26 @@ function makeAgent(id: string, runId: string): AgentRecord {
     started_at: '2026-01-01T00:00:01.000Z',
     ended_at: null,
   }
+}
+
+// Write a pending approval record with a caller-chosen id so prefix matching
+// can be exercised with controlled id sets (createRunApproval uses randomUUID).
+function writeApprovalRecord(runId: string, id: string): void {
+  const dir = join(tmpDir, 'runs', runId, 'approvals')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, `${id}.json`), JSON.stringify({
+    id,
+    run_id: runId,
+    agent_id: `${runId}-agent`,
+    action: 'rm -rf build',
+    summary: 'clean the build directory before the release build',
+    details: {},
+    risk: 'medium',
+    status: 'pending',
+    decision_note: '',
+    requested_at: '2026-01-01T00:00:00.000Z',
+    resolved_at: null,
+  }))
 }
 
 describe('approvals', () => {
@@ -125,5 +145,40 @@ describe('approvals', () => {
   it('reads a missing approval as not found without leaking the path', async () => {
     const { readRunApproval } = await import('../src/core/approvals.js')
     expect(() => readRunApproval('r12', 'no-such-id')).toThrow('Approval not found: no-such-id')
+  })
+
+  it('resolves an approval by the short id `approvals` prints', async () => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    const { resolveRunApproval } = await import('../src/core/approvals.js')
+    writeRun(makeRun('r20'))
+    writeAgent(makeAgent('a7', 'r20'))
+    writeApprovalRecord('r20', 'aaaa1111-2222-3333-4444-555566667777')
+    writeApprovalRecord('r20', 'bbbb1111-2222-3333-4444-555566667777')
+
+    const resolved = resolveRunApproval('aaaa1111', 'approved', 'ok')
+    expect(resolved.id).toBe('aaaa1111-2222-3333-4444-555566667777')
+    expect(resolved.status).toBe('approved')
+    expect(resolved.decision_note).toBe('ok')
+  })
+
+  it('reports several prefix matches as ambiguous instead of picking one', async () => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    const { resolveRunApproval } = await import('../src/core/approvals.js')
+    writeRun(makeRun('r21'))
+    writeAgent(makeAgent('a8', 'r21'))
+    writeApprovalRecord('r21', 'aaaa1111-2222-3333-4444-555566667777')
+    writeApprovalRecord('r21', 'aaaa2222-2222-3333-4444-555566667777')
+
+    expect(() => resolveRunApproval('aaaa', 'approved', '')).toThrow('ambiguous approval id')
+  })
+
+  it('keeps the not-found error for a short id that matches nothing', async () => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    const { resolveRunApproval } = await import('../src/core/approvals.js')
+    writeRun(makeRun('r22'))
+    writeAgent(makeAgent('a9', 'r22'))
+    writeApprovalRecord('r22', 'aaaa1111-2222-3333-4444-555566667777')
+
+    expect(() => resolveRunApproval('deadbeef', 'denied', '')).toThrow('Approval not found: deadbeef')
   })
 })
