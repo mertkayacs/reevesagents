@@ -286,6 +286,39 @@ describe('mcp installer', () => {
       expect(hostStatus().find(h => h.key === 'opencode')!.attached).toBe(false)
     })
 
+    it('reports a disabled opencode entry as detached and enables it on re-attach', async () => {
+      wireEnv({ installed: new Set(['opencode']), listOutput: {} })
+      const dir = join(process.env.REEVES_HOME!, '.config', 'opencode')
+      mkdirSync(dir, { recursive: true })
+      const cfgPath = join(dir, 'opencode.json')
+      writeFileSync(cfgPath, JSON.stringify({
+        mcp: { reevesagents: { type: 'local', command: ['reevesagents', 'mcp'], enabled: false } },
+      }), 'utf-8')
+      const { attach, hostStatus } = await loadInstaller()
+
+      // OpenCode never loads a disabled server, so the host is not usable.
+      expect(hostStatus().find(h => h.key === 'opencode')!.attached).toBe(false)
+
+      attach('opencode')
+      expect(JSON.parse(readFileSync(cfgPath, 'utf-8')).mcp.reevesagents.enabled).toBe(true)
+      expect(hostStatus().find(h => h.key === 'opencode')!.attached).toBe(true)
+    })
+
+    it('still reports an opencode entry as attached when enabled is true or absent', async () => {
+      wireEnv({ installed: new Set(['opencode']), listOutput: {} })
+      const dir = join(process.env.REEVES_HOME!, '.config', 'opencode')
+      mkdirSync(dir, { recursive: true })
+      const cfgPath = join(dir, 'opencode.json')
+      const { hostStatus } = await loadInstaller()
+
+      writeFileSync(cfgPath, JSON.stringify({ mcp: { reevesagents: { type: 'local', command: ['x'], enabled: true } } }), 'utf-8')
+      expect(hostStatus().find(h => h.key === 'opencode')!.attached).toBe(true)
+
+      // OpenCode's default is on, so an entry that never says is attached too.
+      writeFileSync(cfgPath, JSON.stringify({ mcp: { reevesagents: { type: 'local', command: ['x'] } } }), 'utf-8')
+      expect(hostStatus().find(h => h.key === 'opencode')!.attached).toBe(true)
+    })
+
     it('returns ok:false when the drivable host is not installed', async () => {
       wireEnv({ installed: new Set(), listOutput: {} })
       const { attach } = await loadInstaller()
@@ -449,6 +482,21 @@ describe('mcp installer', () => {
       // No add was issued for an uninstalled host.
       const codexAdd = execFileSync.mock.calls.find(c => c[0] === 'codex' && c[1]?.[1] === 'add')
       expect(codexAdd).toBeUndefined()
+    })
+
+    it('rewrites a disabled opencode entry instead of skipping it as already attached', async () => {
+      wireEnv({ installed: new Set(['opencode']), listOutput: {} })
+      const dir = join(process.env.REEVES_HOME!, '.config', 'opencode')
+      mkdirSync(dir, { recursive: true })
+      const cfgPath = join(dir, 'opencode.json')
+      writeFileSync(cfgPath, JSON.stringify({
+        mcp: { reevesagents: { type: 'local', command: ['reevesagents', 'mcp'], enabled: false } },
+      }), 'utf-8')
+      const { attachAll } = await loadInstaller()
+
+      const result = attachAll().find(r => r.key === 'opencode')!
+      expect(result.message).toBe('attached')
+      expect(JSON.parse(readFileSync(cfgPath, 'utf-8')).mcp.reevesagents.enabled).toBe(true)
     })
 
     it('returns an empty list when no drivable host is installed', async () => {
