@@ -1085,7 +1085,7 @@ export function sendWhenIdle(agentId: string, text: string, options: IdleSendOpt
   // A configurable window, not a fixed nap: a cold provider can spend most of a minute before its first
   // turn shows a busy marker, and the flow calls that a failed dispatch. It is also the window in which a collapsed
   // paste counts as ours, and the window in which a pane that was busy is still not free to type into.
-  const confirmMs = Math.max(timings.confirmMs ?? timings.submitWaitMs, 0)
+  const confirmMs = Math.max(options.timings?.confirmMs ?? loadConfig().global.dispatch_confirm_seconds * 1000, 0)
   const pollMs = Math.max(timings.confirmPollMs ?? 1000, 1)
 
   // The gate, with the placeholder fallback confirmed by a second capture when that is what the frame needs (block 73).
