@@ -27,7 +27,7 @@ function findFixHint(check: { name: string; detail: string }): string | null {
       : null
   }
   if (check.name === 'providers' && check.detail.includes('missing')) return 'Install at least one supported provider CLI and make sure it is on PATH.'
-  if (check.name.endsWith('dir') && check.detail.includes('not readable/writable')) return 'Fix directory permissions or set REEVES_REGISTRY to a writable path.'
+  if (check.name.endsWith('dir') && check.detail.includes('(not ')) return 'Fix directory permissions or set REEVES_REGISTRY to a writable path.'
   return null
 }
 
