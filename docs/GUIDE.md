@@ -590,11 +590,13 @@ flow's fuse. A flow without a plan ignores the fuse and keeps the old meaning of
 `docs/implementation-plan.md`) into `~/.reeves/flows/<run-id>/plan.json`, so the flow knows what is done and
 what is left. The design is `docs/plan-model-design.md`; two rules matter when you use it:
 
-- the document decides **which items exist**, the mirror decides **what happened to them**. Editing the
-  document cannot close an item, and a closed item is never reopened by a tick — the disagreement is
-  reported as a *conflict* instead.
-- `done` means an ACCEPT of the commit that closed the item, or an explicit `flow plan set … --status done
-  --yes --note <why>`. A `[x]` you type yourself is not evidence.
+- the document decides **which items exist**, the mirror decides **what happened to them**. After the first
+  import, editing a checkbox in the document cannot close an item, and a closed item is never reopened by a
+  tick — the disagreement is reported as a *conflict* instead. Only the **first import** honours checkboxes
+  already ticked (`- [x]`) in the document, starting those items as `done` with `closed_by: "ticked_by_hand"`.
+- `done` otherwise means an ACCEPT of the commit that closed the item, or an explicit `flow plan set … --status
+  done --yes --note <why>`. On later imports, a `[x]` you type yourself is not evidence and does not close
+  anything.
 - the close is written back: the engine ticks that one line (`- [ ]` → `- [x]`, nothing else) and commits it
   as `chore(flow): mark <ID> done in the plan`. The commit is docs-only, so it asks for no review; a dirty tree
   defers the tick and the next clean pass writes it, and a document the engine cannot write is journalled
