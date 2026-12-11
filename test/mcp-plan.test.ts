@@ -121,6 +121,30 @@ describe('flow_plan', () => {
     expect(JSON.stringify(body)).not.toContain('requirements')
   })
 
+  it('keeps missing items out of waiting.needs_brief and waiting.blocked_owner', () => {
+    const planDoc = [
+      '- [ ] **P1.1.1** — still present brief',
+      '- [ ] **P1.1.2** — removed brief',
+      '- [ ] **P1.1.3** — removed blocked',
+    ].join('\n')
+    writeFileSync(join(registry, 'plan.md'), planDoc)
+    call('flow_plan_import', { run_id: RUN, file: join(registry, 'plan.md') })
+
+    const plan = readPlan(RUN)
+    plan.items[0]!.status = 'needs_brief'
+    plan.items[1]!.status = 'needs_brief'
+    plan.items[2]!.status = 'blocked_owner'
+    savePlan(plan)
+
+    writeFileSync(join(registry, 'plan.md'), '- [ ] **P1.1.1** — still present brief\n')
+    call('flow_plan_import', { run_id: RUN, file: join(registry, 'plan.md') })
+
+    const body = payload(call('flow_plan', { run_id: RUN }))
+    expect(body.waiting.missing).toEqual(['P1.1.2', 'P1.1.3'])
+    expect(body.waiting.needs_brief).toEqual(['P1.1.1'])
+    expect(body.waiting.blocked_owner).toEqual([])
+  })
+
   it('reads one item, and says so when the id is unknown', () => {
     call('flow_plan_import', { run_id: RUN, file: join(registry, 'plan.md') })
     const one = payload(call('flow_plan', { run_id: RUN, item_id: 'P1.1.1' }))
