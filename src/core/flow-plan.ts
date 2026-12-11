@@ -78,7 +78,7 @@ export function planOpenItems(view: PlanTickView): PlanItemTick[] {
 }
 
 export function planIsComplete(view: PlanTickView): boolean {
-  return view.items.every(item => TERMINAL.has(item.status)) && view.items.length > 0
+  return view.items.every(item => TERMINAL.has(item.status) && !item.missing) && view.items.length > 0
 }
 
 export type PlanNextOutcome =

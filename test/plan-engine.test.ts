@@ -11,9 +11,9 @@ import { tmpdir } from 'node:os'
 import { createFlowState, flowTick } from '../src/core/flow.js'
 import type { FlowObservations, FlowState } from '../src/core/flow.js'
 import { readFlow, saveFlow } from '../src/core/flow-store.js'
-import { attachSpec, createPlan, planPath, readPlan, savePlan } from '../src/core/plan.js'
+import { attachSpec, createPlan, importInto, planComplete, planPath, readPlan, savePlan } from '../src/core/plan.js'
 import type { Plan } from '../src/core/plan.js'
-import { planNext, planTickView, planWaitingForBrief } from '../src/core/flow-plan.js'
+import { planIsComplete, planNext, planTickView, planWaitingForBrief } from '../src/core/flow-plan.js'
 import { stepFlow } from '../src/core/flow-runner.js'
 import { writeAgent, writeRun } from '../src/core/runs.js'
 
@@ -557,5 +557,27 @@ describe('the runner with a plan on disk', () => {
     })
 
     expect(readPlan('run-1').items.find(item => item.id === 'P1.1')!.rounds).toBe(1)
+  })
+
+  it('treats a closed item that disappears from the document as incomplete', () => {
+    const closed = createPlan({
+      run_id: 'run-1',
+      source_path: 'docs/plan.md',
+      text: '- [x] **P1.1** — first item\n- [x] **P1.2** — second item\n',
+      now: NOW,
+      at: AT,
+    }).plan
+    expect(planComplete(closed)).toBe(true)
+    expect(planIsComplete(planTickView(closed, { perItem: 3, total: 12 }))).toBe(true)
+
+    const reimported = importInto(closed, {
+      run_id: 'run-1',
+      source_path: 'docs/plan.md',
+      text: '- [x] **P1.2** — second item\n',
+      now: NOW + 2,
+    }).plan
+    expect(reimported.items.find(item => item.id === 'P1.1')!.missing_since).not.toBeNull()
+    expect(planComplete(reimported)).toBe(false)
+    expect(planIsComplete(planTickView(reimported, { perItem: 3, total: 12 }))).toBe(false)
   })
 })
