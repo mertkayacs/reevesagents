@@ -1,5 +1,46 @@
 # Changelog
 
+## [2.9.0](https://github.com/EschatiaLabs/reevesagents/compare/v2.8.0...v2.9.0) (2026-12-11)
+
+
+### Features
+
+* **activity:** detect Claude Code busy and idle panes ([#403](https://github.com/EschatiaLabs/reevesagents/issues/403)) ([4f869fe](https://github.com/EschatiaLabs/reevesagents/commit/4f869fe6042204327ee1608b0222604d7592463a))
+* **mcp:** advertise every editable config field in set_config ([#387](https://github.com/EschatiaLabs/reevesagents/issues/387)) ([4251dbc](https://github.com/EschatiaLabs/reevesagents/commit/4251dbcc693e7758f5b62e64eeab11980ece3be0)), closes [#376](https://github.com/EschatiaLabs/reevesagents/issues/376)
+* **mcp:** support Grok Build as a user-scoped host ([#402](https://github.com/EschatiaLabs/reevesagents/issues/402)) ([7ac3a47](https://github.com/EschatiaLabs/reevesagents/commit/7ac3a475b0c006f4a5afed8f9b801e1d386d6bf3))
+* **notifications:** add the before cursor to the CLI and MCP ([#386](https://github.com/EschatiaLabs/reevesagents/issues/386)) ([c3a84b3](https://github.com/EschatiaLabs/reevesagents/commit/c3a84b3fdac634e454c4a7acbc40bade65a2356f)), closes [#375](https://github.com/EschatiaLabs/reevesagents/issues/375)
+* **providers:** add Oh My Hermes with manual initial delivery ([#356](https://github.com/EschatiaLabs/reevesagents/issues/356)) ([0f25ad8](https://github.com/EschatiaLabs/reevesagents/commit/0f25ad82ea1ee1f7e918810077f9e75da60f6cad))
+
+
+### Bug Fixes
+
+* **cli:** accept full ids and unique prefixes in delete-history ([#400](https://github.com/EschatiaLabs/reevesagents/issues/400)) ([0e8f3e0](https://github.com/EschatiaLabs/reevesagents/commit/0e8f3e0f07378d0334848a637dc8c7dde186dd74))
+* **cli:** accept the short id approvals prints in approve and deny ([#421](https://github.com/EschatiaLabs/reevesagents/issues/421)) ([fbdaadb](https://github.com/EschatiaLabs/reevesagents/commit/fbdaadb540e50d3a6b48c33ee9898aae4dace834))
+* **cli:** keep colons in the model part of agent specs ([#379](https://github.com/EschatiaLabs/reevesagents/issues/379)) ([7d5ea3e](https://github.com/EschatiaLabs/reevesagents/commit/7d5ea3e12a74bfcb8ea2160199cf6aff2a07ffe9)), closes [#367](https://github.com/EschatiaLabs/reevesagents/issues/367)
+* **cli:** keep tmux connection errors off the terminal in runs and reap ([#422](https://github.com/EschatiaLabs/reevesagents/issues/422)) ([7657cdb](https://github.com/EschatiaLabs/reevesagents/commit/7657cdb78e36a0a1fdda9122e0e63eebcfb14b98))
+* **cli:** print usage for reevesagents help instead of launching the TUI ([#423](https://github.com/EschatiaLabs/reevesagents/issues/423)) ([dc9c6a8](https://github.com/EschatiaLabs/reevesagents/commit/dc9c6a81bde444d9411f98e9fc61a7b2492cec04))
+* **cli:** reject invalid flow logs --tail and flow notes --round values ([#351](https://github.com/EschatiaLabs/reevesagents/issues/351)) ([72a2615](https://github.com/EschatiaLabs/reevesagents/commit/72a26156cbcfc310a5a3e11777b3df88cb63c54f)), closes [#340](https://github.com/EschatiaLabs/reevesagents/issues/340)
+* **cli:** reject invalid numeric options in flow start ([#352](https://github.com/EschatiaLabs/reevesagents/issues/352)) ([cf9a868](https://github.com/EschatiaLabs/reevesagents/commit/cf9a86892f2ee0608075209bfb2177e408ab1fdd)), closes [#341](https://github.com/EschatiaLabs/reevesagents/issues/341)
+* **cli:** route -h and -V to commander instead of the TUI ([#438](https://github.com/EschatiaLabs/reevesagents/issues/438)) ([ef37b24](https://github.com/EschatiaLabs/reevesagents/commit/ef37b24540594cec287bfcbbd7163ae4ece15b4f))
+* **config:** ignore fractional numeric values in mergeDefaults ([#427](https://github.com/EschatiaLabs/reevesagents/issues/427)) ([0ece827](https://github.com/EschatiaLabs/reevesagents/commit/0ece82789c52b91b9ea1f3a93d8edf8139dc07ff))
+* **core:** expand ~\project working directories on Windows ([#436](https://github.com/EschatiaLabs/reevesagents/issues/436)) ([857eadb](https://github.com/EschatiaLabs/reevesagents/commit/857eadb469464248ff205773007ece417f2bf7d3)), closes [#434](https://github.com/EschatiaLabs/reevesagents/issues/434)
+* **core:** keep the newest agents in the unread notification summary ([#439](https://github.com/EschatiaLabs/reevesagents/issues/439)) ([6eed4b5](https://github.com/EschatiaLabs/reevesagents/commit/6eed4b5ae574f14d3911b045f46801bcce1c220d))
+* **doctor:** require search permission in directory checks ([#440](https://github.com/EschatiaLabs/reevesagents/issues/440)) ([5791ed1](https://github.com/EschatiaLabs/reevesagents/commit/5791ed12101dcf914ed2c1edb67635a2c2c97a62))
+* honor the configured output count in peek and MCP read ([#425](https://github.com/EschatiaLabs/reevesagents/issues/425)) ([ed3ac7d](https://github.com/EschatiaLabs/reevesagents/commit/ed3ac7d1a5fd0e743e154e5a2fe195da8eb42716))
+* honor the flow start total round limit ([#426](https://github.com/EschatiaLabs/reevesagents/issues/426)) ([afd74b9](https://github.com/EschatiaLabs/reevesagents/commit/afd74b95e31530c51ab0232a14a43f0864c8c22c))
+* **mcp:** exclude missing plan items from flow_plan waiting lists ([#452](https://github.com/EschatiaLabs/reevesagents/issues/452)) ([44a3b93](https://github.com/EschatiaLabs/reevesagents/commit/44a3b93ecbb2c10ab730b7a3fc83af8c220e4846))
+* **mcp:** leave task text and inbox out of start_preset results ([#388](https://github.com/EschatiaLabs/reevesagents/issues/388)) ([cf668b7](https://github.com/EschatiaLabs/reevesagents/commit/cf668b7c46516ed38f9567f8d9d358fa194268bf)), closes [#369](https://github.com/EschatiaLabs/reevesagents/issues/369)
+* **mcp:** reject invalid lines values in read tool ([#389](https://github.com/EschatiaLabs/reevesagents/issues/389)) ([b6995a2](https://github.com/EschatiaLabs/reevesagents/commit/b6995a27afed1df4aa4b157b023d8fcaf6cd2ae4)), closes [#368](https://github.com/EschatiaLabs/reevesagents/issues/368)
+* **mcp:** reject invalid numeric fields in `flow_start` ([#380](https://github.com/EschatiaLabs/reevesagents/issues/380)) ([c2be7b6](https://github.com/EschatiaLabs/reevesagents/commit/c2be7b698b2c0f027605e3192705cf929b8ff222)), closes [#374](https://github.com/EschatiaLabs/reevesagents/issues/374)
+* **mcp:** reject unknown risk and status values in approval tools ([#453](https://github.com/EschatiaLabs/reevesagents/issues/453)) ([e4c6926](https://github.com/EschatiaLabs/reevesagents/commit/e4c692684fe796bd9c36a5ce9d794afcd0150e97))
+* **mcp:** report a disabled OpenCode entry as detached ([#437](https://github.com/EschatiaLabs/reevesagents/issues/437)) ([d4c486a](https://github.com/EschatiaLabs/reevesagents/commit/d4c486a56f325ce15b09095d928a8b1fccb20843)), closes [#433](https://github.com/EschatiaLabs/reevesagents/issues/433)
+* **plan:** exit with code 3 on conflicts in --json mode ([#451](https://github.com/EschatiaLabs/reevesagents/issues/451)) ([208cab4](https://github.com/EschatiaLabs/reevesagents/commit/208cab474a1e45f7c3a542a221251447ff72ef99))
+* **plan:** treat missing plan items as incomplete ([#455](https://github.com/EschatiaLabs/reevesagents/issues/455)) ([3908a1c](https://github.com/EschatiaLabs/reevesagents/commit/3908a1caffa2bc252431e82e06d00a626c078778))
+* **plan:** use node:path helpers for path containment checks ([#442](https://github.com/EschatiaLabs/reevesagents/issues/442)) ([27a2983](https://github.com/EschatiaLabs/reevesagents/commit/27a298367b06c131c4522a8451cfc77aa8cbab7b))
+* **presets:** leave ended agents out of presets saved from a run ([#457](https://github.com/EschatiaLabs/reevesagents/issues/457)) ([5e923b6](https://github.com/EschatiaLabs/reevesagents/commit/5e923b679301bbab18d32d19ae6c6c5a900c3eab))
+* **runtime:** use dispatch_confirm_seconds config in sendWhenIdle ([#428](https://github.com/EschatiaLabs/reevesagents/issues/428)) ([a1889d8](https://github.com/EschatiaLabs/reevesagents/commit/a1889d8ee002f5e2f024509156d1b29b4ba4d124))
+* **tick-status:** reject impossible calendar dates in systemd timestamps ([#441](https://github.com/EschatiaLabs/reevesagents/issues/441)) ([be365b9](https://github.com/EschatiaLabs/reevesagents/commit/be365b9a8354731ba2cb18e252715aadc44f5e8c))
+
 ## [2.8.0](https://github.com/mertkayacs/reevesagents/compare/v2.7.0...v2.8.0) (2026-12-07)
 
 
