@@ -235,6 +235,15 @@ describe('status and progress', () => {
     expect(planComplete(oneOpen)).toBe(false)
   })
 
+  it('treats a missing item as incomplete even when every status is terminal (issue #444)', () => {
+    const first = importNew(WITH_IDS)
+    const done = (item: (typeof first.plan.items)[number]) => ({ ...item, status: 'done' as const })
+    const withMissing = { ...first.plan, items: first.plan.items.map((item, index) => done(index === 0 ? { ...item, missing_since: AT } : item)) }
+    expect(planComplete(withMissing)).toBe(false)
+    const cleared = { ...withMissing, items: withMissing.items.map(item => ({ ...item, missing_since: null })) }
+    expect(planComplete(cleared)).toBe(true)
+  })
+
   it('refuses a manual done without --yes and a note, and accepts it with both', () => {
     const first = importNew(WITH_IDS)
     expect(() => setItemStatus(first.plan, { id: 'P1.2.1', status: 'done', now: NOW })).toThrow(/needs --yes/)

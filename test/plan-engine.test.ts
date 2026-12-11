@@ -13,7 +13,7 @@ import type { FlowObservations, FlowState } from '../src/core/flow.js'
 import { readFlow, saveFlow } from '../src/core/flow-store.js'
 import { attachSpec, createPlan, planPath, readPlan, savePlan } from '../src/core/plan.js'
 import type { Plan } from '../src/core/plan.js'
-import { planNext, planTickView, planWaitingForBrief } from '../src/core/flow-plan.js'
+import { planNext, planTickView, planWaitingForBrief, planIsComplete } from '../src/core/flow-plan.js'
 import { stepFlow } from '../src/core/flow-runner.js'
 import { writeAgent, writeRun } from '../src/core/runs.js'
 
@@ -93,6 +93,19 @@ function observationsFor(state: FlowState, plan: Plan, overrides: Partial<FlowOb
     ...overrides,
   }
 }
+
+describe('the plan_incomplete gate', () => {
+  it('counts a missing item as incomplete even when every status is terminal (issue #444)', () => {
+    const plan = planWithBriefs(['P1.1', 'P1.2', 'P1.3'])
+    const done = plan.items.map(item => ({ ...item, status: 'done' as const }))
+    const view = planTickView({ ...plan, items: done }, { perItem: 2, total: 8 })
+    expect(planIsComplete(view)).toBe(true)
+
+    const lost = done.map((item, index) => (index === 0 ? { ...item, missing_since: AT } : item))
+    const lostView = planTickView({ ...plan, items: lost }, { perItem: 2, total: 8 })
+    expect(planIsComplete(lostView)).toBe(false)
+  })
+})
 
 describe('picking the next item', () => {
   it('takes the first item that has a brief, and reports the ones that do not', () => {

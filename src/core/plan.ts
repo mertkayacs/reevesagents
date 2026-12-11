@@ -566,7 +566,7 @@ export function planSummary(plan: Plan): PlanSummary {
 // The plan is complete when every item is `done` or `skipped`. `missing` items are incomplete by
 // definition: an import that lost half a document must not let a flow declare itself finished.
 export function planComplete(plan: Plan): boolean {
-  return plan.items.every(item => isTerminal(item.status))
+  return plan.items.every(item => item.missing_since === null && isTerminal(item.status))
 }
 
 export interface SetStatusInput {
