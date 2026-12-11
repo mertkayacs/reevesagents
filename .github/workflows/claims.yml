@@ -24,6 +24,6 @@ jobs:
     permissions:
       issues: write
       contents: read
-    uses: mertkayacs/.github/.github/workflows/claims.yml@v1
+    uses: mertkayacs/.github/.github/workflows/claims.yml@67885d237bc897c4136e07c502684478f170ee4e # v1
     with:
       dry_run: ${{ inputs.dry_run || false }}
