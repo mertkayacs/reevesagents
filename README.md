@@ -328,6 +328,8 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING
 
 New here? Pick an issue labelled [good first issue](https://github.com/EschatiaLabs/reevesagents/labels/good%20first%20issue) or [help wanted](https://github.com/EschatiaLabs/reevesagents/labels/help%20wanted) and read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first.
 
+To take an issue, comment `/claim` on it. The first claim gets it, you can hold two assigned issues at a time across all of our projects, and you have 48 hours to open a pull request (a draft is fine) before the issue goes back to the pool. Comment `/unclaim` if you can't finish it.
+
 If ReevesAgents is useful to you, a ⭐ helps other people find it.
 
 ## License
