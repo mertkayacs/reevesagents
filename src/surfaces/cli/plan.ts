@@ -140,6 +140,7 @@ export function registerPlanCommands(flow: Command): void {
         const imported = readPlan(runId)
         if (opts.json) {
           console.log(JSON.stringify(planPayload(imported, displayPath(planPath(runId))), null, 2))
+          if (imported.conflicts.length > 0) process.exitCode = 3
           return
         }
         const flow = readFlow(runId)
@@ -188,6 +189,7 @@ export function registerPlanCommands(flow: Command): void {
             source_path: sourcePath,
             progress: planProgress(result.plan),
           }, null, 2))
+          if (result.conflicts.length > 0) process.exitCode = 3
           return
         }
         if (result.unchanged) {

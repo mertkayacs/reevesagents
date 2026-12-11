@@ -377,4 +377,27 @@ describe('flow plan set and status', () => {
     expect(plan.items.find(item => item.id === 'P1.1.1')!.status).toBe('done')
     expect(plan.conflicts.some(entry => entry.kind === 'unticked')).toBe(true)
   })
+
+  it('exits 3 on plan conflicts in --json mode for import (including --dry-run) and plan', async () => {
+    const clean = await runCli(['flow', 'plan', 'import', '--run', 'run-p', '--file', join(tmpDir, 'plan.md'), '--json'])
+    expect(JSON.parse(clean.out).conflicts).toHaveLength(0)
+
+    const cleanPlan = await runCli(['flow', 'plan', '--run', 'run-p', '--json'])
+    expect(JSON.parse(cleanPlan.out).conflicts).toHaveLength(0)
+
+    await runCli(['flow', 'plan', 'set', '--run', 'run-p', '--item', 'P1.1.1', '--status', 'done', '--yes', '--note', 'by hand'])
+    writeFileSync(join(tmpDir, 'plan.md'), PLAN.replace('- [x] **P1.1.1**', '- [ ] **P1.1.1**'))
+
+    const dryRun = await failure(['flow', 'plan', 'import', '--run', 'run-p', '--file', join(tmpDir, 'plan.md'), '--dry-run', '--json'])
+    expect(dryRun.code).toBe(3)
+    expect(JSON.parse(dryRun.out).conflicts.some((c: { kind: string }) => c.kind === 'unticked')).toBe(true)
+
+    const reimport = await failure(['flow', 'plan', 'import', '--run', 'run-p', '--file', join(tmpDir, 'plan.md'), '--json'])
+    expect(reimport.code).toBe(3)
+    expect(JSON.parse(reimport.out).conflicts.some((c: { kind: string }) => c.kind === 'unticked')).toBe(true)
+
+    const inspected = await failure(['flow', 'plan', '--run', 'run-p', '--json'])
+    expect(inspected.code).toBe(3)
+    expect(JSON.parse(inspected.out).conflicts.some((c: { kind: string }) => c.kind === 'unticked')).toBe(true)
+  })
 })
