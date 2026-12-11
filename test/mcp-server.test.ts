@@ -273,6 +273,22 @@ describe('handleAgentMcpTool', () => {
       expect(checked.isError).toBeUndefined()
       const final = payload(checked)
       expect(final.status).toBe('approved')
+
+      // request_approval & list_approvals: reject unknown risk/status values without creating an approval.
+      const beforeCount = payload(await call('list_approvals', {})).length
+      const badRisk = await call('request_approval', {
+        agent_id: 'appr-agent',
+        action: 'run deploy',
+        summary: 'invalid risk',
+        risk: 'critical',
+      })
+      expect(badRisk.isError).toBe(true)
+      expect(badRisk.content[0]!.text).toContain('low, medium, high')
+      expect(payload(await call('list_approvals', {})).length).toBe(beforeCount)
+
+      const badStatus = await call('list_approvals', { status: 'pendng' })
+      expect(badStatus.isError).toBe(true)
+      expect(badStatus.content[0]!.text).toContain('pending, approved, denied, expired')
       expect(final.decision_note).toBe('looks fine')
     })
   })
