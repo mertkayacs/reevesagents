@@ -160,6 +160,29 @@ function sendJson(res: ServerResponse, status: number, obj: unknown): void {
   send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8')
 }
 
+// One query-string parser for the two GET routes that take parameters. It decodes like a
+// browser's form encoding (a `+` is a space) and reports a malformed escape instead of
+// letting decodeURIComponent throw, which would reach the last-resort handler as a 500.
+function parseQuery(raw: string | undefined): Map<string, string> | { error: string } {
+  const query = new Map<string, string>()
+  const decode = (part: string): string | undefined => {
+    try {
+      return decodeURIComponent(part.replace(/\+/g, ' '))
+    } catch {
+      return undefined
+    }
+  }
+  for (const pair of (raw ?? '').split('&')) {
+    if (!pair) continue
+    const [rawKey, rawValue = ''] = pair.split('=')
+    const key = decode(rawKey ?? '')
+    const value = decode(rawValue)
+    if (key === undefined || value === undefined) return { error: 'malformed query string' }
+    query.set(key, value)
+  }
+  return query
+}
+
 function webLanguagePayload(): unknown {
   const current = loadConfig().global.language
   return {
@@ -650,12 +673,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   if (method === 'GET' && path === '/api/plan') {
     // Read-only plan payload for the Plan tab: the same fields the CLI's `flow plan --json` shows, without the
     // brief bodies (a payload is a transcript, the file is the record).
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    const parsed = parseQuery((req.url ?? '').split('?')[1])
+    if ('error' in parsed) {
+      sendJson(res, 400, { error: parsed.error })
+      return
     }
+    const query = parsed
     const runId = query.get('run') ?? ''
     if (!runId) {
       sendJson(res, 400, { error: 'run is required' })
@@ -744,15 +767,26 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
   }
   if (method === 'GET' && path === '/api/notifications') {
     // The query is parsed by hand: `URLSearchParams` has no global in this lint config, and the surface is three
-    // parameters wide.
-    const query = new Map<string, string>()
-    for (const pair of ((req.url ?? '').split('?')[1] ?? '').split('&')) {
-      if (!pair) continue
-      const [rawKey, rawValue = ''] = pair.split('=')
-      query.set(decodeURIComponent(rawKey ?? ''), decodeURIComponent(rawValue))
+    // parameters wide. The shared parser answers a malformed escape with a 400 instead of a thrown URIError,
+    // and `limit`/`since` must be complete non-negative integers, or the answer is a 400 as well.
+    const parsed = parseQuery((req.url ?? '').split('?')[1])
+    if ('error' in parsed) {
+      sendJson(res, 400, { error: parsed.error })
+      return
     }
-    const limit = Number.parseInt(query.get('limit') ?? '', 10)
-    const since = Number.parseInt(query.get('since') ?? '', 10)
+    const query = parsed
+    const rawLimit = query.get('limit')
+    const rawSince = query.get('since')
+    if (rawLimit !== undefined && !/^\d+$/.test(rawLimit)) {
+      sendJson(res, 400, { error: 'limit must be a non-negative integer' })
+      return
+    }
+    if (rawSince !== undefined && !/^\d+$/.test(rawSince)) {
+      sendJson(res, 400, { error: 'since must be a non-negative integer' })
+      return
+    }
+    const limit = rawLimit === undefined ? undefined : Number(rawLimit)
+    const since = rawSince === undefined ? undefined : Number(rawSince)
     // The cursor is strict: a malformed one would silently restart paging at the newest page and duplicate rows.
     const rawBefore = query.get('before')
     if (rawBefore !== undefined && !/^[1-9]\d*$/.test(rawBefore)) {
@@ -761,9 +795,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: Req
     }
     try {
       sendJson(res, 200, readNotifications({
-        limit: Number.isFinite(limit) ? limit : undefined,
+        limit,
         run: query.get('run') ?? undefined,
-        since: Number.isFinite(since) ? since : undefined,
+        since,
         before: rawBefore === undefined ? undefined : Number(rawBefore),
         unread: query.get('unread') === '1' || query.get('unread') === 'true',
       }))
