@@ -1,0 +1,29 @@
+# Let contributors claim approachable issues and release stale claims.
+name: Claims
+
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log actions without writing to GitHub
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: claims-${{ github.event.issue.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  claims:
+    permissions:
+      issues: write
+      contents: read
+    uses: mertkayacs/.github/.github/workflows/claims.yml@v1
+    with:
+      dry_run: ${{ inputs.dry_run || false }}
