@@ -924,8 +924,8 @@ const TOOLS: ToolDef[] = [
         source_hash: plan.source_hash,
         progress: { done, total: plan.items.length },
         waiting: {
-          needs_brief: plan.items.filter(item => item.status === 'needs_brief').map(item => item.id),
-          blocked_owner: plan.items.filter(item => item.status === 'blocked_owner').map(item => item.id),
+          needs_brief: plan.items.filter(item => item.missing_since === null && item.status === 'needs_brief').map(item => item.id),
+          blocked_owner: plan.items.filter(item => item.missing_since === null && item.status === 'blocked_owner').map(item => item.id),
           missing: plan.items.filter(item => item.missing_since !== null).map(item => item.id),
           conflicts: plan.conflicts.length,
         },
