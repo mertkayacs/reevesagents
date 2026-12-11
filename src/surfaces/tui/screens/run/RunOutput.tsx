@@ -1,5 +1,5 @@
 // Run › Output: peek across all agents in this run.
-// Polls peekAgent(agent.id, 5) every 5s; displays last 5 lines per agent in bordered boxes.
+// Polls peekAgent(agent.id, 5) at the configured peek_interval_ms; displays last 5 lines per agent in bordered boxes.
 // Frame + Detail template (primary content is the detail itself).
 
 import { useEffect, useState } from 'react'
@@ -16,9 +16,9 @@ import { colors, space } from '../../utils/tokens.js'
 import { modelBadgeLabel, modelColor, providerColor, providerDisplayName } from '../../../../utils/display.js'
 import { listAgents, readRun } from '../../../../core/runs.js'
 import { peekAgent } from '../../../../core/runtime.js'
+import { loadConfig } from '../../../../core/config.js'
 import type { AgentRecord, RunRecord } from '../../../../core/types.js'
 
-const PEEK_INTERVAL_MS = 5000
 const PREVIEW_LINES = 5
 const CHROME_ROWS = 16
 const AGENT_CARD_ROWS = PREVIEW_LINES + 5
@@ -47,6 +47,7 @@ function peekAgents(agents: AgentRecord[]): Record<string, string> {
 }
 
 export function RunOutput() {
+  const [peekIntervalMs] = useState(() => loadConfig().global.peek_interval_ms)
   const { selectedRunId, pop, push, setSelectedAgentId } = useRouter()
   const { language, t } = useLanguage()
   const { rows: termRows } = useWindowSize()
@@ -100,7 +101,7 @@ export function RunOutput() {
 
   useEffect(() => {
     refreshPeeks()
-    const timer = setInterval(refreshPeeks, PEEK_INTERVAL_MS)
+    const timer = setInterval(refreshPeeks, peekIntervalMs)
     return () => clearInterval(timer)
   }, [selectedRunId])
 
