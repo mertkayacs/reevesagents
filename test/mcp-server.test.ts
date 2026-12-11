@@ -115,6 +115,48 @@ describe('handleAgentMcpTool', () => {
       expect(payload(result).error).toContain('Unsupported provider')
     })
 
+    it('rejects request_approval with a risk outside the schema enum', async () => {
+      const { writeRun, writeAgent } = await import('../src/core/runs.js')
+      writeRun(makeRun('risk-run'))
+      writeAgent(makeAgent('risk-agent', 'risk-run'))
+
+      const bad = await call('request_approval', {
+        agent_id: 'risk-agent',
+        action: 'ship it',
+        summary: 'deploy',
+        risk: 'critical',
+      })
+      expect(bad.isError).toBe(true)
+      expect(payload(bad).error).toContain('Unsupported risk')
+
+      const typo = await call('request_approval', {
+        agent_id: 'risk-agent',
+        action: 'ship it',
+        summary: 'deploy',
+        risk: 'hgih',
+      })
+      expect(typo.isError).toBe(true)
+      expect(payload(typo).error).toContain('Unsupported risk')
+
+      // every schema value still works, and omitting risk keeps the medium default
+      const okHigh = await call('request_approval', { agent_id: 'risk-agent', action: 'ship it', summary: 'deploy', risk: 'high' })
+      expect(okHigh.isError).toBeUndefined()
+      expect(payload(okHigh).risk).toBe('high')
+      const okDefault = await call('request_approval', { agent_id: 'risk-agent', action: 'ship it', summary: 'deploy' })
+      expect(okDefault.isError).toBeUndefined()
+      expect(payload(okDefault).risk).toBe('medium')
+    })
+
+    it('rejects list_approvals with a status outside the schema enum', async () => {
+      const bad = await call('list_approvals', { status: 'pendng' })
+      expect(bad.isError).toBe(true)
+      expect(payload(bad).error).toContain('Unsupported status')
+
+      const ok = await call('list_approvals', { status: 'approved' })
+      expect(ok.isError).toBeUndefined()
+      expect(Array.isArray(payload(ok))).toBe(true)
+    })
+
     it('rejects send_key with an unsupported key', async () => {
       const result = await call('send_key', { agent_id: 'a1', key: 'f1' })
       expect(result.isError).toBe(true)

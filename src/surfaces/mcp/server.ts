@@ -165,12 +165,15 @@ function parseKey(value: unknown): AllowedKey {
 }
 
 function parseRisk(value: unknown): ApprovalRisk {
-  return value === 'low' || value === 'high' ? value : 'medium'
+  if (value === undefined) return 'medium'
+  if (value === 'low' || value === 'medium' || value === 'high') return value
+  throw new Error(`Unsupported risk: ${String(value)}. Allowed: low, medium, high`)
 }
 
 function parseApprovalStatus(value: unknown): ApprovalStatus | undefined {
+  if (value === undefined) return undefined
   if (value === 'pending' || value === 'approved' || value === 'denied' || value === 'expired') return value
-  return undefined
+  throw new Error(`Unsupported status: ${String(value)}. Allowed: pending, approved, denied, expired`)
 }
 
 // The three spawn launch knobs. Each returns undefined for a missing or unknown
