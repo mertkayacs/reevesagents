@@ -164,13 +164,19 @@ function parseKey(value: unknown): AllowedKey {
   throw new Error(`Unsupported key: ${String(value)}. Allowed: ${ALLOWED_KEYS.join(', ')}`)
 }
 
+const APPROVAL_RISKS = ['low', 'medium', 'high'] as const
+const APPROVAL_STATUSES = ['pending', 'approved', 'denied', 'expired'] as const
+
 function parseRisk(value: unknown): ApprovalRisk {
-  return value === 'low' || value === 'high' ? value : 'medium'
+  if (value === undefined) return 'medium'
+  if (typeof value === 'string' && (APPROVAL_RISKS as readonly string[]).includes(value)) return value as ApprovalRisk
+  throw new Error(`Unsupported risk: ${String(value)}. Allowed: ${APPROVAL_RISKS.join(', ')}`)
 }
 
 function parseApprovalStatus(value: unknown): ApprovalStatus | undefined {
-  if (value === 'pending' || value === 'approved' || value === 'denied' || value === 'expired') return value
-  return undefined
+  if (value === undefined) return undefined
+  if (typeof value === 'string' && (APPROVAL_STATUSES as readonly string[]).includes(value)) return value as ApprovalStatus
+  throw new Error(`Unsupported status: ${String(value)}. Allowed: ${APPROVAL_STATUSES.join(', ')}`)
 }
 
 // The three spawn launch knobs. Each returns undefined for a missing or unknown
