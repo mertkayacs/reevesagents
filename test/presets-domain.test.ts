@@ -129,6 +129,21 @@ describe('savePresetFromRun', () => {
     expect(second.created_at).toBe(first.created_at)
   })
 
+  it('leaves ended agents out of the preset (issue #449)', async () => {
+    const { writeRun, writeAgent } = await import('../src/core/runs.js')
+    const { savePresetFromRun, loadPreset } = await import('../src/core/store.js')
+    writeRun(makeRun('r-ended'))
+    writeAgent(makeAgent('r-ended-root', 'r-ended', { role: 'root', nickname: 'old-root', ended_at: '2026-01-01T00:00:05.000Z' }))
+    writeAgent(makeAgent('r-ended-w1', 'r-ended', { role: 'worker', nickname: 'alive', started_at: '2026-01-01T00:00:02.000Z' }))
+    writeAgent(makeAgent('r-ended-w2', 'r-ended', { role: 'worker', nickname: 'done', ended_at: '2026-01-01T00:00:04.000Z' }))
+
+    const tree = savePresetFromRun('r-ended', 'after-end')
+    // the ended root must not come back as the preset root; the live worker is picked instead
+    expect(tree.root.nickname_template).toBe('alive')
+    expect(tree.workers.map(w => w.nickname_template)).toEqual([])
+    expect(loadPreset('after-end')?.workers).toHaveLength(0)
+  })
+
   it('rejects an empty name and a run with no capturable agents', async () => {
     const { writeRun, writeAgent } = await import('../src/core/runs.js')
     const { savePresetFromRun } = await import('../src/core/store.js')
