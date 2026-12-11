@@ -183,3 +183,52 @@ describe('startWebServer', () => {
   })
 
 })
+
+describe('query parsing on the read-only GET routes', () => {
+  it('answers 400 with a JSON error for a malformed escape on /api/plan', async () => {
+    const handle = await start()
+    const res = await raw(handle.port, { path: '/api/plan?run=%E0' })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body)).toEqual({ error: 'malformed query string' })
+  })
+
+  it('answers 400 with a JSON error for a malformed escape on /api/notifications', async () => {
+    const handle = await start()
+    const res = await raw(handle.port, { path: '/api/notifications?run=%E0' })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body)).toEqual({ error: 'malformed query string' })
+  })
+
+  it('answers 400 for a limit or since that is not a complete non-negative integer', async () => {
+    const handle = await start()
+    for (const path of [
+      '/api/notifications?limit=abc',
+      '/api/notifications?limit=5x',
+      '/api/notifications?since=abc',
+      '/api/notifications?since=-1',
+      '/api/notifications?since=5x',
+      '/api/notifications?limit=',
+    ]) {
+      const res = await raw(handle.port, { path })
+      expect(res.status, path).toBe(400)
+      expect(JSON.parse(res.body).error).toMatch(/non-negative integer/)
+    }
+  })
+
+  it('keeps the 400 for a non-positive before cursor', async () => {
+    const handle = await start()
+    const res = await raw(handle.port, { path: '/api/notifications?before=0' })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body)).toEqual({ error: 'before must be a positive integer' })
+  })
+
+  it('serves a well-formed query the same way as before', async () => {
+    const handle = await start()
+    const notifications = await raw(handle.port, { path: '/api/notifications?limit=5&run=abc&unread=1&before=7' })
+    expect(notifications.status).toBe(200)
+    expect(JSON.parse(notifications.body)).toEqual({ events: [], read_seq: 0, latest_seq: 0, total: 0, unread: 0 })
+    // A valid run id reaches the flow lookup (404 for an unknown flow), not the query parser.
+    const plan = await raw(handle.port, { path: '/api/plan?run=abc' })
+    expect(plan.status).toBe(404)
+  })
+})
