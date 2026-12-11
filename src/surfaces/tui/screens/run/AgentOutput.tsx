@@ -1,5 +1,5 @@
 // Agent › Output detail: scrollable peek of agent's tmux pane.
-// Polls peekAgent every 5s; renders output in a bordered box.
+// Polls peekAgent at the configured peek_interval_ms; renders output in a bordered box.
 
 import { useEffect, useState } from 'react'
 import { Box, Text, useInput, useWindowSize } from 'ink'
@@ -15,9 +15,9 @@ import { colors, space } from '../../utils/tokens.js'
 import { modelBadgeLabel, modelColor, providerColor, providerDisplayName } from '../../../../utils/display.js'
 import { findAgent, readRun } from '../../../../core/runs.js'
 import { peekAgent, openAgent } from '../../../../core/runtime.js'
+import { loadConfig } from '../../../../core/config.js'
 import type { AgentRecord } from '../../../../core/types.js'
 
-const PEEK_INTERVAL_MS = 5000
 const DETAIL_LINES = 50
 const ACTION_LABEL_WIDTH = Math.max('Refresh Now'.length, 'Open Agent'.length, 'Back'.length)
 
@@ -28,6 +28,7 @@ type SelectableItem =
   | { type: 'action'; action: RowItem }
 
 export function AgentOutput() {
+  const [peekIntervalMs] = useState(() => loadConfig().global.peek_interval_ms)
   const { selectedAgentId, pop } = useRouter()
   const { toast } = useToast()
   const { language, t } = useLanguage()
@@ -81,7 +82,7 @@ export function AgentOutput() {
 
   useEffect(() => {
     refreshOutput()
-    const timer = setInterval(refreshOutput, PEEK_INTERVAL_MS)
+    const timer = setInterval(refreshOutput, peekIntervalMs)
     return () => clearInterval(timer)
   }, [agent?.id])
 
