@@ -160,6 +160,16 @@ export function parseSpecJson(text: string, options: ValidateSpecOptions = {}): 
   return validateSpec(parsed, options)
 }
 
+// djb2 over the UTF-16 code units. Deterministic across runs, hex output keeps
+// the id inside SPEC_ID_PATTERN, and distinct headings collide only in theory.
+function shortHeadingHash(text: string): string {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) {
+    h = ((h << 5) + h + text.charCodeAt(i)) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
+}
+
 // Markdown ingestion is the shortcut, never the contract: the whole file becomes `body`, the
 // title comes from the first heading, and the block is marked unstructured. Two files with the
 // same heading collapse to the same id, so pass `existingIds` and the collision is refused
@@ -171,11 +181,15 @@ export function specFromMarkdown(text: string, sourcePath = '', options: Validat
   const title = (heading ? heading.replace(/^#\s+/, '') : firstLine ?? '')
     .trim()
     .slice(0, SPEC_LIMITS.title)
-  const idSeed = title
+  const sanitized = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, SPEC_LIMITS.id) || 'block'
+  // Headings written entirely in a non-ASCII script sanitize to an empty seed; two of them
+  // would both fall back to `block` and the second one would be refused as a duplicate even
+  // though the headings differ. Hash the title so distinct headings stay distinct, keeping
+  // the plain `block` fallback only for genuinely empty input.
+  const idSeed = sanitized.slice(0, SPEC_LIMITS.id) || (title ? `block-${shortHeadingHash(title)}` : 'block')
   return validateSpec(
     { id: idSeed, title: title || idSeed, body: normalized, source_path: sourcePath },
     { ...options, allowUnstructured: true },

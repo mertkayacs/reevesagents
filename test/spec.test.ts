@@ -168,6 +168,23 @@ describe('specFromMarkdown', () => {
     expect(result.spec?.title).toBe('just text')
     expect(result.spec?.id).toBe('just-text')
   })
+
+  it('gives headings without ASCII letters distinct stable hashed ids', () => {
+    const first = specFromMarkdown('# 数据迁移\n\nbody')
+    const second = specFromMarkdown('# 界面改造\n\nother body')
+    expect(first.spec?.id).toMatch(/^block-[0-9a-f]{8}$/)
+    expect(second.spec?.id).toMatch(/^block-[0-9a-f]{8}$/)
+    expect(first.spec?.id).not.toBe(second.spec?.id)
+    // The same heading maps to the same id on every call.
+    expect(specFromMarkdown('# 数据迁移\n\nagain').spec?.id).toBe(first.spec?.id)
+    // Two distinct non-ASCII headings no longer collide when both are queued.
+    const both = specFromMarkdown('# 界面改造\n\nother body', '', { existingIds: [first.spec!.id!] })
+    expect(both.spec).not.toBeNull()
+  })
+
+  it('keeps the plain block fallback for empty input', () => {
+    expect(specFromMarkdown('').spec?.id).toBe('block')
+  })
 })
 
 describe('renderDispatchPrompt', () => {
